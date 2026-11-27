@@ -336,6 +336,7 @@ class _ModelsPageState extends State<ModelsPage> {
               : () => _startDownload(entry, store, runner),
           onCancel: () => _cancelDownload(entry),
           onDelete: store == null ? null : () => _delete(entry, store),
+          fillHeight: wide,
         ),
       );
     }
@@ -376,10 +377,11 @@ class _ModelsPageState extends State<ModelsPage> {
       yield Wrap(
         spacing: 24,
         runSpacing: 24,
-        alignment: WrapAlignment.center,
+        alignment: WrapAlignment.start,
         children: [
           for (final item in frameworkTiles(models, kind))
-            if (item is! Divider) SizedBox(width: 320, child: item),
+            if (item is! Divider)
+              SizedBox(width: 350, height: 380, child: item),
         ],
       );
     }
@@ -464,9 +466,10 @@ class _ModelsPageState extends State<ModelsPage> {
     }
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(28, 24, 28, 32),
-      child: Center(
+      child: Align(
+        alignment: Alignment.topLeft,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1120),
+          constraints: const BoxConstraints(maxWidth: 1200),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: children,
@@ -605,6 +608,7 @@ class _ModelTile extends StatelessWidget {
     required this.onDownload,
     required this.onCancel,
     required this.onDelete,
+    this.fillHeight = false,
   });
 
   final ModelEntry entry;
@@ -634,6 +638,9 @@ class _ModelTile extends StatelessWidget {
   final VoidCallback onCancel;
   final VoidCallback? onDelete;
 
+  /// True when the surrounding grid supplies a fixed card height.
+  final bool fillHeight;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -648,12 +655,19 @@ class _ModelTile extends StatelessWidget {
     // languages and license come straight from the allowlist.
     final size = downloaded ? store!.diskUsageBytes([entry]) : entry.sizeBytes;
     final specRows = <(String, String)>[
-      if (entry.engine != null) (l10n.modelsEngine, entry.engine!),
-      if (entry.family != null) (l10n.modelsFamily, entry.family!),
-      if (entry.quant != null) (l10n.modelsQuant, entry.quant!),
-      if (entry.languages.isNotEmpty)
-        (l10n.modelsLanguages, entry.languages.join(' / ')),
-      if (size != null) (l10n.modelsSize, _formatBytes(size)),
+      (l10n.modelsEngine, entry.engine ?? l10n.metricUnavailable),
+      (l10n.modelsFamily, entry.family ?? l10n.metricUnavailable),
+      (l10n.modelsQuant, entry.quant ?? l10n.metricUnavailable),
+      (
+        l10n.modelsLanguages,
+        entry.languages.isEmpty
+            ? l10n.metricUnavailable
+            : entry.languages.join(' / '),
+      ),
+      (
+        l10n.modelsSize,
+        size == null ? l10n.metricUnavailable : _formatBytes(size),
+      ),
     ];
 
     final (String status, _StatusTone tone) = _status(
@@ -665,7 +679,6 @@ class _ModelTile extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(16),
-      constraints: const BoxConstraints(minHeight: 200),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(panelRadius()),
@@ -674,40 +687,45 @@ class _ModelTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(
-                  entry.displayName,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleSmall,
-                ),
+          SizedBox(
+            height: 44,
+            child: Tooltip(
+              message: entry.displayName,
+              child: Text(
+                entry.displayName,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleSmall,
               ),
-              const SizedBox(width: 12),
-              _StatusChip(label: status, tone: tone),
-            ],
+            ),
           ),
-          if (specRows.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            for (final (label, value) in specRows)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 3),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: 44,
-                      child: Text(
-                        label,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          fontSize: 11,
-                          color: scheme.onSurfaceVariant,
-                        ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: _StatusChip(label: status, tone: tone),
+          ),
+          const SizedBox(height: 12),
+          for (final (label, value) in specRows)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 64,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 11,
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
-                    Expanded(
+                  ),
+                  Expanded(
+                    child: Tooltip(
+                      message: value,
                       child: Text(
                         value,
                         maxLines: 1,
@@ -717,18 +735,21 @@ class _ModelTile extends StatelessWidget {
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-          ],
+            ),
           if (entry.license != null) ...[
             const SizedBox(height: 8),
-            Text(
-              entry.license!,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
+            Tooltip(
+              message: entry.license!,
+              child: Text(
+                entry.license!,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
             ),
           ],
@@ -763,9 +784,12 @@ class _ModelTile extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               '${l10n.modelsDownloadFailed}: ${job!.error}',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodySmall?.copyWith(color: scheme.error),
             ),
           ],
+          if (fillHeight) const Spacer(),
           if (!active && (selectable || downloaded || downloadable)) ...[
             const SizedBox(height: 12),
             Wrap(
