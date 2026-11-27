@@ -373,19 +373,13 @@ class _ModelsPageState extends State<ModelsPage> {
         yield* frameworkTiles(models, kind);
         return;
       }
-      yield LayoutBuilder(
-        builder: (context, constraints) {
-          final columns = constraints.maxWidth >= 1000 ? 3 : 2;
-          final width = (constraints.maxWidth - 20 * (columns - 1)) / columns;
-          return Wrap(
-            spacing: 20,
-            runSpacing: 20,
-            children: [
-              for (final item in frameworkTiles(models, kind))
-                if (item is! Divider) SizedBox(width: width, child: item),
-            ],
-          );
-        },
+      yield Wrap(
+        spacing: 20,
+        runSpacing: 20,
+        children: [
+          for (final item in frameworkTiles(models, kind))
+            if (item is! Divider) SizedBox(width: 340, child: item),
+        ],
       );
     }
 
@@ -698,35 +692,62 @@ class _ModelTile extends StatelessWidget {
               ),
               const SizedBox(width: 14),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(entry.displayName, style: theme.textTheme.titleSmall),
-                    if (details.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        details.join(' · '),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                    if (entry.license != null) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        entry.license!,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ],
+                child: Text(
+                  entry.displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall,
                 ),
               ),
               const SizedBox(width: 12),
               _StatusChip(label: status, tone: tone),
             ],
           ),
+          if (details.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            for (var i = 0; i < details.length; i += 2)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        details[i],
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: i + 1 < details.length
+                          ? Text(
+                              details[i + 1],
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+          if (entry.license != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              entry.license!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
           if (active) ...[
             const SizedBox(height: 14),
             ClipRRect(
