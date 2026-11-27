@@ -147,8 +147,10 @@ class WindowsUpdater {
 
   Future<void> applyAndExit() async {
     final script = File('${_workDirectory.path}${_sep}apply_update.ps1');
+    final ready = File('${_workDirectory.path}${_sep}helper_ready.txt');
+    if (await ready.exists()) await ready.delete();
     await script.writeAsString(_helperScript, encoding: utf8);
-    await Process.start(
+    final helper = await Process.start(
       'powershell.exe',
       [
         '-NoProfile',
@@ -167,11 +169,21 @@ class WindowsUpdater {
         installDirectory.path,
         '-Exe',
         _exeName,
+        '-Ready',
+        ready.path,
       ],
-      mode: ProcessStartMode.detached,
+      mode: ProcessStartMode.normal,
       workingDirectory: _workDirectory.path,
     );
-    exit(0);
+    unawaited(helper.stdout.drain<void>());
+    unawaited(helper.stderr.drain<void>());
+    for (var i = 0; i < 100; i++) {
+      if (await ready.exists()) exit(0);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    throw const UpdateException(
+      'The update helper did not start; nothing was replaced.',
+    );
   }
 
   static String _quote(String value) => "'${value.replaceAll("'", "''")}'";
@@ -181,8 +193,10 @@ param(
   [Parameter(Mandatory=$true)][int]$ProcessId,
   [Parameter(Mandatory=$true)][string]$Staging,
   [Parameter(Mandatory=$true)][string]$Install,
-  [Parameter(Mandatory=$true)][string]$Exe
+  [Parameter(Mandatory=$true)][string]$Exe,
+  [Parameter(Mandatory=$true)][string]$Ready
 )
+Set-Content -LiteralPath $Ready -Value 'ready'
 $ErrorActionPreference = 'Stop'
 $log = Join-Path $env:TEMP 'pocket_asr_update.log'
 function Write-Log([string]$Text) {
