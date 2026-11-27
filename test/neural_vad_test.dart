@@ -433,12 +433,16 @@ void main() {
       expect(find.text('VAD models'), findsOneWidget);
 
       // Select the ASR bundle first; the VAD tile still offers its own Use.
+      await tester.ensureVisible(find.text('Use').first);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Use').first);
       await tester.pumpAndSettle();
       expect(state.modelPath, store.pathFor(asr));
       expect(state.vadModelPath, isNull);
 
       // The remaining Use is the VAD tile: it changes only the VAD selection.
+      await tester.ensureVisible(find.text('Use'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Use'));
       await tester.pumpAndSettle();
       expect(state.vadModelPath, store.pathFor(vad));

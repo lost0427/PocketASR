@@ -142,6 +142,36 @@ abstract class AppLocalizations {
   /// **'{count}M parameters'**
   String modelsParameterCount(String count);
 
+  /// No description provided for @modelsEngine.
+  ///
+  /// In en, this message translates to:
+  /// **'Engine'**
+  String get modelsEngine;
+
+  /// No description provided for @modelsFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Family'**
+  String get modelsFamily;
+
+  /// No description provided for @modelsQuant.
+  ///
+  /// In en, this message translates to:
+  /// **'Quant'**
+  String get modelsQuant;
+
+  /// No description provided for @modelsLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'Languages'**
+  String get modelsLanguages;
+
+  /// No description provided for @modelsSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get modelsSize;
+
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:

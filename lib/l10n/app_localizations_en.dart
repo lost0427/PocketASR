@@ -38,6 +38,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get modelsEngine => 'Engine';
+
+  @override
+  String get modelsFamily => 'Family';
+
+  @override
+  String get modelsQuant => 'Quant';
+
+  @override
+  String get modelsLanguages => 'Languages';
+
+  @override
+  String get modelsSize => 'Size';
+
+  @override
   String get appTitle => 'PocketASR';
 
   @override

@@ -37,6 +37,21 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get modelsEngine => '引擎';
+
+  @override
+  String get modelsFamily => '族系';
+
+  @override
+  String get modelsQuant => '量化';
+
+  @override
+  String get modelsLanguages => '语言';
+
+  @override
+  String get modelsSize => '大小';
+
+  @override
   String get appTitle => 'PocketASR';
 
   @override

@@ -208,9 +208,11 @@ void main() {
 
     // Engine, languages and license come from the allowlist.
     expect(find.textContaining('sherpa'), findsOneWidget);
-    expect(find.textContaining('en/zh'), findsOneWidget);
+    expect(find.textContaining('en / zh'), findsOneWidget);
     expect(find.text('MIT'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Use'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Use'));
     await tester.pumpAndSettle();
 
@@ -259,6 +261,8 @@ void main() {
     expect(find.text('Use'), findsNWidgets(2));
 
     // The embedding bundle becomes the semantic model, never the ASR model.
+    await tester.ensureVisible(find.text('Use').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Use').last);
     await tester.pumpAndSettle();
     expect(state.embeddingPath, store.pathFor(embedding));
@@ -276,12 +280,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(state.embeddingReady, isFalse);
     expect(state.embeddingError, isNotNull);
+    await tester.drag(find.byType(ListView).first, const Offset(0, 1200));
+    await tester.pumpAndSettle();
     expect(
       find.textContaining('Could not load the embedding model'),
       findsOneWidget,
     );
 
     // The ASR bundle still selects for transcription.
+    await tester.ensureVisible(find.text('Use'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Use'));
     await tester.pumpAndSettle();
     expect(state.modelPath, store.pathFor(asr));

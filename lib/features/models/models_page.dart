@@ -374,11 +374,12 @@ class _ModelsPageState extends State<ModelsPage> {
         return;
       }
       yield Wrap(
-        spacing: 20,
-        runSpacing: 20,
+        spacing: 24,
+        runSpacing: 24,
+        alignment: WrapAlignment.center,
         children: [
           for (final item in frameworkTiles(models, kind))
-            if (item is! Divider) SizedBox(width: 340, child: item),
+            if (item is! Divider) SizedBox(width: 320, child: item),
         ],
       );
     }
@@ -646,16 +647,13 @@ class _ModelTile extends StatelessWidget {
     // catalog's declared size when it has one, and omit it otherwise. Engine,
     // languages and license come straight from the allowlist.
     final size = downloaded ? store!.diskUsageBytes([entry]) : entry.sizeBytes;
-    final details = [
-      if (entry.engine != null) entry.engine!,
-      if (entry.family != null) entry.family!,
-      if (entry.quant != null) entry.quant!,
-      if (entry.parameters != null)
-        l10n.modelsParameterCount(
-          (entry.parameters! / 1000000).toStringAsFixed(1),
-        ),
-      if (entry.languages.isNotEmpty) entry.languages.join('/'),
-      if (size != null) _formatBytes(size),
+    final specRows = <(String, String)>[
+      if (entry.engine != null) (l10n.modelsEngine, entry.engine!),
+      if (entry.family != null) (l10n.modelsFamily, entry.family!),
+      if (entry.quant != null) (l10n.modelsQuant, entry.quant!),
+      if (entry.languages.isNotEmpty)
+        (l10n.modelsLanguages, entry.languages.join(' / ')),
+      if (size != null) (l10n.modelsSize, _formatBytes(size)),
     ];
 
     final (String status, _StatusTone tone) = _status(
@@ -667,6 +665,7 @@ class _ModelTile extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(16),
+      constraints: const BoxConstraints(minHeight: 200),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(panelRadius()),
@@ -676,25 +675,12 @@ class _ModelTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: scheme.secondaryContainer,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.layers_outlined,
-                  color: scheme.onSecondaryContainer,
-                ),
-              ),
-              const SizedBox(width: 14),
               Expanded(
                 child: Text(
                   entry.displayName,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleSmall,
                 ),
@@ -703,42 +689,40 @@ class _ModelTile extends StatelessWidget {
               _StatusChip(label: status, tone: tone),
             ],
           ),
-          if (details.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            for (var i = 0; i < details.length; i += 2)
+          if (specRows.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            for (final (label, value) in specRows)
               Padding(
-                padding: const EdgeInsets.only(bottom: 2),
+                padding: const EdgeInsets.symmetric(vertical: 3),
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
+                    SizedBox(
+                      width: 44,
                       child: Text(
-                        details[i],
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        label,
                         style: theme.textTheme.bodySmall?.copyWith(
+                          fontSize: 11,
                           color: scheme.onSurfaceVariant,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 16),
                     Expanded(
-                      child: i + 1 < details.length
-                          ? Text(
-                              details[i + 1],
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            )
-                          : const SizedBox.shrink(),
+                      child: Text(
+                        value,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurface,
+                        ),
+                      ),
                     ),
                   ],
                 ),
               ),
           ],
           if (entry.license != null) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: 8),
             Text(
               entry.license!,
               maxLines: 1,
