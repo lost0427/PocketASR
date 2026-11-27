@@ -235,7 +235,7 @@ abstract class AppLocalizations {
   /// No description provided for @transcribeEngineUnavailableBody.
   ///
   /// In en, this message translates to:
-  /// **'This build ships without the native speech engine, so transcription cannot run yet. Nothing is faked and no audio leaves the device.'**
+  /// **'This build does not include the native speech engine, so transcription is unavailable. The interface shows no placeholder text, and audio stays on this device.'**
   String get transcribeEngineUnavailableBody;
 
   /// No description provided for @transcribeEngineSection.
@@ -1165,7 +1165,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsChunkHint.
   ///
   /// In en, this message translates to:
-  /// **'Energy detection is a loudness gate over the audio, not a neural VAD. Overlap stays off: this build does not merge repeated text at chunk seams.'**
+  /// **'Energy detection is a loudness gate over the audio, not a neural VAD. Overlap is off, and this build does not merge repeated text at chunk seams.'**
   String get settingsChunkHint;
 
   /// No description provided for @settingsChunkReset.
@@ -1207,7 +1207,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsAboutHint.
   ///
   /// In en, this message translates to:
-  /// **'Runs entirely on the device. Nothing is uploaded.'**
+  /// **'All processing runs on the device. Audio and text stay on the device.'**
   String get settingsAboutHint;
 
   /// No description provided for @settingsPersistenceHint.
@@ -1405,7 +1405,7 @@ abstract class AppLocalizations {
   /// No description provided for @benchSampleHint.
   ///
   /// In en, this message translates to:
-  /// **'One file is used for the whole matrix so the rows can be compared. No tracking model ever runs.'**
+  /// **'The whole matrix uses one file, so the rows can be compared. No tracking model runs.'**
   String get benchSampleHint;
 
   /// No description provided for @benchChooseAudio.
@@ -1435,7 +1435,7 @@ abstract class AppLocalizations {
   /// No description provided for @benchCpuOnly.
   ///
   /// In en, this message translates to:
-  /// **'CPU only — this build benchmarks no GPU or NPU.'**
+  /// **'This build benchmarks on CPU only. GPU and NPU are not benchmarked.'**
   String get benchCpuOnly;
 
   /// No description provided for @benchFamily.
@@ -1495,7 +1495,7 @@ abstract class AppLocalizations {
   /// No description provided for @benchNoModelsBody.
   ///
   /// In en, this message translates to:
-  /// **'Download a speech model in the Models tab first; only models already on this device are benchmarked.'**
+  /// **'Download a speech model in the Models tab first. Only models already on this device are benchmarked.'**
   String get benchNoModelsBody;
 
   /// No description provided for @benchResults.
@@ -1645,7 +1645,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsVadHint.
   ///
   /// In en, this message translates to:
-  /// **'Neural VAD runs the selected VAD model on a separate sherpa-onnx worker, so speech is cut by what the model hears, not by loudness. It is not the ASR model.'**
+  /// **'Neural VAD runs the selected VAD model on a separate sherpa-onnx worker, so speech is cut by what the model hears, not by loudness. This model does not perform ASR.'**
   String get settingsVadHint;
 
   /// No description provided for @settingsVadModel.
@@ -2239,7 +2239,7 @@ abstract class AppLocalizations {
   /// No description provided for @proxySystemMissing.
   ///
   /// In en, this message translates to:
-  /// **'No system proxy found; connecting directly.'**
+  /// **'No system proxy found, so the app connects directly.'**
   String get proxySystemMissing;
 
   /// No description provided for @proxyRefresh.

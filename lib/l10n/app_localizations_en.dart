@@ -85,7 +85,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get transcribeEngineUnavailableBody =>
-      'This build ships without the native speech engine, so transcription cannot run yet. Nothing is faked and no audio leaves the device.';
+      'This build does not include the native speech engine, so transcription is unavailable. The interface shows no placeholder text, and audio stays on this device.';
 
   @override
   String get transcribeEngineSection => 'Engine';
@@ -616,7 +616,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsChunkHint =>
-      'Energy detection is a loudness gate over the audio, not a neural VAD. Overlap stays off: this build does not merge repeated text at chunk seams.';
+      'Energy detection is a loudness gate over the audio, not a neural VAD. Overlap is off, and this build does not merge repeated text at chunk seams.';
 
   @override
   String get settingsChunkReset => 'Reset chunking';
@@ -641,7 +641,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsAboutHint =>
-      'Runs entirely on the device. Nothing is uploaded.';
+      'All processing runs on the device. Audio and text stay on the device.';
 
   @override
   String get settingsPersistenceHint =>
@@ -753,7 +753,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get benchSampleHint =>
-      'One file is used for the whole matrix so the rows can be compared. No tracking model ever runs.';
+      'The whole matrix uses one file, so the rows can be compared. No tracking model runs.';
 
   @override
   String get benchChooseAudio => 'Choose audio';
@@ -768,7 +768,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get benchMatrix => 'CPU matrix';
 
   @override
-  String get benchCpuOnly => 'CPU only — this build benchmarks no GPU or NPU.';
+  String get benchCpuOnly =>
+      'This build benchmarks on CPU only. GPU and NPU are not benchmarked.';
 
   @override
   String get benchFamily => 'Family';
@@ -799,7 +800,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get benchNoModelsBody =>
-      'Download a speech model in the Models tab first; only models already on this device are benchmarked.';
+      'Download a speech model in the Models tab first. Only models already on this device are benchmarked.';
 
   @override
   String get benchResults => 'Results';
@@ -882,7 +883,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsVadHint =>
-      'Neural VAD runs the selected VAD model on a separate sherpa-onnx worker, so speech is cut by what the model hears, not by loudness. It is not the ASR model.';
+      'Neural VAD runs the selected VAD model on a separate sherpa-onnx worker, so speech is cut by what the model hears, not by loudness. This model does not perform ASR.';
 
   @override
   String get settingsVadModel => 'VAD model';
@@ -1216,7 +1217,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get proxySystemMissing =>
-      'No system proxy found; connecting directly.';
+      'No system proxy found, so the app connects directly.';
 
   @override
   String get proxyRefresh => 'Check again';

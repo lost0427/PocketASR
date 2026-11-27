@@ -62,3 +62,25 @@
 - The retired 4KB-aligned prebuilts are **not** "cannot install" claims: some
   Android 16 devices offer 4KB back-compat, so say "4KB-aligned, 16KB devices
   not guaranteed" — never the stronger or the weaker lie.
+
+## Copy rules
+
+User-facing copy in `lib/l10n/app_{en,zh}.arb`, `README.md` and release notes
+follows these rules. Audit it with the `humanizer`, `humanizer-zh` and
+`academic-defensive-writing-auditor` skills.
+
+- Register: formal, third person, written. No first person, colloquialisms,
+  exclamation marks, emoji or decorative bold.
+- Structure: state the fact first, then at most one boundary. Keep a caveat
+  only when it changes how the text should be read.
+- Remove: not-X-but-Y (unless it corrects a real misconception), triads,
+  em dashes, staged openers, inflated significance, vague attribution and AI
+  stock words.
+- Preserve: technical boundaries and safety statements, such as audio staying
+  on the device or no silent fallback. State each one once, positively.
+- Punctuation: full-width Chinese punctuation. Do not join two short sentences
+  with a semicolon. No em dashes in English.
+- Terminology: engine, model, embedding, mirror and proxy are consistent
+  across screens.
+- Do not change ARB keys or placeholders. Run `flutter gen-l10n`,
+  `flutter analyze` and `flutter test` after editing copy.

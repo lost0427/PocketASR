@@ -83,7 +83,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get transcribeEngineUnavailableBody =>
-      '当前构建未包含本地语音引擎，暂时无法转录。不会伪造结果，也不会把音频传出设备。';
+      '当前构建未包含本地语音引擎，暂时无法转录。界面不显示占位文本，音频保留在本机。';
 
   @override
   String get transcribeEngineSection => '引擎';
@@ -539,7 +539,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsDecoderPreferenceHint =>
-      '仅影响 Android 的 MediaCodec 格式（如 AAC/M4A）；MP3、WAV、FLAC 由内置解码器处理。实际使用的 codec 会在解码后显示。';
+      '仅影响 Android 的 MediaCodec 格式（如 AAC/M4A）。MP3、WAV、FLAC 由内置解码器处理。实际使用的 codec 会在解码后显示。';
 
   @override
   String get settingsChunking => '切割';
@@ -574,7 +574,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsChunkHint =>
-      '能量检测是按响度开门限，不是神经 VAD。默认不重叠：本构建不会合并分块接缝处重复的文本。';
+      '能量检测按响度设置门限，并非神经 VAD。默认分块不重叠，本构建不合并接缝处的重复文本。';
 
   @override
   String get settingsChunkReset => '恢复默认切割';
@@ -586,7 +586,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsMergePeriods => '合并连续句号';
 
   @override
-  String get settingsMergePeriodsHint => '把连续的中文和英文句号合并成一个中文句号（。）；单个句号保持不变。';
+  String get settingsMergePeriodsHint => '把连续的中文和英文句号合并成一个中文句号（。），单个句号保持不变。';
 
   @override
   String get settingsAbout => '关于';
@@ -597,7 +597,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get settingsAboutHint => '完全在本机运行，不会上传任何内容。';
+  String get settingsAboutHint => '所有处理都在本机完成，音频与文本保留在本机。';
 
   @override
   String get settingsPersistenceHint => '设置已保存在本机，重启后会恢复。';
@@ -701,7 +701,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get benchNoAudio => '尚未选择音频';
 
   @override
-  String get benchSampleHint => '整个矩阵共用同一个文件，行与行之间才可比较。不会运行任何追踪模型。';
+  String get benchSampleHint => '整个矩阵共用同一个文件，因此行与行之间可以比较。基准测试不涉及追踪模型。';
 
   @override
   String get benchChooseAudio => '选择音频';
@@ -716,7 +716,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get benchMatrix => 'CPU 矩阵';
 
   @override
-  String get benchCpuOnly => '仅 CPU——本构建不对 GPU 或 NPU 做基准。';
+  String get benchCpuOnly => '本构建仅使用 CPU，不对 GPU 或 NPU 做基准。';
 
   @override
   String get benchFamily => '家族';
@@ -746,7 +746,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get benchNoModelsTitle => '没有已下载的语音模型';
 
   @override
-  String get benchNoModelsBody => '请先在“模型”页下载语音模型；只有本机已有的模型才会参与基准测试。';
+  String get benchNoModelsBody => '请先在“模型”页下载语音模型，只有本机已有的模型才会参与基准测试。';
 
   @override
   String get benchResults => '结果';
@@ -825,7 +825,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsVadHint =>
-      '神经 VAD 在独立的 sherpa-onnx worker 上运行所选 VAD 模型，按模型听到的内容切分语音，而不是按响度；它不是 ASR 模型。';
+      '神经 VAD 在独立的 sherpa-onnx worker 上运行所选 VAD 模型，按模型识别到的语音切分，而不是按响度。该模型不承担 ASR 识别。';
 
   @override
   String get settingsVadModel => 'VAD 模型';
@@ -1117,7 +1117,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get downloadGithubPrefix => 'GitHub 加速前缀';
 
   @override
-  String get downloadSourceHint => '镜像只改下载地址；文件仍按内置 SHA-256 或 GitHub 摘要校验。';
+  String get downloadSourceHint => '镜像只改下载地址，文件仍按内置 SHA-256 或 GitHub 摘要校验。';
 
   @override
   String downloadSourceActive(String source) {
@@ -1154,7 +1154,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get proxyRefresh => '重新检测';
 
   @override
-  String get proxyHint => '仅支持 HTTP 代理；SOCKS 请使用 TUN 模式。';
+  String get proxyHint => '仅支持 HTTP 代理。SOCKS 请使用 TUN 模式。';
 
   @override
   String get historySelectPrompt => '从左侧选择一条记录';
