@@ -1125,5 +1125,37 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get settingsNetwork => '网络';
+
+  @override
+  String get proxySystem => '跟随系统';
+
+  @override
+  String get proxyOff => '关闭';
+
+  @override
+  String get proxyManualMode => '手动';
+
+  @override
+  String get proxyManualHint => '127.0.0.1:7890';
+
+  @override
+  String proxyActive(String value) {
+    return '当前生效：$value';
+  }
+
+  @override
+  String get proxyDirect => '当前生效：直连';
+
+  @override
+  String get proxySystemMissing => '未检测到系统代理，当前直连。';
+
+  @override
+  String get proxyRefresh => '重新检测';
+
+  @override
+  String get proxyHint => '仅支持 HTTP 代理；SOCKS 请使用 TUN 模式。';
+
+  @override
   String get historySelectPrompt => '从左侧选择一条记录';
 }

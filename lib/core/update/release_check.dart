@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import '../net/proxy.dart';
+
 /// Compile-time CPU variant of this APK, set by CI via
 /// `--dart-define=POCKETASR_VARIANT=i8mm`; local builds default to the
 /// baseline APK that installs on every arm64 device.
@@ -116,7 +118,8 @@ class ReleaseChecker {
   }
 
   static Future<List<Map<String, Object?>>> _fetchReleases() async {
-    final client = HttpClient();
+    await ProxySettings.ensureSystemProxy();
+    final client = ProxySettings.createClient();
     try {
       final request = await client.getUrl(
         Uri.parse(

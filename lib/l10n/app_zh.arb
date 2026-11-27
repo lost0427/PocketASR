@@ -357,5 +357,16 @@
   "downloadSourceHint": "镜像只改下载地址；文件仍按内置 SHA-256 或 GitHub 摘要校验。",
   "downloadSourceActive": "当前生效：{source}",
   "@downloadSourceActive": {"placeholders": {"source": {"type": "String"}}},
+  "settingsNetwork": "网络",
+  "proxySystem": "跟随系统",
+  "proxyOff": "关闭",
+  "proxyManualMode": "手动",
+  "proxyManualHint": "127.0.0.1:7890",
+  "proxyActive": "当前生效：{value}",
+  "@proxyActive": {"placeholders": {"value": {"type": "String"}}},
+  "proxyDirect": "当前生效：直连",
+  "proxySystemMissing": "未检测到系统代理，当前直连。",
+  "proxyRefresh": "重新检测",
+  "proxyHint": "仅支持 HTTP 代理；SOCKS 请使用 TUN 模式。",
   "historySelectPrompt": "从左侧选择一条记录"
 }

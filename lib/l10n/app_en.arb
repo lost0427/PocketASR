@@ -468,5 +468,16 @@
   "downloadSourceHint": "Mirrors only change the download URL. Files are still checked against the built-in SHA-256 or GitHub digest.",
   "downloadSourceActive": "Active: {source}",
   "@downloadSourceActive": {"placeholders": {"source": {"type": "String"}}},
+  "settingsNetwork": "Network",
+  "proxySystem": "System",
+  "proxyOff": "Off",
+  "proxyManualMode": "Manual",
+  "proxyManualHint": "127.0.0.1:7890",
+  "proxyActive": "Active: {value}",
+  "@proxyActive": {"placeholders": {"value": {"type": "String"}}},
+  "proxyDirect": "Active: direct",
+  "proxySystemMissing": "No system proxy found; connecting directly.",
+  "proxyRefresh": "Check again",
+  "proxyHint": "HTTP proxies only. For SOCKS, use a TUN-mode client.",
   "historySelectPrompt": "Select a transcript"
 }

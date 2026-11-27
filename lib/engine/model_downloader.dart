@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 
 import '../core/net/download_source.dart';
+import '../core/net/proxy.dart';
 import 'model_catalog.dart';
 
 class ModelDownloadProgress {
@@ -45,7 +46,8 @@ class ModelDownloader {
         : null;
 
     await store.directory.create(recursive: true);
-    final client = HttpClient();
+    await ProxySettings.ensureSystemProxy();
+    final client = ProxySettings.createClient();
     var cancelled = false;
     cancel?.then((_) => cancelled = true);
     var done = 0;

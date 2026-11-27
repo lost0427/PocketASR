@@ -2194,6 +2194,66 @@ abstract class AppLocalizations {
   /// **'Active: {source}'**
   String downloadSourceActive(String source);
 
+  /// No description provided for @settingsNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Network'**
+  String get settingsNetwork;
+
+  /// No description provided for @proxySystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get proxySystem;
+
+  /// No description provided for @proxyOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get proxyOff;
+
+  /// No description provided for @proxyManualMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get proxyManualMode;
+
+  /// No description provided for @proxyManualHint.
+  ///
+  /// In en, this message translates to:
+  /// **'127.0.0.1:7890'**
+  String get proxyManualHint;
+
+  /// No description provided for @proxyActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active: {value}'**
+  String proxyActive(String value);
+
+  /// No description provided for @proxyDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Active: direct'**
+  String get proxyDirect;
+
+  /// No description provided for @proxySystemMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'No system proxy found; connecting directly.'**
+  String get proxySystemMissing;
+
+  /// No description provided for @proxyRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get proxyRefresh;
+
+  /// No description provided for @proxyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'HTTP proxies only. For SOCKS, use a TUN-mode client.'**
+  String get proxyHint;
+
   /// No description provided for @historySelectPrompt.
   ///
   /// In en, this message translates to:

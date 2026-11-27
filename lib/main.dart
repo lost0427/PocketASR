@@ -9,6 +9,7 @@ import 'app/desktop_shell.dart';
 import 'app/theme.dart';
 import 'core/backup/backup_service.dart';
 import 'core/update/release_check.dart';
+import 'core/net/proxy.dart';
 import 'data/db.dart';
 import 'features/models/models_page.dart';
 import 'features/models/model_library.dart';
@@ -28,6 +29,10 @@ final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (Platform.isWindows) {
+    ProxySettings.autoDetect = true;
+    await ProxySettings.ensureSystemProxy();
+  }
   final directory = await getApplicationDocumentsDirectory();
   final support = await getApplicationSupportDirectory();
   await BackupService.applyPendingRestore(

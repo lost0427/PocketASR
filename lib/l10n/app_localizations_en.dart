@@ -1192,5 +1192,39 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get settingsNetwork => 'Network';
+
+  @override
+  String get proxySystem => 'System';
+
+  @override
+  String get proxyOff => 'Off';
+
+  @override
+  String get proxyManualMode => 'Manual';
+
+  @override
+  String get proxyManualHint => '127.0.0.1:7890';
+
+  @override
+  String proxyActive(String value) {
+    return 'Active: $value';
+  }
+
+  @override
+  String get proxyDirect => 'Active: direct';
+
+  @override
+  String get proxySystemMissing =>
+      'No system proxy found; connecting directly.';
+
+  @override
+  String get proxyRefresh => 'Check again';
+
+  @override
+  String get proxyHint =>
+      'HTTP proxies only. For SOCKS, use a TUN-mode client.';
+
+  @override
   String get historySelectPrompt => 'Select a transcript';
 }

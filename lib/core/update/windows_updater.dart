@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 
 import '../net/download_source.dart';
+import '../net/proxy.dart';
 import 'release_check.dart';
 
 class UpdateException implements Exception {
@@ -66,7 +67,8 @@ class WindowsUpdater {
     }
     await _workDirectory.create(recursive: true);
     if (await _zipFile.exists()) await _zipFile.delete();
-    final client = HttpClient()..autoUncompress = false;
+    await ProxySettings.ensureSystemProxy();
+    final client = ProxySettings.createClient()..autoUncompress = false;
     try {
       final request = await client.getUrl(
         Uri.parse(source.rewrite(info.downloadUrl)),

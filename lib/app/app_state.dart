@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/audio/chunk_planner.dart';
 import '../core/audio/audio_source.dart';
 import '../core/net/download_source.dart';
+import '../core/net/proxy.dart';
 import '../engine/asr_engine.dart';
 import '../engine/embedder.dart';
 import '../engine/embedding_worker.dart';
@@ -73,6 +74,7 @@ class AppState extends ChangeNotifier implements RemoteHostBridge {
        _embedderFactory = embedderFactory ?? _crispEmbedder {
     _supportDirectory = supportDirectory;
     _loadSettings();
+    _applyProxy();
     remoteJobs.failInterrupted();
     if (!Platform.isAndroid) _cleanRemoteInbox();
     if (_remoteServerEnabled && !Platform.isAndroid) {
@@ -161,6 +163,11 @@ class AppState extends ChangeNotifier implements RemoteHostBridge {
     );
     _modelMirrorHost = database.getSetting('model_mirror_host') ?? '';
     _githubPrefix = database.getSetting('github_prefix') ?? '';
+    _proxyMode = ProxyMode.values.firstWhere(
+      (value) => value.name == database.getSetting('proxy_mode'),
+      orElse: () => ProxyMode.system,
+    );
+    _proxyManual = database.getSetting('proxy_manual') ?? '';
     _chunkStrategy = _chunkStrategyFrom(database.getSetting('chunk_mode'));
     _chunkSeconds = _boundedDouble(
       database.getSetting('chunk_seconds'),
@@ -417,6 +424,47 @@ class AppState extends ChangeNotifier implements RemoteHostBridge {
     customHost: _modelMirrorHost,
     githubPrefix: _githubPrefix,
   );
+
+  ProxyMode _proxyMode = ProxyMode.system;
+  ProxyMode get proxyMode => _proxyMode;
+  set proxyMode(ProxyMode value) {
+    if (value == _proxyMode) return;
+    _proxyMode = value;
+    _save('proxy_mode', value.name);
+    _applyProxy();
+    notifyListeners();
+    if (value == ProxyMode.system) unawaited(_refreshSystemProxy());
+  }
+
+  String _proxyManual = '';
+  String get proxyManual => _proxyManual;
+  set proxyManual(String value) {
+    if (value == _proxyManual) return;
+    _proxyManual = value;
+    _save('proxy_manual', value);
+    _applyProxy();
+    notifyListeners();
+  }
+
+  String _systemProxy = '';
+  String get systemProxy => _systemProxy;
+
+  String get activeProxy => ProxySettings.activeProxy();
+
+  void refreshSystemProxy() => unawaited(_refreshSystemProxy());
+
+  Future<void> _refreshSystemProxy() async {
+    final value = await ProxySettings.refreshSystemProxy();
+    if (_disposed) return;
+    _systemProxy = value;
+    notifyListeners();
+  }
+
+  void _applyProxy() {
+    ProxySettings.mode = _proxyMode;
+    if (_systemProxy.isNotEmpty) ProxySettings.systemProxy = _systemProxy;
+    ProxySettings.manualProxy = _proxyManual;
+  }
 
   /// Filesystem path of the model both the transcribe and queue flows load.
   ///

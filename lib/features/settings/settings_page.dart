@@ -10,6 +10,7 @@ import '../../app/desktop_widgets.dart';
 import '../../core/audio/audio_source.dart';
 import '../../core/backup/backup_service.dart';
 import '../../core/net/download_source.dart';
+import '../../core/net/proxy.dart';
 import '../../core/update/release_check.dart';
 import '../../l10n/app_localizations.dart';
 import '../bench/bench_page.dart';
@@ -236,6 +237,10 @@ class _SettingsPageState extends State<SettingsPage> {
       _SettingsGroup('downloads', l10n.settingsDownloads, [
         _Card(child: _DownloadSourceControl(state: state)),
       ]),
+      if (Platform.isWindows)
+        _SettingsGroup('network', l10n.settingsNetwork, [
+          _Card(child: _ProxyControl(state: state)),
+        ]),
       _SettingsGroup(
         'updates',
         l10n.settingsUpdates,
@@ -483,6 +488,106 @@ class _DownloadSourceControlState extends State<_DownloadSourceControl> {
             style: theme.textTheme.bodySmall?.copyWith(color: scheme.primary),
           ),
         ],
+      ],
+    );
+  }
+}
+
+class _ProxyControl extends StatefulWidget {
+  const _ProxyControl({required this.state});
+
+  final AppState state;
+
+  @override
+  State<_ProxyControl> createState() => _ProxyControlState();
+}
+
+class _ProxyControlState extends State<_ProxyControl> {
+  late final TextEditingController _manual = TextEditingController(
+    text: widget.state.proxyManual,
+  );
+
+  @override
+  void dispose() {
+    _manual.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final state = widget.state;
+    final mode = state.proxyMode;
+    final active = state.activeProxy;
+    final label = switch (mode) {
+      ProxyMode.off => l10n.proxyDirect,
+      ProxyMode.system => active.isEmpty
+          ? l10n.proxySystemMissing
+          : l10n.proxyActive(active),
+      ProxyMode.manual => active.isEmpty
+          ? l10n.proxyDirect
+          : l10n.proxyActive(active),
+    };
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SegmentedButton<ProxyMode>(
+          expandedInsets: EdgeInsets.zero,
+          showSelectedIcon: false,
+          segments: [
+            ButtonSegment(
+              value: ProxyMode.system,
+              label: Text(l10n.proxySystem),
+            ),
+            ButtonSegment(value: ProxyMode.off, label: Text(l10n.proxyOff)),
+            ButtonSegment(
+              value: ProxyMode.manual,
+              label: Text(l10n.proxyManualMode),
+            ),
+          ],
+          selected: {mode},
+          onSelectionChanged: (selection) =>
+              state.proxyMode = selection.first,
+        ),
+        if (mode == ProxyMode.manual) ...[
+          const SizedBox(height: 10),
+          TextField(
+            controller: _manual,
+            decoration: InputDecoration(hintText: l10n.proxyManualHint),
+            onChanged: (value) => state.proxyManual = value,
+          ),
+        ],
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: active.isEmpty
+                      ? scheme.onSurfaceVariant
+                      : scheme.primary,
+                ),
+              ),
+            ),
+            if (mode == ProxyMode.system)
+              TextButton(
+                onPressed: state.refreshSystemProxy,
+                child: Text(l10n.proxyRefresh),
+              ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          l10n.proxyHint,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+            height: 1.5,
+          ),
+        ),
       ],
     );
   }
