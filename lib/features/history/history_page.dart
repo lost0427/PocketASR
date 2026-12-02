@@ -520,8 +520,8 @@ class _HistoryPageState extends State<HistoryPage> {
     // Literal hit terms to mark in each row; empty for semantic/hybrid.
     final terms = _hitTerms;
     final mark = _markStyle(theme.colorScheme);
-    final wide =
-        width >= (fluent.FluentTheme.maybeOf(context) == null ? 1000 : 760);
+    final windows = fluent.FluentTheme.maybeOf(context) != null;
+    final wide = width >= (windows ? 760 : 1000);
 
     final body = Column(
       children: [
@@ -578,7 +578,11 @@ class _HistoryPageState extends State<HistoryPage> {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    Text('${_rows.length}', style: theme.textTheme.labelMedium),
+                    if (!windows || _rows.isNotEmpty)
+                      Text(
+                        '${_rows.length}',
+                        style: theme.textTheme.labelMedium,
+                      ),
                   ],
                 ),
                 SizedBox(height: wide ? 16 : 6),
@@ -741,12 +745,14 @@ class _HistoryPageState extends State<HistoryPage> {
           Expanded(
             child: current == null
                 ? Center(
-                    child: Text(
-                      l10n.historySelectPrompt,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
+                    child: windows && _rows.isEmpty
+                        ? null
+                        : Text(
+                            l10n.historySelectPrompt,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
                   )
                 : _TranscriptDetailBody(
                     row: current,

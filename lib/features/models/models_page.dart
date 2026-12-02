@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fluent_ui/fluent_ui.dart' as fluent;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
@@ -288,6 +289,7 @@ class _ModelsPageState extends State<ModelsPage> {
     final runner = _runnerFor(store);
     final state = widget.state;
     final scheme = AppViewTheme.of(context).colorScheme;
+    final windows = fluent.FluentTheme.maybeOf(context) != null;
     final asr = [
       for (final e in entries)
         if (e.type != 'embedding' && e.type != 'vad') e,
@@ -444,9 +446,12 @@ class _ModelsPageState extends State<ModelsPage> {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       children: [
         for (final child in children)
-          Center(
+          Align(
+            alignment: windows
+                ? AlignmentDirectional.centerStart
+                : Alignment.center,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1024),
+              constraints: BoxConstraints(maxWidth: windows ? 880 : 1024),
               child: SizedBox(width: double.infinity, child: child),
             ),
           ),
@@ -622,6 +627,14 @@ class _ModelTile extends StatelessWidget {
     final detailStyle = theme.textTheme.bodySmall?.copyWith(
       color: scheme.onSurfaceVariant,
     );
+    final windows = fluent.FluentTheme.maybeOf(context) != null;
+    final download = !downloaded && downloadable && onDownload != null
+        ? (windows ? ActionButton.secondary : ActionButton.primary)(
+            onPressed: onDownload,
+            icon: const AppIcon(Icons.download_outlined, size: 16),
+            label: Text(l10n.modelsDownload),
+          )
+        : null;
     final actions = [
       if (selectable)
         ActionButton.tonal(
@@ -633,13 +646,8 @@ class _ModelTile extends StatelessWidget {
           onPressed: onDelete,
           icon: const AppIcon(Icons.delete_outline, size: 16),
           label: Text(l10n.modelsDelete),
-        )
-      else if (!downloaded && downloadable && onDownload != null)
-        ActionButton.primary(
-          onPressed: onDownload,
-          icon: const AppIcon(Icons.download_outlined, size: 16),
-          label: Text(l10n.modelsDownload),
         ),
+      if (!windows && download != null) download,
     ];
     return AppSurface(
       child: Column(
@@ -664,6 +672,10 @@ class _ModelTile extends StatelessWidget {
                   ],
                 ),
               ),
+              if (windows && !active && download != null) ...[
+                const SizedBox(width: 12),
+                download,
+              ],
             ],
           ),
           const SizedBox(height: 12),
