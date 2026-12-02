@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+
+import '../../app/components.dart';
+
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
@@ -166,7 +169,7 @@ class _RecordingControlsState extends State<RecordingControls> {
         Wrap(
           spacing: 12,
           children: [
-            OutlinedButton.icon(
+            ActionButton.secondary(
               onPressed: _changing || (!_recording && !widget.enabled)
                   ? null
                   : () => _run(
@@ -176,7 +179,7 @@ class _RecordingControlsState extends State<RecordingControls> {
               label: Text(_recording ? l10n.recordStop : l10n.recordStart),
             ),
             if (_recording)
-              TextButton(
+              ActionButton.text(
                 onPressed: _changing
                     ? null
                     : () => _run(() => _finish(discard: true)),

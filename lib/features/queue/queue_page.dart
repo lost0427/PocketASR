@@ -1,6 +1,9 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../app/components.dart';
 
 import '../../app/app_state.dart';
 import '../../core/audio/audio_picker.dart';
@@ -213,377 +216,213 @@ class _QueuePageState extends State<QueuePage> {
   }
 
   Widget _buildContent(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    final strings = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final state = widget.state;
+    final remote = state?.remoteHost;
     final jobs = _queue.jobs;
     final running = _running;
-    final modelPath = _modelPath;
-    final selectionProblem = _selectionProblem;
+    final problem = _selectionProblem;
+    final busy = _engineBusyElsewhere;
     final needsVad = _needsVadModel;
-    final busyElsewhere = _engineBusyElsewhere;
-    final remote = state?.remoteHost;
-
-    if (MediaQuery.sizeOf(context).width >= 1000 && state != null) {
-      return _buildWide(context, state);
-    }
-
-    return Column(
-      children: [
-        if (state != null && state.remoteHosts.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: RemoteTargetBar(state: state),
-          ),
-        if (state != null && !Platform.isAndroid)
-          RemoteInboxSection(state: state),
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: running ? null : _add,
-                  icon: const Icon(Icons.add),
-                  label: Text(l10n.queueAddAudio),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed:
-                      running ||
-                          busyElsewhere ||
-                          widget.state == null ||
-                          widget.modelLibrary == null
-                      ? null
-                      : _pickModel,
-                  icon: const Icon(Icons.model_training_outlined),
-                  label: modelPath == null
-                      ? Text(l10n.queueChooseModel)
-                      : SelectedModelName(
-                          library: widget.modelLibrary,
-                          state: widget.state!,
-                          emptyLabel: l10n.queueChooseModel,
-                        ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (remote == null && selectionProblem != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            child: _Note(
-              icon: Icons.warning_amber_rounded,
-              text: l10n.messageForModelSelectionProblem(selectionProblem),
-              color: scheme.error,
-            ),
-          )
-        else if (remote == null &&
-            (widget.state?.modelSelectionMissing ?? false))
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            child: _Note(
-              icon: Icons.warning_amber_rounded,
-              text: l10n.modelSelectionMissing,
-              color: scheme.error,
-            ),
-          )
-        else if (remote == null && modelPath == null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            child: _Note(
-              icon: Icons.info_outline,
-              text: l10n.queueModelRequired,
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-        if (remote == null && busyElsewhere)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            child: _Note(
-              icon: Icons.sync,
-              text: l10n.engineBusyNote,
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-        if (remote == null && needsVad)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            child: _Note(
-              icon: Icons.warning_amber_rounded,
-              text: l10n.vadModelRequired,
-              color: scheme.error,
-            ),
-          ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: FilledButton.icon(
-            onPressed: remote != null
-                ? (_queue.hasPending && !running ? _sendAll : null)
-                : modelPath != null &&
-                      selectionProblem == null &&
-                      !needsVad &&
-                      _queue.hasPending &&
-                      !running &&
-                      !busyElsewhere
-                ? _run
-                : null,
-            icon: Icon(remote != null ? Icons.computer : Icons.play_arrow),
-            label: Text(remote != null ? l10n.remoteSendAll : l10n.queueRun),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(48),
-            ),
-          ),
-        ),
-        if (remote != null && state != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: RemoteOutboxCard(state: state, hostId: remote.id),
-          ),
-        const SizedBox(height: 8),
-        Expanded(
-          child: jobs.isEmpty
-              ? Center(child: Text(l10n.queueEmpty))
-              : ListView.builder(
-                  itemCount: jobs.length,
-                  itemBuilder: (_, index) {
-                    final job = jobs[index];
-                    return ListTile(
-                      leading: Icon(_icon(job.status)),
-                      title: Text(
-                        job.displayName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+    final canRun =
+        _queue.hasPending &&
+        !running &&
+        (remote != null ||
+            (_modelPath != null && problem == null && !needsVad && !busy));
+    final modelNote = switch ((
+      problem,
+      state?.modelSelectionMissing,
+      _modelPath,
+    )) {
+      (final issue?, _, _) => strings.messageForModelSelectionProblem(issue),
+      (_, true, _) => strings.modelSelectionMissing,
+      (_, _, null) => strings.queueModelRequired,
+      _ => null,
+    };
+    return CustomScrollView(
+      key: const PageStorageKey('queue'),
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (state != null && state.remoteHosts.isNotEmpty) ...[
+                  RemoteTargetBar(state: state),
+                  const SizedBox(height: 12),
+                ],
+                AppSurface(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          ActionButton.secondary(
+                            onPressed: running ? null : _add,
+                            icon: const Icon(Icons.add),
+                            label: Text(strings.queueAddAudio),
+                          ),
+                          if (remote == null)
+                            ActionButton.secondary(
+                              onPressed:
+                                  running ||
+                                      busy ||
+                                      state == null ||
+                                      widget.modelLibrary == null
+                                  ? null
+                                  : _pickModel,
+                              icon: const Icon(Icons.layers_outlined),
+                              label: _modelPath == null || state == null
+                                  ? Text(strings.queueChooseModel)
+                                  : SelectedModelName(
+                                      library: widget.modelLibrary,
+                                      state: state,
+                                      emptyLabel: strings.queueChooseModel,
+                                      maxLines: 2,
+                                    ),
+                            ),
+                          ActionButton.primary(
+                            onPressed: canRun
+                                ? (remote == null ? _run : _sendAll)
+                                : null,
+                            icon: Icon(
+                              remote == null
+                                  ? Icons.play_arrow
+                                  : Icons.computer,
+                            ),
+                            label: Text(
+                              remote == null
+                                  ? strings.queueRun
+                                  : strings.remoteSendAll,
+                            ),
+                          ),
+                        ],
                       ),
-                      subtitle: Text(
-                        job.error ?? _jobStatusLabel(l10n, job),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      trailing: _actions(l10n, job, index, jobs.length),
-                    );
-                  },
+                      if (remote == null &&
+                          (modelNote != null || busy || needsVad)) ...[
+                        const SizedBox(height: 12),
+                        if (modelNote != null)
+                          _Note(
+                            icon: Icons.info_outline,
+                            text: modelNote,
+                            color: problem == null
+                                ? scheme.onSurfaceVariant
+                                : scheme.error,
+                          ),
+                        if (busy)
+                          _Note(
+                            icon: Icons.sync,
+                            text: strings.engineBusyNote,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        if (needsVad)
+                          _Note(
+                            icon: Icons.warning_amber_rounded,
+                            text: strings.vadModelRequired,
+                            color: scheme.error,
+                          ),
+                      ],
+                      if (jobs.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        QueueCounts(jobs: jobs),
+                      ],
+                    ],
+                  ),
                 ),
+                if (state != null && !Platform.isAndroid)
+                  RemoteInboxSection(state: state),
+                if (remote != null && state != null) ...[
+                  const SizedBox(height: 12),
+                  RemoteOutboxCard(state: state, hostId: remote.id),
+                ],
+              ],
+            ),
+          ),
         ),
+        if (jobs.isEmpty)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(child: Text(strings.queueEmpty)),
+          )
+        else
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            sliver: SliverList.separated(
+              itemCount: jobs.length,
+              separatorBuilder: (_, _) => const Divider(),
+              itemBuilder: (context, index) {
+                final job = jobs[index];
+                return AppListRow(
+                  key: ValueKey(job.id),
+                  leading: Icon(_icon(job.status), size: 18),
+                  title: Text(
+                    job.displayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: Text(
+                    job.error ?? _jobStatusLabel(strings, job),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: _actions(strings, job, index, jobs.length),
+                  onTap: () => _openTask(job),
+                );
+              },
+            ),
+          ),
       ],
     );
   }
 
-  Widget _buildWide(BuildContext context, AppState state) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final remote = state.remoteHost;
-    final jobs = _queue.jobs;
-    final running = _running;
-    final modelPath = _modelPath;
-    final selectionProblem = _selectionProblem;
-    final needsVad = _needsVadModel;
-    final busyElsewhere = _engineBusyElsewhere;
-    final canRunLocal =
-        modelPath != null &&
-        selectionProblem == null &&
-        !needsVad &&
-        _queue.hasPending &&
-        !running &&
-        !busyElsewhere;
-
-    Widget headerCell(String text, int flex) => Expanded(
-      flex: flex,
-      child: Text(
-        text,
-        style: theme.textTheme.bodySmall?.copyWith(
-          fontWeight: FontWeight.w600,
-          color: scheme.onSurfaceVariant,
-        ),
-      ),
-    );
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(28, 24, 28, 32),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              OutlinedButton.icon(
-                onPressed: running ? null : _add,
-                icon: const Icon(Icons.add, size: 18),
-                label: Text(l10n.queueAddAudio),
-              ),
-              const SizedBox(width: 10),
-              FilledButton.icon(
-                onPressed: remote != null
-                    ? (_queue.hasPending && !running ? _sendAll : null)
-                    : (canRunLocal ? _run : null),
-                icon: Icon(
-                  remote != null ? Icons.computer : Icons.play_arrow,
-                  size: 18,
-                ),
-                label: Text(
-                  remote != null ? l10n.remoteSendAll : l10n.queueRun,
-                ),
-              ),
-              const Spacer(),
-              if (state.remoteHosts.isNotEmpty) RemoteTargetBar(state: state),
-              const SizedBox(width: 12),
-              OutlinedButton.icon(
-                onPressed:
-                    running || busyElsewhere || widget.modelLibrary == null
-                    ? null
-                    : _pickModel,
-                icon: const Icon(Icons.model_training_outlined, size: 18),
-                label: modelPath == null
-                    ? Text(l10n.queueChooseModel)
-                    : SelectedModelName(
-                        library: widget.modelLibrary,
-                        state: state,
-                        emptyLabel: l10n.queueChooseModel,
-                        maxLines: 1,
-                      ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          if (remote == null && selectionProblem != null)
-            _Note(
-              icon: Icons.warning_amber_rounded,
-              text: l10n.messageForModelSelectionProblem(selectionProblem),
-              color: scheme.error,
-            )
-          else if (remote == null && state.modelSelectionMissing)
-            _Note(
-              icon: Icons.warning_amber_rounded,
-              text: l10n.modelSelectionMissing,
-              color: scheme.error,
-            )
-          else if (remote == null && modelPath == null)
-            _Note(
-              icon: Icons.info_outline,
-              text: l10n.queueModelRequired,
-              color: scheme.onSurfaceVariant,
-            ),
-          if (remote == null && busyElsewhere)
-            _Note(
-              icon: Icons.sync,
-              text: l10n.engineBusyNote,
-              color: scheme.onSurfaceVariant,
-            ),
-          if (remote == null && needsVad)
-            _Note(
-              icon: Icons.warning_amber_rounded,
-              text: l10n.vadModelRequired,
-              color: scheme.error,
-            ),
-          if (!Platform.isAndroid)
-            RemoteInboxSection(
-              state: state,
-              margin: const EdgeInsets.only(bottom: 12),
-            ),
-          if (remote != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: RemoteOutboxCard(state: state, hostId: remote.id),
-            ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: Card(
-              margin: EdgeInsets.zero,
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                children: [
-                  Container(
-                    height: 38,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    color: scheme.surfaceContainerHigh,
-                    child: Row(
-                      children: [
-                        const SizedBox(width: 26),
-                        headerCell(l10n.queueColumnFile, 5),
-                        const SizedBox(width: 12),
-                        headerCell(l10n.queueColumnStatus, 3),
-                        const SizedBox(width: 168),
-                      ],
-                    ),
-                  ),
-                  const Divider(height: 1),
-                  Expanded(
-                    child: jobs.isEmpty
-                        ? Center(child: Text(l10n.queueEmpty))
-                        : ListView.separated(
-                            itemCount: jobs.length,
-                            separatorBuilder: (_, _) =>
-                                const Divider(height: 1),
-                            itemBuilder: (_, index) {
-                              final job = jobs[index];
-                              return SizedBox(
-                                height: 46,
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Icon(
-                                        _icon(job.status),
-                                        size: 16,
-                                        color: scheme.onSurfaceVariant,
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        flex: 5,
-                                        child: Text(
-                                          job.displayName,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: theme.textTheme.bodyMedium,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        flex: 3,
-                                        child: Text(
-                                          job.error ??
-                                              _jobStatusLabel(l10n, job),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: theme.textTheme.bodySmall
-                                              ?.copyWith(
-                                                color: job.error != null
-                                                    ? scheme.error
-                                                    : scheme.onSurfaceVariant,
-                                              ),
-                                        ),
-                                      ),
-                                      SizedBox(
-                                        width: 168,
-                                        child: Align(
-                                          alignment: Alignment.centerRight,
-                                          child: _actions(
-                                            l10n,
-                                            job,
-                                            index,
-                                            jobs.length,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                  ),
+  Future<void> _openTask(TranscriptionJob job) => showDialog<void>(
+    context: context,
+    builder: (context) => ListenableBuilder(
+      listenable: _queue,
+      builder: (context, _) {
+        final strings = AppLocalizations.of(context);
+        final transcript = job.transcriptId == null
+            ? null
+            : widget.transcriptRepo.liveById(job.transcriptId!);
+        return AppDialog(
+          title: Text(job.displayName),
+          content: SizedBox(
+            width: 440,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(job.error ?? _jobStatusLabel(strings, job)),
+                const SizedBox(height: 8),
+                QueueMetrics(job: job),
+                if (transcript != null) ...[
+                  const SizedBox(height: 16),
+                  SelectableText(transcript.text),
                 ],
-              ),
+              ],
             ),
           ),
-        ],
-      ),
-    );
-  }
+          actions: [
+            if (transcript != null)
+              ActionButton.text(
+                onPressed: () =>
+                    Clipboard.setData(ClipboardData(text: transcript.text)),
+                child: Text(strings.historyCopy),
+              ),
+            ActionButton.secondary(
+              onPressed: () => Navigator.pop(context),
+              child: Text(MaterialLocalizations.of(context).closeButtonLabel),
+            ),
+          ],
+        );
+      },
+    ),
+  );
 
   /// Per-row controls: reorder/remove while pending, cancel while running,
   /// retry/remove once failed or cancelled.

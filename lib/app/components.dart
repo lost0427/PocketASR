@@ -61,9 +61,14 @@ class ActionButton extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                IconTheme.merge(
-                  data: const IconThemeData(size: 16),
-                  child: glyph,
+                Builder(
+                  builder: (context) => IconTheme.merge(
+                    data: IconThemeData(
+                      size: 16,
+                      color: DefaultTextStyle.of(context).style.color,
+                    ),
+                    child: glyph,
+                  ),
                 ),
                 const SizedBox(width: 8),
                 Flexible(child: caption),
@@ -217,14 +222,12 @@ class AppDialog extends StatelessWidget {
     this.content,
     this.actions,
     this.contentPadding,
-    this.scrollable = false,
   });
 
   final Widget? title;
   final Widget? content;
   final List<Widget>? actions;
   final EdgeInsetsGeometry? contentPadding;
-  final bool scrollable;
 
   @override
   Widget build(BuildContext context) {
@@ -246,7 +249,10 @@ class AppDialog extends StatelessWidget {
               show: true,
               enableWindowDim: false,
               title: heading is Text ? heading.data : null,
-              onDismissRequest: () => Navigator.of(context).maybePop(),
+              onDismissRequest:
+                  ModalRoute.of(context)?.barrierDismissible == false
+                  ? null
+                  : () => Navigator.of(context).maybePop(),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -276,7 +282,6 @@ class AppDialog extends StatelessWidget {
       title: title,
       content: content,
       actions: actions,
-      scrollable: scrollable,
       contentPadding: contentPadding,
     );
   }
@@ -379,7 +384,6 @@ class AppTextField extends StatelessWidget {
     this.leading,
     this.trailing,
     this.keyboardType,
-    this.obscureText = false,
   });
 
   final TextEditingController controller;
@@ -388,7 +392,6 @@ class AppTextField extends StatelessWidget {
   final Widget? leading;
   final Widget? trailing;
   final TextInputType? keyboardType;
-  final bool obscureText;
 
   @override
   Widget build(BuildContext context) {
@@ -402,7 +405,6 @@ class AppTextField extends StatelessWidget {
             : Padding(padding: const EdgeInsets.only(left: 8), child: leading),
         suffix: trailing,
         keyboardType: keyboardType,
-        obscureText: obscureText,
       );
     }
     if (miuix.MiuixTheme.maybeOf(context) != null) {
@@ -415,14 +417,12 @@ class AppTextField extends StatelessWidget {
         trailingIcon: trailing,
         singleLine: true,
         keyboardType: keyboardType,
-        obscureText: obscureText,
       );
     }
     return TextField(
       controller: controller,
       onChanged: onChanged,
       keyboardType: keyboardType,
-      obscureText: obscureText,
       decoration: InputDecoration(
         hintText: label,
         prefixIcon: leading,
@@ -463,7 +463,7 @@ class AppSubpage extends StatelessWidget {
     if (miuix.MiuixTheme.maybeOf(context) != null) {
       return Scaffold(
         body: miuix.MiuixScaffold(
-          topBar: miuix.MiuixTopAppBar(
+          topBar: miuix.MiuixSmallTopAppBar(
             title: title,
             navigationIcon: IconButton(
               icon: const Icon(Icons.arrow_back),
@@ -478,6 +478,180 @@ class AppSubpage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(title)),
       body: body,
+    );
+  }
+}
+
+class AppSwitchRow extends StatelessWidget {
+  const AppSwitchRow({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.secondary,
+    this.contentPadding = EdgeInsets.zero,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final Text title;
+  final Text? subtitle;
+  final Widget? secondary;
+  final EdgeInsetsGeometry contentPadding;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    if (fluent.FluentTheme.maybeOf(context) != null) {
+      return Padding(
+        padding: contentPadding,
+        child: AppListRow(
+          title: title,
+          subtitle: subtitle,
+          leading: secondary,
+          trailing: fluent.ToggleSwitch(
+            checked: value,
+            onChanged: onChanged,
+            semanticLabel: title.data,
+          ),
+        ),
+      );
+    }
+    if (miuix.MiuixTheme.maybeOf(context) != null) {
+      return miuix.MiuixSwitchPreference(
+        title: title.data ?? '',
+        summary: subtitle?.data,
+        startAction: secondary,
+        value: value,
+        onChanged: onChanged ?? (_) {},
+        enabled: onChanged != null,
+      );
+    }
+    return SwitchListTile(
+      title: title,
+      subtitle: subtitle,
+      secondary: secondary,
+      contentPadding: contentPadding,
+      value: value,
+      onChanged: onChanged,
+    );
+  }
+}
+
+class AppSlider extends StatelessWidget {
+  const AppSlider({
+    super.key,
+    required this.value,
+    required this.min,
+    required this.max,
+    this.divisions,
+    this.label,
+    required this.onChanged,
+    this.onChangeEnd,
+  });
+
+  final double value;
+  final double min;
+  final double max;
+  final int? divisions;
+  final String? label;
+  final ValueChanged<double>? onChanged;
+  final ValueChanged<double>? onChangeEnd;
+
+  @override
+  Widget build(BuildContext context) {
+    if (fluent.FluentTheme.maybeOf(context) != null) {
+      return fluent.Slider(
+        value: value,
+        min: min,
+        max: max,
+        divisions: divisions,
+        label: label,
+        onChanged: onChanged,
+        onChangeEnd: onChangeEnd,
+      );
+    }
+    if (miuix.MiuixTheme.maybeOf(context) != null) {
+      return SizedBox(
+        width: double.infinity,
+        child: Semantics(
+          value: label,
+          child: miuix.MiuixSlider(
+            value: value,
+            min: min,
+            max: max,
+            steps: (divisions ?? 1) - 1,
+            onValueChanged: onChanged,
+            onValueChangeFinished: onChangeEnd == null
+                ? null
+                : () => onChangeEnd!(value),
+            enabled: onChanged != null,
+          ),
+        ),
+      );
+    }
+    return Slider(
+      value: value,
+      min: min,
+      max: max,
+      divisions: divisions,
+      label: label,
+      onChanged: onChanged,
+      onChangeEnd: onChangeEnd,
+    );
+  }
+}
+
+class AppSegments<T> extends StatelessWidget {
+  const AppSegments({
+    super.key,
+    required this.segments,
+    required this.selected,
+    required this.onSelectionChanged,
+    this.expandedInsets,
+  });
+
+  final List<ButtonSegment<T>> segments;
+  final Set<T> selected;
+  final ValueChanged<Set<T>> onSelectionChanged;
+  final EdgeInsets? expandedInsets;
+
+  @override
+  Widget build(BuildContext context) {
+    if (fluent.FluentTheme.maybeOf(context) != null) {
+      return fluent.ComboBox<T>(
+        value: selected.first,
+        isExpanded: expandedInsets != null,
+        items: [
+          for (final segment in segments)
+            fluent.ComboBoxItem(
+              value: segment.value,
+              enabled: segment.enabled,
+              child: segment.label ?? segment.icon!,
+            ),
+        ],
+        onChanged: (value) {
+          if (value != null) onSelectionChanged({value});
+        },
+      );
+    }
+    if (miuix.MiuixTheme.maybeOf(context) != null &&
+        segments.every((segment) => segment.enabled && segment.label is Text)) {
+      return miuix.MiuixTabRow(
+        maxWidth: 156,
+        tabs: [for (final segment in segments) (segment.label! as Text).data!],
+        selectedTabIndex: segments.indexWhere(
+          (segment) => selected.contains(segment.value),
+        ),
+        onTabSelected: (index) => onSelectionChanged({segments[index].value}),
+      );
+    }
+    return SegmentedButton<T>(
+      segments: segments,
+      selected: selected,
+      onSelectionChanged: onSelectionChanged,
+      expandedInsets: expandedInsets,
+      showSelectedIcon: false,
     );
   }
 }

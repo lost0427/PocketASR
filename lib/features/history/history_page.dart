@@ -1,10 +1,14 @@
 import 'dart:async';
 
+import 'package:fluent_ui/fluent_ui.dart' as fluent;
 import 'package:material_ui/material_ui.dart';
+
+import '../../app/components.dart';
+
 import 'package:flutter/services.dart';
 
 import '../../core/text/token_counter.dart';
-import '../../app/desktop_widgets.dart';import '../../core/text/transcript_export.dart';
+import '../../core/text/transcript_export.dart';
 import '../../data/search_repo.dart';
 import '../../data/semantic_indexer.dart';
 import '../../data/transcript_repo.dart';
@@ -188,13 +192,13 @@ class _HistoryPageState extends State<HistoryPage> {
                         ),
                       ),
                     ),
-                    TextButton(
+                    ActionButton.text(
                       onPressed: indexer.indexPending,
                       child: Text(l10n.historyIndexRetry),
                     ),
                   ],
                   const Spacer(),
-                  TextButton(
+                  ActionButton.text(
                     onPressed: indexer.rebuild,
                     child: Text(l10n.historyIndexRebuild),
                   ),
@@ -212,7 +216,7 @@ class _HistoryPageState extends State<HistoryPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const SizedBox(height: 6),
-                        LinearProgressIndicator(value: progress.fraction),
+                        AppProgress(value: progress.fraction),
                         const SizedBox(height: 6),
                         Text(
                           _progressDetail(l10n, progress),
@@ -383,15 +387,15 @@ class _HistoryPageState extends State<HistoryPage> {
     final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: Text(l10n.historyDeleteConfirmTitle),
         content: Text(l10n.historyDeleteConfirmBody),
         actions: [
-          TextButton(
+          ActionButton.text(
             onPressed: () => Navigator.of(context).pop(false),
             child: Text(l10n.modelsCancel),
           ),
-          FilledButton(
+          ActionButton.primary(
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(l10n.historyDeletePermanently),
           ),
@@ -407,15 +411,15 @@ class _HistoryPageState extends State<HistoryPage> {
     final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: Text(l10n.historyDeleteConfirmTitle),
         content: Text(l10n.historyDeleteManyConfirmBody(ids.length)),
         actions: [
-          TextButton(
+          ActionButton.text(
             onPressed: () => Navigator.of(context).pop(false),
             child: Text(l10n.modelsCancel),
           ),
-          FilledButton(
+          ActionButton.primary(
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(l10n.historyDeletePermanently),
           ),
@@ -518,13 +522,19 @@ class _HistoryPageState extends State<HistoryPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) =>
+        _workspace(context, constraints.maxWidth),
+  );
+
+  Widget _workspace(BuildContext context, double width) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     // Literal hit terms to mark in each row; empty for semantic/hybrid.
     final terms = _hitTerms;
     final mark = _markStyle(theme.colorScheme);
-    final wide = MediaQuery.sizeOf(context).width >= 1000;
+    final wide =
+        width >= (fluent.FluentTheme.maybeOf(context) == null ? 1000 : 760);
 
     final body = Column(
       children: [
@@ -537,22 +547,22 @@ class _HistoryPageState extends State<HistoryPage> {
               wide ? 28 : 16,
               wide ? 24 : 4,
             ),
-            child: TextField(
+            child: AppTextField(
               controller: _query,
               onChanged: (_) => _reload(),
-              decoration: InputDecoration(
-                hintText: l10n.historySearchHint,
-                prefixIcon: const Icon(Icons.search, size: 18),
-                suffixIcon: _query.text.isEmpty
-                    ? null
-                    : IconButton(
-                        onPressed: () {
-                          _query.clear();
-                          _reload();
-                        },
-                        icon: const Icon(Icons.clear, size: 16),
-                      ),
-              ),
+              label: l10n.historySearchHint,
+              leading: const Icon(Icons.search, size: 18),
+              trailing: _query.text.isEmpty
+                  ? null
+                  : IconButton(
+                      onPressed: () {
+                        _query.clear();
+                        _reload();
+                      },
+                      tooltip: MaterialLocalizations.of(context)
+                          .deleteButtonTooltip,
+                      icon: const Icon(Icons.clear, size: 16),
+                    ),
             ),
           ),
         if (!_selecting)
@@ -563,25 +573,29 @@ class _HistoryPageState extends State<HistoryPage> {
               children: [
                 Row(
                   children: [
-                    SegmentedButton<bool>(
-                      showSelectedIcon: false,
-                      segments: [
-                        ButtonSegment(
-                          value: false,
-                          label: Text(l10n.historyScopeHistory),
+                    Expanded(
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: AppSegments<bool>(
+                          segments: [
+                            ButtonSegment(
+                              value: false,
+                              label: Text(l10n.historyScopeHistory),
+                            ),
+                            ButtonSegment(
+                              value: true,
+                              label: Text(l10n.historyScopeTrash),
+                            ),
+                          ],
+                          selected: {_trash},
+                          onSelectionChanged: (selection) {
+                            setState(() => _trash = selection.first);
+                            _reload();
+                          },
                         ),
-                        ButtonSegment(
-                          value: true,
-                          label: Text(l10n.historyScopeTrash),
-                        ),
-                      ],
-                      selected: {_trash},
-                      onSelectionChanged: (selection) {
-                        setState(() => _trash = selection.first);
-                        _reload();
-                      },
+                      ),
                     ),
-                    const Spacer(),
+                    const SizedBox(width: 12),
                     Text('${_rows.length}', style: theme.textTheme.labelMedium),
                   ],
                 ),
@@ -589,9 +603,8 @@ class _HistoryPageState extends State<HistoryPage> {
                 Row(
                   children: [
                     Expanded(
-                      child: SegmentedButton<SearchMode>(
+                      child: AppSegments<SearchMode>(
                         expandedInsets: EdgeInsets.zero,
-                        showSelectedIcon: false,
                         segments: [
                           ButtonSegment(
                             value: SearchMode.literal,
@@ -639,92 +652,92 @@ class _HistoryPageState extends State<HistoryPage> {
                     _trash ? l10n.historyTrashEmpty : l10n.historyEmpty,
                   ),
                 )
-              : ListView.builder(
+              : ListView.separated(
                   padding: wide
                       ? const EdgeInsets.fromLTRB(28, 20, 28, 28)
                       : const EdgeInsets.fromLTRB(12, 4, 12, 24),
+                  key: const PageStorageKey('history-results'),
                   itemCount: _rows.length,
+                  separatorBuilder: (_, _) => const Divider(),
                   itemBuilder: (context, index) {
                     final row = _rows[index];
                     final selected = _selectedIds.contains(row.id);
-                    return Padding(
-                      padding: EdgeInsets.only(bottom: wide ? 20 : 14),
-                      child: Card(
-                      color: selected
-                          ? theme.colorScheme.secondaryContainer
-                          : row.id == _selectedId
-                          ? theme.colorScheme.surfaceContainerHigh
+                    return AppListRow(
+                      key: ValueKey(row.id),
+                      selected: selected || row.id == _selectedId,
+                      leading: _selecting
+                          ? Checkbox(
+                              value: selected,
+                              onChanged: (_) => _toggleSelection(row),
+                            )
                           : null,
-                      child: ListTile(
-                        selected: selected,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
-                        ),
-                        leading: _selecting
-                            ? Checkbox(
-                                value: selected,
-                                onChanged: (_) => _toggleSelection(row),
-                              )
-                            : null,
-                        title: Text.rich(
-                          TextSpan(
-                            children: _highlight(row.title, terms, mark),
+                      title: Text.rich(
+                        TextSpan(children: _highlight(row.title, terms, mark)),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text.rich(
+                            TextSpan(
+                              children: _highlight(row.text, terms, mark),
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        subtitle: Text.rich(
-                          TextSpan(children: _highlight(row.text, terms, mark)),
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        onTap: () => _selecting
-                            ? _toggleSelection(row)
-                            : wide
-                            ? setState(() => _selectedId = row.id)
-                            : _openDetail(row),
-                        onLongPress: () => _startSelection(row),
-                        trailing: _selecting
-                            ? null
-                            : PopupMenuButton<String>(
-                                onSelected: (action) {
-                                  switch (action) {
-                                    case 'copy':
-                                      _copy(row);
-                                    case 'trash':
-                                      _moveToTrash(row);
-                                    case 'restore':
-                                      _restore(row);
-                                    case 'purge':
-                                      _confirmPurge(row);
-                                  }
-                                },
-                                itemBuilder: (_) => [
+                          const SizedBox(height: 4),
+                          Text(
+                            MaterialLocalizations.of(context)
+                                .formatShortDate(row.createdAt.toLocal()),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                      onTap: () => _selecting
+                          ? _toggleSelection(row)
+                          : wide
+                          ? setState(() => _selectedId = row.id)
+                          : _openDetail(row),
+                      onLongPress: () => _startSelection(row),
+                      trailing: _selecting
+                          ? null
+                          : PopupMenuButton<String>(
+                              onSelected: (action) {
+                                switch (action) {
+                                  case 'copy':
+                                    _copy(row);
+                                  case 'trash':
+                                    _moveToTrash(row);
+                                  case 'restore':
+                                    _restore(row);
+                                  case 'purge':
+                                    _confirmPurge(row);
+                                }
+                              },
+                              itemBuilder: (_) => [
+                                PopupMenuItem(
+                                  value: 'copy',
+                                  child: Text(l10n.historyCopy),
+                                ),
+                                if (_trash) ...[
                                   PopupMenuItem(
-                                    value: 'copy',
-                                    child: Text(l10n.historyCopy),
+                                    value: 'restore',
+                                    child: Text(l10n.historyRestore),
                                   ),
-                                  if (_trash) ...[
-                                    PopupMenuItem(
-                                      value: 'restore',
-                                      child: Text(l10n.historyRestore),
-                                    ),
-                                    PopupMenuItem(
-                                      value: 'purge',
-                                      child: Text(
-                                        l10n.historyDeletePermanently,
-                                      ),
-                                    ),
-                                  ] else
-                                    PopupMenuItem(
-                                      value: 'trash',
-                                      child: Text(l10n.historyMoveToTrash),
-                                    ),
-                                ],
-                              ),
-                      ),
-                      ),
+                                  PopupMenuItem(
+                                    value: 'purge',
+                                    child: Text(l10n.historyDeletePermanently),
+                                  ),
+                                ] else
+                                  PopupMenuItem(
+                                    value: 'trash',
+                                    child: Text(l10n.historyMoveToTrash),
+                                  ),
+                              ],
+                            ),
                     );
                   },
                 ),
@@ -741,7 +754,7 @@ class _HistoryPageState extends State<HistoryPage> {
       }
       return Row(
         children: [
-          SizedBox(width: 420, child: body),
+          SizedBox(width: (width * .36).clamp(280.0, 440.0), child: body),
           const VerticalDivider(width: 1, thickness: 1),
           Expanded(
             child: current == null
@@ -808,8 +821,8 @@ class _TranscriptDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.historyDetailTitle)),
+    return AppSubpage(
+      title: l10n.historyDetailTitle,
       body: _TranscriptDetailBody(
         row: row,
         onCopy: onCopy,
@@ -871,81 +884,63 @@ class _TranscriptDetailBody extends StatelessWidget {
     return ListView(
       padding: padding,
       children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(row.title, style: theme.textTheme.titleMedium),
-              ),
-              IconButton(
-                tooltip: l10n.historyCopy,
-                onPressed: onCopy,
-                icon: const Icon(Icons.copy_all_outlined),
-              ),
-              TextButton(onPressed: onAction, child: Text(actionLabel)),
-            ],
+        Row(
+          children: [
+            Expanded(
+              child: Text(row.title, style: theme.textTheme.titleMedium),
+            ),
+            IconButton(
+              tooltip: l10n.historyCopy,
+              onPressed: onCopy,
+              icon: const Icon(Icons.copy_all_outlined),
+            ),
+            ActionButton.text(onPressed: onAction, child: Text(actionLabel)),
+          ],
+        ),
+        const SizedBox(height: 16),
+        if (row.audioPath != null)
+          Text(
+            row.audioPath!,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
           ),
-          const SizedBox(height: 16),
-          if (row.audioPath != null)
-            Text(
-              row.audioPath!,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
+        const SizedBox(height: 16),
+        AppSurface(
+          padding: const EdgeInsets.all(20),
+          child: SelectableText.rich(
+            TextSpan(
+              children: _highlight(
+                row.text,
+                highlightTerms,
+                _markStyle(scheme),
               ),
             ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(panelRadius()),
-              border: Border.all(color: scheme.outlineVariant),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final (label, value) in metrics)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SizedBox(
-                          width: 140,
-                          child: Text(
-                            label,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: Text(value, style: theme.textTheme.bodyMedium),
-                        ),
-                      ],
+            style: theme.textTheme.bodyMedium?.copyWith(height: 1.65),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 24,
+          runSpacing: 12,
+          children: [
+            for (final (label, value) in metrics)
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(panelRadius()),
-              border: Border.all(color: scheme.outlineVariant),
-            ),
-            child: SelectableText.rich(
-              TextSpan(
-                children: _highlight(
-                  row.text,
-                  highlightTerms,
-                  _markStyle(scheme),
-                ),
+                  const SizedBox(height: 4),
+                  Text(value, style: theme.textTheme.bodyMedium),
+                ],
               ),
-              style: theme.textTheme.bodyMedium?.copyWith(height: 1.65),
-            ),
-          ),
+          ],
+        ),
       ],
     );
   }

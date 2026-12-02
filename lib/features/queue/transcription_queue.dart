@@ -53,6 +53,7 @@ class TranscriptionJob {
   Duration? elapsed;
   double? rtf;
   double? charsPerSecond;
+  int? transcriptId;
 
   bool get isFinished =>
       status == TranscriptionJobStatus.done ||
@@ -156,11 +157,12 @@ class TranscriptionQueue extends ChangeNotifier {
     return true;
   }
 
-  /// Puts a failed job back at the end of the queue. Returns false unless [id]
-  /// is a failed job.
+  /// Resets a failed or cancelled job to pending.
   bool retry(String id) {
     final job = byId(id);
-    if (job == null || job.status != TranscriptionJobStatus.failed) {
+    if (job == null ||
+        (job.status != TranscriptionJobStatus.failed &&
+            job.status != TranscriptionJobStatus.cancelled)) {
       return false;
     }
     job.status = TranscriptionJobStatus.pending;
@@ -190,7 +192,11 @@ class TranscriptionQueue extends ChangeNotifier {
   }
 
   /// Marks a running job done. Returns false when it isn't running.
-  bool complete(String id, [TranscriptionJobResult? result]) {
+  bool complete(
+    String id, {
+    TranscriptionJobResult? result,
+    int? transcriptId,
+  }) {
     final job = byId(id);
     if (job == null || job.status != TranscriptionJobStatus.running) {
       return false;
@@ -198,6 +204,7 @@ class TranscriptionQueue extends ChangeNotifier {
     job.status = TranscriptionJobStatus.done;
     job.stage = null;
     job.progress = 1;
+    job.transcriptId = transcriptId;
     if (result != null) {
       job.elapsed = result.elapsed;
       job.rtf = result.rtf;

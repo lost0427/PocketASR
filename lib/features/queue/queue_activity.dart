@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/components.dart';
+
 import '../../l10n/app_localizations.dart';
 import '../transcribe/transcription_stage.dart';
 import 'transcription_queue.dart';
@@ -68,12 +70,6 @@ class _QueueActivityState extends State<QueueActivity> {
           status == TranscriptionJobStatus.running ||
           status == TranscriptionJobStatus.cancelling;
       final ratio = job.progress;
-      final labels = {
-        TranscriptionJobStatus.pending: strings.queueStatusPending,
-        TranscriptionJobStatus.done: strings.queueStatusDone,
-        TranscriptionJobStatus.failed: strings.queueStatusFailed,
-        TranscriptionJobStatus.cancelled: strings.queueStatusCancelled,
-      };
       return Padding(
         padding: const EdgeInsets.only(bottom: 16),
         child: Column(
@@ -104,7 +100,7 @@ class _QueueActivityState extends State<QueueActivity> {
                   ],
                 ),
                 if (widget.onOpenQueue != null)
-                  TextButton(
+                  ActionButton.text(
                     onPressed: widget.onOpenQueue,
                     child: Text(strings.queueOpen),
                   ),
@@ -121,39 +117,67 @@ class _QueueActivityState extends State<QueueActivity> {
             ),
             if (active) ...[
               const SizedBox(height: 8),
-              LinearProgressIndicator(value: ratio),
+              AppProgress(value: ratio),
             ],
             const SizedBox(height: 8),
-            Wrap(
-              spacing: 16,
-              runSpacing: 4,
-              children: [
-                if (job.elapsed case final elapsed?)
-                  Text(
-                    '${strings.metricElapsed} ${(elapsed.inMilliseconds / 1000).toStringAsFixed(1)} s',
-                  ),
-                if (job.charsPerSecond case final rate?)
-                  Text(
-                    '${strings.metricCharsPerSec} ${rate.toStringAsFixed(1)}',
-                  ),
-                if (job.rtf case final rtf?)
-                  Text('${strings.metricRtf} ${rtf.toStringAsFixed(2)}'),
-              ],
-            ),
-            Wrap(
-              spacing: 16,
-              runSpacing: 4,
-              children: [
-                for (final entry in labels.entries)
-                  Text(
-                    '${entry.value} ${jobs.where((job) => job.status == entry.key).length}',
-                    style: theme.textTheme.bodySmall,
-                  ),
-              ],
-            ),
+            QueueMetrics(job: job),
+            QueueCounts(jobs: jobs),
           ],
         ),
       );
     },
   );
+}
+
+class QueueCounts extends StatelessWidget {
+  const QueueCounts({super.key, required this.jobs});
+
+  final List<TranscriptionJob> jobs;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+    final columns = {
+      TranscriptionJobStatus.pending: strings.queueStatusPending,
+      TranscriptionJobStatus.done: strings.queueStatusDone,
+      TranscriptionJobStatus.failed: strings.queueStatusFailed,
+      TranscriptionJobStatus.cancelled: strings.queueStatusCancelled,
+    };
+    return Wrap(
+      spacing: 16,
+      runSpacing: 4,
+      children: [
+        for (final entry in columns.entries)
+          Text(
+            '${entry.value} ${jobs.where((job) => job.status == entry.key).length}',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+      ],
+    );
+  }
+}
+
+class QueueMetrics extends StatelessWidget {
+  const QueueMetrics({super.key, required this.job});
+
+  final TranscriptionJob job;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+    return Wrap(
+      spacing: 16,
+      runSpacing: 4,
+      children: [
+        if (job.elapsed case final elapsed?)
+          Text(
+            '${strings.metricElapsed} ${(elapsed.inMilliseconds / 1000).toStringAsFixed(1)} s',
+          ),
+        if (job.charsPerSecond case final rate?)
+          Text('${strings.metricCharsPerSec} ${rate.toStringAsFixed(1)}'),
+        if (job.rtf case final rtf?)
+          Text('${strings.metricRtf} ${rtf.toStringAsFixed(2)}'),
+      ],
+    );
+  }
 }

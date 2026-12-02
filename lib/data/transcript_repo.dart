@@ -231,14 +231,20 @@ class TranscriptRepo extends ChangeNotifier {
   }
 
   /// Live transcripts, newest first.
-  List<Transcript> list() => _select(
-    'WHERE deleted_at IS NULL ORDER BY created_at DESC, id DESC',
-  );
+  List<Transcript> list() =>
+      _select('WHERE deleted_at IS NULL ORDER BY created_at DESC, id DESC');
+
+  Transcript? liveById(int id) {
+    final rows = _db.select(
+      'SELECT * FROM transcript WHERE id = ? AND deleted_at IS NULL',
+      [id],
+    );
+    return rows.isEmpty ? null : transcriptFromRow(rows.single);
+  }
 
   /// Trashed transcripts, most recently deleted first.
-  List<Transcript> listTrash() => _select(
-    'WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC, id DESC',
-  );
+  List<Transcript> listTrash() =>
+      _select('WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC, id DESC');
 
   /// Moves a transcript to the trash. Notifies on success; the indexer's
   /// next pass simply skips the trashed row (it never embeds dead rows).

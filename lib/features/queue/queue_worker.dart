@@ -68,7 +68,7 @@ class QueueWorker {
             queue.markCancelled(id);
             continue;
           }
-          transcriptRepo?.insert(
+          final transcriptId = transcriptRepo?.insert(
             title: job.displayName,
             text: result.text,
             audioPath: job.audioPath,
@@ -80,7 +80,7 @@ class QueueWorker {
             rtf: result.rtf,
             totalMs: result.elapsed.inMilliseconds,
           );
-          queue.complete(id, result);
+          queue.complete(id, result: result, transcriptId: transcriptId);
         } on EngineCancelledException {
           // Requested cancellation, surfaced when the native call returned.
           queue.markCancelled(id);
