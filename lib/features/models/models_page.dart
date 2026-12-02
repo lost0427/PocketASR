@@ -2,8 +2,9 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/components.dart';
+
 import '../../app/app_state.dart';
-import '../../app/desktop_widgets.dart';
 import '../../engine/asr_engine.dart';
 import '../../engine/embedder.dart';
 import '../../engine/model_catalog.dart';
@@ -147,15 +148,15 @@ class _ModelsPageState extends State<ModelsPage> {
     final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: Text(l10n.modelsDeleteConfirmTitle),
         content: Text(l10n.modelsDeleteConfirmBody(entry.displayName)),
         actions: [
-          TextButton(
+          ActionButton.text(
             onPressed: () => Navigator.of(context).pop(false),
             child: Text(l10n.modelsCancel),
           ),
-          FilledButton(
+          ActionButton.primary(
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(l10n.modelsDelete),
           ),
@@ -285,7 +286,6 @@ class _ModelsPageState extends State<ModelsPage> {
     final runner = _runnerFor(store);
     final state = widget.state;
     final scheme = Theme.of(context).colorScheme;
-    final wide = MediaQuery.sizeOf(context).width >= 1000;
     final asr = [
       for (final e in entries)
         if (e.type != 'embedding' && e.type != 'vad') e,
@@ -320,7 +320,7 @@ class _ModelsPageState extends State<ModelsPage> {
             _ModelKind.vad => state.vadModelPath == path,
           };
       return Padding(
-        padding: EdgeInsets.only(bottom: wide ? 0 : 12),
+        padding: const EdgeInsets.only(bottom: 8),
         child: _ModelTile(
           entry: entry,
           store: store,
@@ -336,7 +336,6 @@ class _ModelsPageState extends State<ModelsPage> {
               : () => _startDownload(entry, store, runner),
           onCancel: () => _cancelDownload(entry),
           onDelete: store == null ? null : () => _delete(entry, store),
-          fillHeight: wide,
         ),
       );
     }
@@ -366,116 +365,90 @@ class _ModelsPageState extends State<ModelsPage> {
       }
     }
 
-    Iterable<Widget> sectionTiles(
-      List<ModelEntry> models,
-      _ModelKind kind,
-    ) sync* {
-      if (!wide) {
-        yield* frameworkTiles(models, kind);
-        return;
-      }
-      yield Wrap(
-        spacing: 24,
-        runSpacing: 24,
-        alignment: WrapAlignment.start,
-        children: [
-          for (final item in frameworkTiles(models, kind))
-            if (item is! Divider)
-              SizedBox(width: 350, height: 380, child: item),
-        ],
-      );
-    }
-
     final children = <Widget>[
-        if (state?.modelSelectionMissing ?? false) ...[
-          _Notice(
-            icon: Icons.warning_amber_rounded,
-            text: l10n.modelSelectionMissing,
-            color: scheme.error,
-          ),
-          const SizedBox(height: 12),
-        ],
-        if (state?.vadSelectionMissing ?? false) ...[
-          _Notice(
-            icon: Icons.warning_amber_rounded,
-            text: l10n.vadModelRequired,
-            color: scheme.error,
-          ),
-          const SizedBox(height: 12),
-        ],
-        if (state?.engineBusy ?? false) ...[
-          _Notice(
-            icon: Icons.sync,
-            text: l10n.modelsBusyNote,
-            color: scheme.onSurfaceVariant,
-          ),
-          const SizedBox(height: 12),
-        ],
-        if ((state?.embeddingPath ?? '').isNotEmpty &&
-            !(state?.embeddingReady ?? false)) ...[
-          _Notice(
-            icon: Icons.warning_amber_rounded,
-            text: '${l10n.modelsEmbeddingError} ${state!.embeddingError ?? ''}',
-            color: scheme.error,
-          ),
-          const SizedBox(height: 12),
-        ],
-        _UsageCard(
-          label: l10n.modelsTotalUsage,
-          value: store == null
-              ? l10n.metricUnavailable
-              : _formatBytes(store.diskUsageBytes(entries)),
+      if (state?.modelSelectionMissing ?? false) ...[
+        _Notice(
+          icon: Icons.warning_amber_rounded,
+          text: l10n.modelSelectionMissing,
+          color: scheme.error,
         ),
-        if (asr.isNotEmpty) ...[
-          const SizedBox(height: 24),
-          _SectionLabel(l10n.modelsAsrSection),
-          const SizedBox(height: 12),
-          ...sectionTiles(asr, _ModelKind.asr),
-        ],
-        if (vad.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          _SectionLabel(l10n.modelsVadSection),
-          const SizedBox(height: 6),
-          Text(
-            l10n.modelsVadNote,
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: scheme.onSurfaceVariant, height: 1.45),
-          ),
-          const SizedBox(height: 12),
-          ...sectionTiles(vad, _ModelKind.vad),
-        ],
-        if (embedding.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          _SectionLabel(l10n.modelsEmbeddingSection),
-          const SizedBox(height: 6),
-          Text(
-            l10n.modelsEmbeddingNote,
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: scheme.onSurfaceVariant, height: 1.45),
-          ),
-          const SizedBox(height: 12),
-          ...sectionTiles(embedding, _ModelKind.embedding),
-        ],
+        const SizedBox(height: 12),
+      ],
+      if (state?.vadSelectionMissing ?? false) ...[
+        _Notice(
+          icon: Icons.warning_amber_rounded,
+          text: l10n.vadModelRequired,
+          color: scheme.error,
+        ),
+        const SizedBox(height: 12),
+      ],
+      if (state?.engineBusy ?? false) ...[
+        _Notice(
+          icon: Icons.sync,
+          text: l10n.modelsBusyNote,
+          color: scheme.onSurfaceVariant,
+        ),
+        const SizedBox(height: 12),
+      ],
+      if ((state?.embeddingPath ?? '').isNotEmpty &&
+          !(state?.embeddingReady ?? false)) ...[
+        _Notice(
+          icon: Icons.warning_amber_rounded,
+          text: '${l10n.modelsEmbeddingError} ${state!.embeddingError ?? ''}',
+          color: scheme.error,
+        ),
+        const SizedBox(height: 12),
+      ],
+      _UsageCard(
+        label: l10n.modelsTotalUsage,
+        value: store == null
+            ? l10n.metricUnavailable
+            : _formatBytes(store.diskUsageBytes(entries)),
+      ),
+      if (asr.isNotEmpty) ...[
+        const SizedBox(height: 24),
+        _SectionLabel(l10n.modelsAsrSection),
+        const SizedBox(height: 12),
+        ...frameworkTiles(asr, _ModelKind.asr),
+      ],
+      if (vad.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        _SectionLabel(l10n.modelsVadSection),
+        const SizedBox(height: 6),
+        Text(
+          l10n.modelsVadNote,
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: scheme.onSurfaceVariant, height: 1.45),
+        ),
+        const SizedBox(height: 12),
+        ...frameworkTiles(vad, _ModelKind.vad),
+      ],
+      if (embedding.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        _SectionLabel(l10n.modelsEmbeddingSection),
+        const SizedBox(height: 6),
+        Text(
+          l10n.modelsEmbeddingNote,
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: scheme.onSurfaceVariant, height: 1.45),
+        ),
+        const SizedBox(height: 12),
+        ...frameworkTiles(embedding, _ModelKind.embedding),
+      ],
     ];
 
-    if (!wide) {
-      return ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: children,
-      );
-    }
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(28, 24, 28, 32),
-      child: Align(
-        alignment: Alignment.topLeft,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1200),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: children,
+    return ListView(
+      key: const PageStorageKey('model-library'),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+      children: [
+        for (final child in children)
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1024),
+              child: SizedBox(width: double.infinity, child: child),
+            ),
           ),
-        ),
-      ),
+      ],
     );
   }
 }
@@ -554,40 +527,18 @@ class _UsageCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(panelRadius()),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
+    return AppSurface(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: scheme.secondaryContainer,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(Icons.storage, color: scheme.onSecondaryContainer),
+          Icon(
+            Icons.storage_outlined,
+            size: 18,
+            color: scheme.onSurfaceVariant,
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              label,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          Text(
-            value,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
-          ),
+          const SizedBox(width: 12),
+          Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
+          Text(value, style: theme.textTheme.titleMedium),
         ],
       ),
     );
@@ -608,7 +559,6 @@ class _ModelTile extends StatelessWidget {
     required this.onDownload,
     required this.onCancel,
     required this.onDelete,
-    this.fillHeight = false,
   });
 
   final ModelEntry entry;
@@ -637,9 +587,6 @@ class _ModelTile extends StatelessWidget {
   final VoidCallback? onDownload;
   final VoidCallback onCancel;
   final VoidCallback? onDelete;
-
-  /// True when the surrounding grid supplies a fixed card height.
-  final bool fillHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -670,227 +617,117 @@ class _ModelTile extends StatelessWidget {
       ),
     ];
 
-    final (String status, _StatusTone tone) = _status(
-      l10n,
-      downloaded: downloaded,
-      active: active,
-      downloadable: downloadable,
+    final status = active
+        ? l10n.modelsDownloading
+        : downloaded
+        ? l10n.modelsDownloaded
+        : downloadable && canStart
+        ? l10n.modelsNotDownloaded
+        : l10n.modelsNotDownloadable;
+    final detailStyle = theme.textTheme.bodySmall?.copyWith(
+      color: scheme.onSurfaceVariant,
     );
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(panelRadius()),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
+    final actions = [
+      if (selectable)
+        ActionButton.tonal(
+          onPressed: selected || busy ? null : onUse,
+          child: Text(selected ? l10n.modelsInUse : l10n.modelsUse),
+        ),
+      if (downloaded && onDelete != null)
+        ActionButton.text(
+          onPressed: onDelete,
+          icon: const Icon(Icons.delete_outline, size: 16),
+          label: Text(l10n.modelsDelete),
+        )
+      else if (!downloaded && downloadable && onDownload != null)
+        ActionButton.primary(
+          onPressed: onDownload,
+          icon: const Icon(Icons.download_outlined, size: 16),
+          label: Text(l10n.modelsDownload),
+        ),
+    ];
+    return AppSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
-            height: 44,
-            child: Tooltip(
-              message: entry.displayName,
-              child: Text(
-                entry.displayName,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleSmall,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                selected ? Icons.check_circle_outline : Icons.layers_outlined,
+                size: 20,
+                color: selected ? scheme.primary : scheme.onSurfaceVariant,
               ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: _StatusChip(label: status, tone: tone),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(entry.displayName, style: theme.textTheme.titleMedium),
+                    const SizedBox(height: 4),
+                    Text(status, style: detailStyle),
+                  ],
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
-          for (final (label, value) in specRows)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 3),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: 64,
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        fontSize: 11,
-                        color: scheme.onSurfaceVariant,
-                      ),
+          Wrap(
+            spacing: 16,
+            runSpacing: 8,
+            children: [
+              for (final (label, value) in specRows)
+                if (value != l10n.metricUnavailable)
+                  Semantics(
+                    label: '$label $value',
+                    excludeSemantics: true,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(label, style: detailStyle),
+                        Text(value),
+                      ],
                     ),
                   ),
-                  Expanded(
-                    child: Tooltip(
-                      message: value,
-                      child: Text(
-                        value,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurface,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          if (entry.license != null) ...[
-            const SizedBox(height: 8),
-            Tooltip(
-              message: entry.license!,
-              child: Text(
-                entry.license!,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ],
+              if (entry.license != null)
+                Text(entry.license!, style: detailStyle),
+            ],
+          ),
           if (active) ...[
-            const SizedBox(height: 14),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: LinearProgressIndicator(
-                value: job!.progress?.ratio,
-                minHeight: 8,
-                backgroundColor: scheme.surfaceContainerHighest,
-              ),
-            ),
+            const SizedBox(height: 12),
+            AppProgress(value: job!.progress?.ratio),
             Row(
               children: [
-                Expanded(
-                  child: Text(
-                    _progressLabel(l10n, job!.progress),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-                TextButton(
+                if (job!.progress?.ratio != null)
+                  Text(_progressLabel(l10n, job!.progress), style: detailStyle),
+                const Spacer(),
+                ActionButton.text(
                   onPressed: job!.cancelRequested ? null : onCancel,
                   child: Text(l10n.modelsCancel),
                 ),
               ],
             ),
-          ],
-          if (!active && job?.error != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              '${l10n.modelsDownloadFailed}: ${job!.error}',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(color: scheme.error),
-            ),
-          ],
-          if (fillHeight) const Spacer(),
-          if (!active && (selectable || downloaded || downloadable)) ...[
-            const SizedBox(height: 12),
-            Wrap(
-              alignment: WrapAlignment.end,
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                if (selectable) ...[
-                  FilledButton.tonalIcon(
-                    onPressed: (selected || busy || onUse == null)
-                        ? null
-                        : onUse,
-                    icon: Icon(
-                      selected
-                          ? Icons.check_circle_outline
-                          : Icons.play_circle_outline,
-                      size: 18,
-                    ),
-                    label: Text(selected ? l10n.modelsInUse : l10n.modelsUse),
-                  ),
-                ],
-                // Downloaded entries can be deleted; entries the allowlist
-                // gives no URL never get a download button.
-                if (downloaded && onDelete != null)
-                  OutlinedButton.icon(
-                    onPressed: onDelete,
-                    icon: const Icon(Icons.delete_outline, size: 18),
-                    label: Text(l10n.modelsDelete),
-                  )
-                else if (!downloaded && downloadable && onDownload != null)
-                  FilledButton.tonalIcon(
-                    onPressed: onDownload,
-                    icon: const Icon(Icons.download_outlined, size: 18),
-                    label: Text(l10n.modelsDownload),
-                  ),
-              ],
-            ),
+          ] else ...[
+            if (job?.error case final error?)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(
+                  '${l10n.modelsDownloadFailed} $error',
+                  style: detailStyle?.copyWith(color: scheme.error),
+                ),
+              ),
+            if (actions.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 8,
+                runSpacing: 4,
+                children: actions,
+              ),
+            ],
           ],
         ],
-      ),
-    );
-  }
-
-  (String, _StatusTone) _status(
-    AppLocalizations l10n, {
-    required bool downloaded,
-    required bool active,
-    required bool downloadable,
-  }) {
-    if (active) return (l10n.modelsDownloading, _StatusTone.busy);
-    if (downloaded) return (l10n.modelsDownloaded, _StatusTone.active);
-    if (!downloadable || !canStart) {
-      return (l10n.modelsNotDownloadable, _StatusTone.idle);
-    }
-    return (l10n.modelsNotDownloaded, _StatusTone.idle);
-  }
-}
-
-enum _StatusTone { active, busy, idle }
-
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.label, required this.tone});
-
-  final String label;
-  final _StatusTone tone;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final (Color background, Color foreground) = switch (tone) {
-      _StatusTone.active => (
-        scheme.primaryContainer,
-        scheme.onPrimaryContainer,
-      ),
-      _StatusTone.busy => (
-        scheme.secondaryContainer,
-        scheme.onSecondaryContainer,
-      ),
-      _StatusTone.idle => (Colors.transparent, scheme.onSurfaceVariant),
-    };
-
-    return Container(
-      constraints: const BoxConstraints(maxWidth: 168),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: tone == _StatusTone.idle ? scheme.outlineVariant : background,
-        ),
-      ),
-      child: Text(
-        label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        textAlign: TextAlign.center,
-        style: theme.textTheme.labelSmall?.copyWith(
-          color: foreground,
-          fontWeight: FontWeight.w600,
-        ),
       ),
     );
   }

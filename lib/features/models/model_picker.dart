@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/components.dart';
+
 import '../../app/app_state.dart';
 import '../../engine/model_catalog.dart';
 import '../../l10n/app_localizations.dart';
@@ -88,7 +90,7 @@ class _DownloadedModelDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AlertDialog(
+    return AppDialog(
       title: Text(l10n.modelPickerTitle),
       contentPadding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
       content: SizedBox(
@@ -121,7 +123,7 @@ class _DownloadedModelDialog extends StatelessWidget {
       ),
       actions: [
         if (onManageModels != null)
-          TextButton.icon(
+          ActionButton.text(
             onPressed: () {
               Navigator.of(context).pop();
               onManageModels!();
@@ -129,7 +131,7 @@ class _DownloadedModelDialog extends StatelessWidget {
             icon: const Icon(Icons.download_outlined),
             label: Text(l10n.modelPickerManage),
           ),
-        TextButton(
+        ActionButton.text(
           onPressed: () => Navigator.of(context).pop(),
           child: Text(l10n.modelsCancel),
         ),
@@ -201,7 +203,7 @@ class _DownloadedModelDialog extends StatelessWidget {
     String? selectedPath,
   ) {
     final selected = data.store.pathFor(entry) == selectedPath;
-    return ListTile(
+    return AppListRow(
       leading: Icon(_engineIcon(entry)),
       title: Text(entry.displayName),
       subtitle: Text(_metadata(entry)),
@@ -231,6 +233,6 @@ class _DownloadedModelDialog extends StatelessWidget {
     entry.engine,
     entry.family,
     entry.quant,
-    if (entry.languages.isNotEmpty) entry.languages.join('/'),
-  ].whereType<String>().where((value) => value.isNotEmpty).join(' | ');
+    if (entry.languages.isNotEmpty) entry.languages.join(' / '),
+  ].whereType<String>().where((value) => value.isNotEmpty).join(' · ');
 }
