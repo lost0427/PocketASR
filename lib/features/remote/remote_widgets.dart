@@ -484,43 +484,29 @@ class _HostServerSectionState extends State<HostServerSection> {
     return ListenableBuilder(
       listenable: Listenable.merge([state, state.remoteServer]),
       builder: (context, _) {
+        final devices = state.remoteAuth.devices();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Column(
-              children: [
-                AppSwitchRow(
-                  title: Text(l10n.remoteServerEnable),
-                  subtitle: Text(l10n.remoteServerEnableHint),
-                  value: state.remoteServerEnabled,
-                  onChanged: (value) => state.remoteServerEnabled = value,
-                ),
-                AppSwitchRow(
-                  title: Text(l10n.remoteAutoRun),
-                  subtitle: Text(l10n.remoteAutoRunHint),
-                  value: state.remoteAutoRun,
-                  onChanged: state.remoteServerEnabled
-                      ? (value) => state.remoteAutoRun = value
-                      : null,
-                ),
-                if (state.remoteServerError != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Text(
-                      state.remoteServerError!,
-                      style: TextStyle(color: scheme.error),
-                    ),
-                  ),
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: ActionButton.secondary(
-                    onPressed: state.remoteServerEnabled ? _showPairing : null,
-                    icon: const AppIcon(Icons.qr_code_2),
-                    label: Text(l10n.remotePairCode),
-                  ),
-                ),
-              ],
+            AppSwitchRow(
+              title: Text(l10n.remoteServerEnable),
+              subtitle: Text(l10n.remoteServerEnableHint),
+              value: state.remoteServerEnabled,
+              onChanged: (value) => state.remoteServerEnabled = value,
             ),
+            AppSwitchRow(
+              title: Text(l10n.remoteAutoRun),
+              subtitle: Text(l10n.remoteAutoRunHint),
+              value: state.remoteAutoRun,
+              onChanged: state.remoteServerEnabled
+                  ? (value) => state.remoteAutoRun = value
+                  : null,
+            ),
+            if (state.remoteServerError case final error?)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(error, style: TextStyle(color: scheme.error)),
+              ),
             const SizedBox(height: 12),
             Text(
               l10n.remoteFirewallHint,
@@ -528,9 +514,15 @@ class _HostServerSectionState extends State<HostServerSection> {
                   ?.copyWith(color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 16),
-            Text(l10n.remoteDevices),
-            const SizedBox(height: 6),
-            for (final device in state.remoteAuth.devices())
+            AppSettingRow(
+              title: Text(l10n.remoteDevices),
+              control: ActionButton.secondary(
+                onPressed: state.remoteServerEnabled ? _showPairing : null,
+                icon: const AppIcon(Icons.qr_code_2),
+                label: Text(l10n.remotePairCode),
+              ),
+            ),
+            for (final device in devices)
               AppListRow(
                 dense: true,
                 contentPadding: EdgeInsets.zero,
@@ -549,7 +541,7 @@ class _HostServerSectionState extends State<HostServerSection> {
                       setState(() => state.remoteAuth.removeDevice(device.id)),
                 ),
               ),
-            if (state.remoteAuth.devices().isEmpty)
+            if (devices.isEmpty)
               Text(
                 l10n.remoteNoDevices,
                 style: AppViewTheme.of(context).textTheme.bodySmall,
