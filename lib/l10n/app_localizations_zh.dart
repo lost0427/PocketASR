@@ -12,6 +12,72 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get settingsInterfaceStyle => '界面风格';
+
+  @override
+  String get settingsMonet => 'Monet 配色';
+
+  @override
+  String get settingsAccent => '强调色';
+
+  @override
+  String get themeDefaultColor => '默认';
+
+  @override
+  String get themeWallpaperColor => '壁纸取色';
+
+  @override
+  String get themeCustomColor => '自定义';
+
+  @override
+  String get themeWallpaperUnavailable => '此设备无法提供壁纸配色，当前使用默认调色板。';
+
+  @override
+  String get themeEditColor => '自定义颜色';
+
+  @override
+  String get themeApplyColor => '应用颜色';
+
+  @override
+  String get themeHexColor => '十六进制颜色';
+
+  @override
+  String get themeInvalidColor => '请输入六位十六进制数字。';
+
+  @override
+  String get themePalette => '调色板风格';
+
+  @override
+  String get themePaletteTonal => '柔和色调';
+
+  @override
+  String get themePaletteNeutral => '中性';
+
+  @override
+  String get themePaletteVibrant => '鲜明';
+
+  @override
+  String get themePaletteExpressive => '浓郁';
+
+  @override
+  String get themePaletteRainbow => '彩虹';
+
+  @override
+  String get themePaletteFruit => '果色';
+
+  @override
+  String get themePaletteMonochrome => '单色';
+
+  @override
+  String get themePaletteFidelity => '保真';
+
+  @override
+  String get themePaletteContent => '内容配色';
+
+  @override
+  String get themePreview => '预览';
+
+  @override
   String get recordStart => '录制音频';
 
   @override
@@ -214,10 +280,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get metricElapsed => '耗时';
 
   @override
-  String get metricCpu => 'CPU';
+  String get metricCpu => '本机 CPU';
 
   @override
-  String get metricMemory => '内存';
+  String get metricMemory => '本机内存';
 
   @override
   String get metricDecoder => '解码器';

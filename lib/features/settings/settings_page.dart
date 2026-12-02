@@ -1,12 +1,15 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:fluent_ui/fluent_ui.dart' as fluent;
 import 'package:material_ui/material_ui.dart';
+
+import '../../app/components.dart';
+
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../app/app_state.dart';
-import '../../app/desktop_widgets.dart';
 import '../../core/audio/audio_source.dart';
 import '../../core/backup/backup_service.dart';
 import '../../core/net/download_source.dart';
@@ -19,11 +22,10 @@ import '../models/model_library.dart';
 import '../models/model_picker.dart';
 import '../remote/remote_widgets.dart';
 import '../update/update_dialog.dart';
+import 'appearance_settings.dart';
 
 /// Version shown in About. Keep in step with `pubspec.yaml` (`version:`).
 const String settingsAppVersion = '1.1.3';
-
-const String _systemLanguage = 'system';
 
 /// Settings tab: appearance, language, the active downloaded model, CPU thread
 /// count and — on Android only — the decoder preference.
@@ -62,123 +64,40 @@ class _SettingsGroup {
   final List<Widget> children;
 }
 
-class _SettingsTab extends StatelessWidget {  const _SettingsTab({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(4),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(4),
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            alignment: Alignment.center,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
-                color: selected ? scheme.primary : scheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _SettingsPageState extends State<SettingsPage> {
   String _category = 'general';
-  final ScrollController _scroll = ScrollController();
   final Map<String, GlobalKey> _anchors = {};
-  final GlobalKey _listAnchor = GlobalKey();
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
 
   GlobalKey _anchor(String id) => _anchors.putIfAbsent(id, GlobalKey.new);
 
   void _goTo(String id) {
+    final target = _anchor(id).currentContext;
+    if (target == null) return;
     setState(() => _category = id);
-    final anchorBox =
-        _anchor(id).currentContext?.findRenderObject() as RenderBox?;
-    final listBox =
-        _listAnchor.currentContext?.findRenderObject() as RenderBox?;
-    if (anchorBox == null || listBox == null || !_scroll.hasClients) return;
-    final offset =
-        anchorBox.localToGlobal(Offset.zero, ancestor: listBox).dy - 8;
-    _scroll.animateTo(
-      offset.clamp(0.0, _scroll.position.maxScrollExtent),
-      duration: const Duration(milliseconds: 200),
+    Scrollable.ensureVisible(
+      target,
+      duration: const Duration(milliseconds: 180),
       curve: Curves.easeOut,
     );
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) =>
+        _workspace(context, constraints.maxWidth),
+  );
+
+  Widget _workspace(BuildContext context, double width) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final state = AppStateScope.of(context);
-    final showDecoder =
-        widget.showDecoderPreference ?? Platform.isAndroid;
+    final showDecoder = widget.showDecoderPreference ?? Platform.isAndroid;
     final showDataTools = widget.showAndroidTools ?? Platform.isAndroid;
-    final wide = MediaQuery.sizeOf(context).width >= 1000;
+    final wide = width >= 720 && fluent.FluentTheme.maybeOf(context) != null;
 
     final groups = <_SettingsGroup>[
       _SettingsGroup('general', l10n.settingsGeneral, [
-        _SectionLabel(l10n.settingsAppearance),
-        const SizedBox(height: 12),
-        SegmentedButton<ThemeMode>(
-          expandedInsets: EdgeInsets.zero,
-          showSelectedIcon: false,
-          segments: [
-            ButtonSegment(
-              value: ThemeMode.system,
-              label: Text(l10n.themeSystem),
-            ),
-            ButtonSegment(value: ThemeMode.light, label: Text(l10n.themeLight)),
-            ButtonSegment(value: ThemeMode.dark, label: Text(l10n.themeDark)),
-          ],
-          selected: {state.themeMode},
-          onSelectionChanged: (selection) => state.themeMode = selection.first,
-        ),
-        const SizedBox(height: 24),
-        _SectionLabel(l10n.settingsLanguage),
-        const SizedBox(height: 12),
-        SegmentedButton<String>(
-          expandedInsets: EdgeInsets.zero,
-          showSelectedIcon: false,
-          segments: [
-            ButtonSegment(
-              value: _systemLanguage,
-              label: Text(l10n.languageSystem),
-            ),
-            ButtonSegment(value: 'en', label: Text(l10n.languageEnglish)),
-            ButtonSegment(value: 'zh', label: Text(l10n.languageChinese)),
-          ],
-          selected: {state.locale?.languageCode ?? _systemLanguage},
-          onSelectionChanged: (selection) {
-            final code = selection.first;
-            state.locale = code == _systemLanguage ? null : Locale(code);
-          },
-        ),
+        AppearanceSettings(state: state),
       ]),
       _SettingsGroup('model', l10n.settingsModel, [
         _Card(
@@ -241,11 +160,9 @@ class _SettingsPageState extends State<SettingsPage> {
         _SettingsGroup('network', l10n.settingsNetwork, [
           _Card(child: _ProxyControl(state: state)),
         ]),
-      _SettingsGroup(
-        'updates',
-        l10n.settingsUpdates,
-        [const _UpdatesSection()],
-      ),
+      _SettingsGroup('updates', l10n.settingsUpdates, [
+        const _UpdatesSection(),
+      ]),
       _SettingsGroup('about', l10n.settingsAbout, [
         _Card(
           child: SevenTapGate(
@@ -271,9 +188,8 @@ class _SettingsPageState extends State<SettingsPage> {
         const SizedBox(height: 8),
         Text(
           l10n.settingsAboutHint,
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: scheme.onSurfaceVariant),
         ),
         if (showDataTools) ...[
           const SizedBox(height: 20),
@@ -297,69 +213,45 @@ class _SettingsPageState extends State<SettingsPage> {
       ]),
     ];
 
-    final content = <Widget>[
-      for (var i = 0; i < groups.length; i++) ...[
-        if (wide)
-          Padding(
-            key: _anchor(groups[i].id),
-            padding: EdgeInsets.only(top: i == 0 ? 0 : 12, bottom: 10),
-            child: Text(
-              groups[i].label,
-              style: Theme.of(context).textTheme.titleLarge,
+    final content = SingleChildScrollView(
+      key: const PageStorageKey('settings'),
+      padding: EdgeInsets.fromLTRB(wide ? 24 : 16, 12, wide ? 24 : 16, 32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (index, group) in groups.indexed) ...[
+            if (index > 0) const SizedBox(height: 24),
+            Padding(
+              key: _anchor(group.id),
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _SectionLabel(group.label),
             ),
-          )
-        else ...[
-          _SectionLabel(groups[i].label),
-          const SizedBox(height: 12),
+            ...group.children,
+          ],
         ],
-        ...groups[i].children,
-        if (i != groups.length - 1) const SizedBox(height: 24),
-      ],
-    ];
+      ),
+    );
+    if (!wide) return content;
 
-    if (!wide) {
-      return ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: content,
-      );
-    }
-
-    return Column(
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
-          height: 48,
+          width: 176,
           child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 20),
+            padding: const EdgeInsets.fromLTRB(12, 12, 4, 24),
             children: [
               for (final group in groups)
-                _SettingsTab(
-                  label: group.label,
+                AppListRow(
+                  title: Text(group.label),
                   selected: group.id == _category,
                   onTap: () => _goTo(group.id),
                 ),
             ],
           ),
         ),
-        const Divider(height: 1),
-        Expanded(
-          child: SingleChildScrollView(
-            controller: _scroll,
-            padding: EdgeInsets.fromLTRB(
-              28,
-              24,
-              28,
-              MediaQuery.sizeOf(context).height > 440
-                  ? MediaQuery.sizeOf(context).height - 240
-                  : 200,
-            ),
-            child: Column(
-              key: _listAnchor,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: content,
-            ),
-          ),
-        ),
+        const VerticalDivider(),
+        Expanded(child: content),
       ],
     );
   }
@@ -523,12 +415,10 @@ class _ProxyControlState extends State<_ProxyControl> {
     final active = state.activeProxy;
     final label = switch (mode) {
       ProxyMode.off => l10n.proxyDirect,
-      ProxyMode.system => active.isEmpty
-          ? l10n.proxySystemMissing
-          : l10n.proxyActive(active),
-      ProxyMode.manual => active.isEmpty
-          ? l10n.proxyDirect
-          : l10n.proxyActive(active),
+      ProxyMode.system =>
+        active.isEmpty ? l10n.proxySystemMissing : l10n.proxyActive(active),
+      ProxyMode.manual =>
+        active.isEmpty ? l10n.proxyDirect : l10n.proxyActive(active),
     };
 
     return Column(
@@ -549,8 +439,7 @@ class _ProxyControlState extends State<_ProxyControl> {
             ),
           ],
           selected: {mode},
-          onSelectionChanged: (selection) =>
-              state.proxyMode = selection.first,
+          onSelectionChanged: (selection) => state.proxyMode = selection.first,
         ),
         if (mode == ProxyMode.manual) ...[
           const SizedBox(height: 10),
@@ -574,7 +463,7 @@ class _ProxyControlState extends State<_ProxyControl> {
               ),
             ),
             if (mode == ProxyMode.system)
-              TextButton(
+              ActionButton.text(
                 onPressed: state.refreshSystemProxy,
                 child: Text(l10n.proxyRefresh),
               ),
@@ -639,7 +528,7 @@ class _ModelControl extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 16),
-        OutlinedButton.icon(
+        ActionButton.secondary(
           onPressed: state.engineBusy || modelLibrary == null
               ? null
               : () => showDownloadedModelPicker(
@@ -850,7 +739,7 @@ class _ChunkControl extends StatelessWidget {
         ),
         Align(
           alignment: Alignment.centerRight,
-          child: TextButton.icon(
+          child: ActionButton.text(
             onPressed: state.resetChunkSettings,
             icon: const Icon(Icons.restart_alt, size: 18),
             label: Text(l10n.settingsChunkReset),
@@ -1077,9 +966,8 @@ class _UpdatesSectionState extends State<_UpdatesSection> {
     final state = AppStateScope.of(context);
     setState(() => _checking = true);
     try {
-      final info = await ReleaseChecker(
-        currentVersion: settingsAppVersion,
-      ).check();
+      final info = await ReleaseChecker(currentVersion: settingsAppVersion)
+          .check();
       if (!mounted) return;
       if (info == null) {
         messenger
@@ -1213,17 +1101,17 @@ class _DataSectionState extends State<_DataSection> {
       if (!mounted) return;
       final confirmed = await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => AppDialog(
           title: Text(l10n.settingsBackupConfirmTitle),
           content: Text(
             l10n.settingsBackupConfirmBody(_formatBytes(plan.totalBytes)),
           ),
           actions: [
-            TextButton(
+            ActionButton.text(
               onPressed: () => Navigator.of(context).pop(false),
               child: Text(l10n.modelsCancel),
             ),
-            FilledButton(
+            ActionButton.primary(
               onPressed: () => Navigator.of(context).pop(true),
               child: Text(l10n.settingsExportBackup),
             ),
@@ -1264,15 +1152,15 @@ class _DataSectionState extends State<_DataSection> {
     final messenger = ScaffoldMessenger.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: Text(l10n.settingsBackupOverwriteTitle),
         content: Text(l10n.settingsBackupOverwriteBody),
         actions: [
-          TextButton(
+          ActionButton.text(
             onPressed: () => Navigator.of(context).pop(false),
             child: Text(l10n.modelsCancel),
           ),
-          FilledButton(
+          ActionButton.primary(
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(l10n.settingsImportBackup),
           ),
@@ -1289,15 +1177,15 @@ class _DataSectionState extends State<_DataSection> {
       if (!mounted || staged == null) return;
       await showDialog<void>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => AppDialog(
           title: Text(l10n.settingsBackupRestartTitle),
           content: Text(l10n.settingsBackupRestartBody),
           actions: [
-            TextButton(
+            ActionButton.text(
               onPressed: () => Navigator.of(context).pop(),
               child: Text(l10n.settingsBackupRestartLater),
             ),
-            FilledButton(
+            ActionButton.primary(
               onPressed: () {
                 Navigator.of(context).pop();
                 SystemNavigator.pop();
@@ -1377,7 +1265,7 @@ class _DataSectionState extends State<_DataSection> {
               if (_busy)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
-                  child: LinearProgressIndicator(value: _progress?.fraction),
+                  child: AppProgress(value: _progress?.fraction),
                 ),
             ],
           ),
@@ -1393,19 +1281,10 @@ class _Card extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(panelRadius()),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
-      child: child,
-    );
-  }
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    child: AppSurface(child: child),
+  );
 }
 
 class _ControlLabel extends StatelessWidget {
@@ -1434,13 +1313,6 @@ class _SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Text(
-      text,
-      style: theme.textTheme.labelLarge?.copyWith(
-        color: theme.colorScheme.primary,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.4,
-      ),
-    );
+    return Text(text, style: theme.textTheme.titleMedium);
   }
 }

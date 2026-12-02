@@ -1,10 +1,16 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 
+import 'package:fluent_ui/fluent_ui.dart' as fluent;
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' as legacy;
+import 'package:flutter_localizations/flutter_localizations.dart' as legacy_l10n;
+import 'package:flutter_miuix/miuix.dart' as miuix;
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'app/app_state.dart';
+import 'app/appearance.dart';
 import 'app/desktop_shell.dart';
 import 'app/theme.dart';
 import 'core/backup/backup_service.dart';
@@ -77,16 +83,18 @@ class _PocketAsrAppState extends State<PocketAsrApp>
   );
 
   Timer? _updateTimer;
+  Color? _systemAccent;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _state.startRemoteOutbox();
+    unawaited(_refreshAccent());
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => unawaited(_listenForPairLinks()),
     );
-    if (Platform.isWindows) {
+    if (defaultTargetPlatform == TargetPlatform.windows) {
       _updateTimer = Timer(
         const Duration(seconds: 5),
         () => unawaited(_checkForUpdates()),
@@ -143,6 +151,17 @@ class _PocketAsrAppState extends State<PocketAsrApp>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       unawaited(_state.remoteOutbox.tick());
+      unawaited(_refreshAccent());
+    }
+  }
+
+  @override
+  void didChangePlatformBrightness() => unawaited(_refreshAccent());
+
+  Future<void> _refreshAccent() async {
+    final color = await SystemAccent.read();
+    if (mounted && color != _systemAccent) {
+      setState(() => _systemAccent = color);
     }
   }
 
@@ -158,7 +177,10 @@ class _PocketAsrAppState extends State<PocketAsrApp>
   Widget build(BuildContext context) {
     return AppStateScope(
       notifier: _state,
-      child: _LocalizedApp(modelLibrary: widget.modelLibrary),
+      child: SystemAccent(
+        color: _systemAccent,
+        child: _LocalizedApp(modelLibrary: widget.modelLibrary),
+      ),
     );
   }
 }
@@ -172,22 +194,100 @@ class _LocalizedApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppStateScope.of(context);
+    final systemAccent = SystemAccent.of(context);
+    final home = HomeShell(modelLibrary: modelLibrary);
+    if (defaultTargetPlatform == TargetPlatform.windows) {
+      final accent = systemAccent ?? defaultAccent;
+      return fluent.FluentApp(
+        onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
+        debugShowCheckedModeBanner: false,
+        theme: fluent.FluentThemeData(
+          accentColor: fluent.ColorExtension(accent).toAccentColor(),
+        ),
+        darkTheme: fluent.FluentThemeData(
+          brightness: Brightness.dark,
+          accentColor: fluent.ColorExtension(accent).toAccentColor(),
+        ),
+        themeMode: state.themeMode,
+        locale: state.locale,
+        navigatorKey: appNavigatorKey,
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => Theme(
+          data: buildAppTheme(
+            fluent.FluentTheme.of(context).brightness,
+            seed: accent,
+            desktop: true,
+          ),
+          child: ScaffoldMessenger(
+            key: appScaffoldMessengerKey,
+            child: child ?? const SizedBox.shrink(),
+          ),
+        ),
+        home: home,
+      );
+    }
+
+    final style = state.androidStyle;
+    final source = state.accentSource(style);
+    final seed = switch (source) {
+      AccentSource.defaultColor => null,
+      AccentSource.system => systemAccent,
+      AccentSource.custom => state.accentColor(style),
+    };
+    final palette = state.accentPalette(style);
+    final useMiuix = style == AndroidStyle.miuix;
+    final lightMiuix = useMiuix
+        ? miuixColorsFor(Brightness.light, seed, palette)
+        : null;
+    final darkMiuix = useMiuix
+        ? miuixColorsFor(Brightness.dark, seed, palette)
+        : null;
 
     return MaterialApp(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       debugShowCheckedModeBanner: false,
-      builder: (context, child) => Platform.isWindows
-          ? ExcludeSemantics(child: child ?? const SizedBox.shrink())
-          : child ?? const SizedBox.shrink(),
-      theme: buildLightTheme(),
-      darkTheme: buildDarkTheme(),
+      builder: (context, child) {
+        if (!useMiuix) return child ?? const SizedBox.shrink();
+        final brightness = Theme.of(context).brightness;
+        // Miuix's editor still uses the SDK's Material subclasses.
+        return legacy.Theme(
+          data: legacy.ThemeData(brightness: brightness),
+          child: legacy.Material(
+            type: legacy.MaterialType.transparency,
+            child: miuix.MiuixTheme(
+              data: miuix.MiuixThemeData.of(
+                brightness,
+                lightColors: lightMiuix,
+                darkColors: darkMiuix,
+              ),
+              child: child ?? const SizedBox.shrink(),
+            ),
+          ),
+        );
+      },
+      theme: buildAppTheme(
+        Brightness.light,
+        seed: seed ?? defaultAccent,
+        palette: seed == null ? DynamicSchemeVariant.tonalSpot : palette,
+        miuixColors: lightMiuix,
+      ),
+      darkTheme: buildAppTheme(
+        Brightness.dark,
+        seed: seed ?? defaultAccent,
+        palette: seed == null ? DynamicSchemeVariant.tonalSpot : palette,
+        miuixColors: darkMiuix,
+      ),
       themeMode: state.themeMode,
       locale: state.locale, // null = follow the system language
       scaffoldMessengerKey: appScaffoldMessengerKey,
       navigatorKey: appNavigatorKey,
-      localizationsDelegates: appLocalizationsDelegates,
+      localizationsDelegates: [
+        ...appLocalizationsDelegates,
+        if (useMiuix) legacy_l10n.GlobalMaterialLocalizations.delegate,
+      ],
       supportedLocales: AppLocalizations.supportedLocales,
-      home: HomeShell(modelLibrary: modelLibrary),
+      home: home,
     );
   }
 }
@@ -205,6 +305,7 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
+  final _bodyKey = GlobalKey();
   final _queue = TranscriptionQueue();
   late final ModelLibrary _modelLibrary =
       widget.modelLibrary ?? ModelLibrary.local();
@@ -281,35 +382,61 @@ class _HomeShellState extends State<HomeShell> {
       ),
     ];
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth >= 900) {
-          return DesktopShell(
-            index: _index,
-            onSelected: (index) => setState(() => _index = index),
-            destinations: sections,
-          );
-        }
-        return Scaffold(
-          appBar: AppBar(title: Text(sections[_index].label)),
-          body: IndexedStack(
-            index: _index,
-            children: [for (final section in sections) section.page],
-          ),
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: _index,
-            onDestinationSelected: (index) => setState(() => _index = index),
-            destinations: [
-              for (final section in sections)
-                NavigationDestination(
-                  icon: Icon(section.icon),
-                  selectedIcon: Icon(section.selectedIcon),
+    final body = IndexedStack(
+      key: _bodyKey,
+      index: _index,
+      children: [
+        for (final (index, section) in sections.indexed)
+          TickerMode(enabled: index == _index, child: section.page),
+      ],
+    );
+    void select(int index) => setState(() => _index = index);
+    if (defaultTargetPlatform == TargetPlatform.windows) {
+      return Scaffold(
+        body: DesktopShell(
+          index: _index,
+          onSelected: select,
+          destinations: sections,
+          body: body,
+        ),
+      );
+    }
+    if (state.androidStyle == AndroidStyle.miuix) {
+      return Scaffold(
+        body: miuix.MiuixScaffold(
+          topBar: miuix.MiuixTopAppBar(title: sections[_index].label),
+          bottomBar: miuix.MiuixNavigationBar(
+            children: [
+              for (final (index, section) in sections.indexed)
+                miuix.MiuixNavigationBarItem(
+                  selected: index == _index,
+                  onPressed: () => select(index),
+                  icon: Icon(
+                    index == _index ? section.selectedIcon : section.icon,
+                  ),
                   label: section.label,
                 ),
             ],
           ),
-        );
-      },
+          content: (padding) => Padding(padding: padding, child: body),
+        ),
+      );
+    }
+    return Scaffold(
+      appBar: AppBar(title: Text(sections[_index].label)),
+      body: body,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _index,
+        onDestinationSelected: select,
+        destinations: [
+          for (final section in sections)
+            NavigationDestination(
+              icon: Icon(section.icon),
+              selectedIcon: Icon(section.selectedIcon),
+              label: section.label,
+            ),
+        ],
+      ),
     );
   }
 }

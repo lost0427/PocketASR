@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'appearance.dart';
 import '../core/audio/chunk_planner.dart';
 import '../core/audio/audio_source.dart';
 import '../core/net/download_source.dart';
@@ -125,6 +126,10 @@ class AppState extends ChangeNotifier implements RemoteHostBridge {
         : ThemeMode.system;
     final language = database.getSetting('locale');
     _locale = language == null || language.isEmpty ? null : Locale(language);
+    _androidStyle = AndroidStyle.values.bySavedName(
+      database.getSetting('android_style'),
+      AndroidStyle.material,
+    );
     _modelFamily = database.getSetting('model_family') ?? _modelFamily;
     _modelQuant = database.getSetting('model_quant') ?? _modelQuant;
     // A persisted id may name an engine this build no longer registers (e.g.
@@ -151,7 +156,8 @@ class AppState extends ChangeNotifier implements RemoteHostBridge {
       orElse: () => AudioDecoderPreference.automatic,
     );
     _autoCorrectPeriods = database.getSetting('auto_correct_periods') == 'true';
-    _updateCheckStartup = database.getSetting('update_check_startup') != 'false';
+    _updateCheckStartup =
+        database.getSetting('update_check_startup') != 'false';
     final skippedUpdate = database.getSetting('update_skipped_version');
     _skippedUpdateVersion = skippedUpdate == null || skippedUpdate.isEmpty
         ? null
@@ -242,6 +248,52 @@ class AppState extends ChangeNotifier implements RemoteHostBridge {
     if (value == _locale) return;
     _locale = value;
     _save('locale', value?.languageCode ?? '');
+    notifyListeners();
+  }
+
+  AndroidStyle _androidStyle = AndroidStyle.material;
+  AndroidStyle get androidStyle => _androidStyle;
+  set androidStyle(AndroidStyle value) {
+    if (value == _androidStyle) return;
+    _androidStyle = value;
+    _save('android_style', value.name);
+    notifyListeners();
+  }
+
+  AccentSource accentSource(AndroidStyle style) =>
+      AccentSource.values.bySavedName(
+        database.getSetting('${style.name}_accent_source'),
+        AccentSource.defaultColor,
+      );
+
+  Color accentColor(AndroidStyle style) {
+    final value = int.tryParse(
+      database.getSetting('${style.name}_accent_color') ?? '',
+    );
+    return value != null && value >= 0xff000000 && value <= 0xffffffff
+        ? Color(value)
+        : defaultAccent;
+  }
+
+  DynamicSchemeVariant accentPalette(AndroidStyle style) =>
+      DynamicSchemeVariant.values.bySavedName(
+        database.getSetting('${style.name}_accent_palette'),
+        DynamicSchemeVariant.tonalSpot,
+      );
+
+  void setAccentSource(AndroidStyle style, AccentSource value) {
+    _save('${style.name}_accent_source', value.name);
+    notifyListeners();
+  }
+
+  void setAccentColor(AndroidStyle style, Color value) {
+    _save('${style.name}_accent_color', value.toARGB32().toString());
+    _save('${style.name}_accent_source', AccentSource.custom.name);
+    notifyListeners();
+  }
+
+  void setAccentPalette(AndroidStyle style, DynamicSchemeVariant value) {
+    _save('${style.name}_accent_palette', value.name);
     notifyListeners();
   }
 
@@ -1297,7 +1349,8 @@ class AppState extends ChangeNotifier implements RemoteHostBridge {
   }
 
   bool _remoteServerEnabled = false;
-  bool get remoteServerEnabled => _remoteServerEnabled;  set remoteServerEnabled(bool value) {
+  bool get remoteServerEnabled => _remoteServerEnabled;
+  set remoteServerEnabled(bool value) {
     if (value == _remoteServerEnabled) return;
     _remoteServerEnabled = value;
     _save('remote_server', '$value');

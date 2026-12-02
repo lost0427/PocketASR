@@ -1,7 +1,14 @@
 import 'dart:io';
 
+import 'package:fluent_ui/fluent_ui.dart' as fluent;
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_miuix/miuix.dart' as miuix;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pocket_asr/app/app_state.dart';
+import 'package:pocket_asr/app/appearance.dart';
+import 'package:pocket_asr/data/db.dart';
 import 'package:pocket_asr/engine/model_catalog.dart';
 import 'package:pocket_asr/features/models/model_library.dart';
 import 'package:pocket_asr/main.dart';
@@ -97,5 +104,60 @@ void main() {
     await tester.tap(find.text('Queue'));
     await tester.pumpAndSettle();
     expect(find.text('SenseVoice Small'), findsOneWidget);
+  });
+
+  testWidgets('Miuix switches in place and keeps the selected page', (
+    tester,
+  ) async {
+    await tester.pumpWidget(PocketAsrApp(modelLibrary: emptyLibrary()));
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Miuix'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(miuix.MiuixNavigationBar), findsOneWidget);
+    expect(find.byType(miuix.MiuixOverlayDropdownPreference), findsWidgets);
+    expect(find.text('Monet colors'), findsOneWidget);
+    final state = AppStateScope.of(tester.element(find.byType(HomeShell)));
+    expect(state.androidStyle, AndroidStyle.miuix);
+    state.androidStyle = AndroidStyle.material;
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      4,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Fluent navigation stays selected while resizing', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    await tester.binding.setSurfaceSize(const Size(1200, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final database = AppDatabase.open();
+    database.setSetting('locale', 'en');
+    await tester.pumpWidget(
+      PocketAsrApp(database: database, modelLibrary: emptyLibrary()),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(fluent.FluentApp), findsOneWidget);
+    final navigation = find.byType(fluent.NavigationView);
+    expect(navigation, findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit4);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(tester.widget<fluent.NavigationView>(navigation).pane?.selected, 3);
+
+    await tester.binding.setSurfaceSize(const Size(580, 720));
+    await tester.pumpAndSettle();
+    expect(tester.widget<fluent.NavigationView>(navigation).pane?.selected, 3);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }

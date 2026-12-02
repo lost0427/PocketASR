@@ -1,5 +1,6 @@
+import 'package:fluent_ui/fluent_ui.dart' as fluent;
 import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
 
 class ShellDestination {
   const ShellDestination({
@@ -15,233 +16,66 @@ class ShellDestination {
   final Widget page;
 }
 
-class DesktopShell extends StatefulWidget {
+class DesktopShell extends StatelessWidget {
   const DesktopShell({
     super.key,
     required this.index,
     required this.onSelected,
     required this.destinations,
+    required this.body,
   });
 
   final int index;
   final ValueChanged<int> onSelected;
   final List<ShellDestination> destinations;
+  final Widget body;
 
-  @override
-  State<DesktopShell> createState() => _DesktopShellState();
-}
+  static const _keys = [
+    LogicalKeyboardKey.digit1,
+    LogicalKeyboardKey.digit2,
+    LogicalKeyboardKey.digit3,
+    LogicalKeyboardKey.digit4,
+    LogicalKeyboardKey.digit5,
+  ];
 
-class _DesktopShellState extends State<DesktopShell>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _rail = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 160),
+  static const _icons = [
+    fluent.WindowsIcons.microphone,
+    fluent.WindowsIcons.list,
+    fluent.WindowsIcons.history,
+    fluent.WindowsIcons.library,
+    fluent.WindowsIcons.settings,
+  ];
+
+  fluent.PaneItem _item(int position) => fluent.PaneItem(
+    key: ValueKey(position),
+    icon: Icon(_icons[position]),
+    title: Text(destinations[position].label),
+    body: const SizedBox.shrink(),
   );
 
   @override
-  void dispose() {
-    _rail.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return CallbackShortcuts(
-      bindings: {
-        for (var i = 0; i < widget.destinations.length && i < 5; i++)
-          SingleActivator(
-            [
-              LogicalKeyboardKey.digit1,
-              LogicalKeyboardKey.digit2,
-              LogicalKeyboardKey.digit3,
-              LogicalKeyboardKey.digit4,
-              LogicalKeyboardKey.digit5,
-            ][i],
-            control: true,
-          ): () => widget.onSelected(i),
-      },
-      child: Focus(
-        autofocus: true,
-        child: Scaffold(
-          body: Row(
-            children: [
-              MouseRegion(
-                onEnter: (_) => _rail.forward(),
-                onExit: (_) => _rail.reverse(),
-                child: AnimatedBuilder(
-                  animation: _rail,
-                  builder: (context, _) {
-                    final t = Curves.easeOut.transform(_rail.value);
-                    return Container(
-                      width: 56 + 128 * t,
-                      color: scheme.surfaceContainerLow,
-                      child: ClipRect(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _Brand(t: t),
-                            const SizedBox(height: 4),
-                            for (
-                              var i = 0;
-                              i < widget.destinations.length;
-                              i++
-                            )
-                              _RailItem(
-                                destination: widget.destinations[i],
-                                selected: i == widget.index,
-                                t: t,
-                                onTap: () => widget.onSelected(i),
-                              ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              const VerticalDivider(width: 1, thickness: 1),
-              Expanded(
-                child: Column(
-                  children: [
-                    Container(
-                      height: 60,
-                      padding: const EdgeInsets.symmetric(horizontal: 28),
-                      decoration: BoxDecoration(
-                        border: Border(
-                          bottom: BorderSide(color: scheme.outlineVariant),
-                        ),
-                      ),
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        widget.destinations[widget.index].label,
-                        style: theme.textTheme.titleLarge,
-                      ),
-                    ),
-                    Expanded(
-                      child: IndexedStack(
-                        index: widget.index,
-                        children: [
-                          for (final destination in widget.destinations)
-                            destination.page,
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+  Widget build(BuildContext context) => CallbackShortcuts(
+    bindings: {
+      for (final (position, key) in _keys.indexed)
+        SingleActivator(key, control: true): () => onSelected(position),
+    },
+    child: Focus(
+      autofocus: true,
+      child: fluent.NavigationView(
+        pane: fluent.NavigationPane(
+          selected: index,
+          onChanged: onSelected,
+          displayMode: fluent.PaneDisplayMode.auto,
+          header: const Text('PocketASR'),
+          items: [for (var i = 0; i < destinations.length - 1; i++) _item(i)],
+          footerItems: [_item(destinations.length - 1)],
+        ),
+        paneBodyBuilder: (_, _) => fluent.ScaffoldPage(
+          padding: EdgeInsets.zero,
+          header: fluent.PageHeader(title: Text(destinations[index].label)),
+          content: body,
         ),
       ),
-    );
-  }
-}
-
-class _Brand extends StatelessWidget {
-  const _Brand({required this.t});
-
-  final double t;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 22, 12, 16),
-      child: Row(
-        children: [
-          Icon(Icons.graphic_eq, size: 20, color: scheme.primary),
-          SizedBox(width: 12 * t),
-          SizedBox(
-            width: 110 * t,
-            child: Opacity(
-              opacity: t,
-              child: Text(
-                'PocketASR',
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.clip,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.1,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _RailItem extends StatelessWidget {
-  const _RailItem({
-    required this.destination,
-    required this.selected,
-    required this.t,
-    required this.onTap,
-  });
-
-  final ShellDestination destination;
-  final bool selected;
-  final double t;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final foreground = selected ? scheme.primary : scheme.onSurfaceVariant;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      child: Material(
-        color: selected
-            ? scheme.onSurface.withValues(alpha: 0.06)
-            : Colors.transparent,
-        borderRadius: BorderRadius.circular(6),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(6),
-          onTap: onTap,
-          child: SizedBox(
-            height: 40,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 13),
-              child: Row(
-                children: [
-                  Icon(
-                    selected ? destination.selectedIcon : destination.icon,
-                    size: 18,
-                    color: foreground,
-                  ),
-                  SizedBox(width: 12 * t),
-                  SizedBox(
-                    width: 128 * t,
-                    child: Opacity(
-                      opacity: t,
-                      child: Text(
-                        destination.label,
-                        maxLines: 1,
-                        softWrap: false,
-                        overflow: TextOverflow.clip,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: selected
-                              ? FontWeight.w500
-                              : FontWeight.w400,
-                          color: selected
-                              ? scheme.onSurface
-                              : scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+    ),
+  );
 }

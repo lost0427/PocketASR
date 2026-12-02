@@ -12,6 +12,73 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get settingsInterfaceStyle => 'Interface style';
+
+  @override
+  String get settingsMonet => 'Monet colors';
+
+  @override
+  String get settingsAccent => 'Accent color';
+
+  @override
+  String get themeDefaultColor => 'Default';
+
+  @override
+  String get themeWallpaperColor => 'Wallpaper';
+
+  @override
+  String get themeCustomColor => 'Custom';
+
+  @override
+  String get themeWallpaperUnavailable =>
+      'Wallpaper colors are unavailable on this device. The default palette is in use.';
+
+  @override
+  String get themeEditColor => 'Custom color';
+
+  @override
+  String get themeApplyColor => 'Apply color';
+
+  @override
+  String get themeHexColor => 'Hex color';
+
+  @override
+  String get themeInvalidColor => 'Enter six hexadecimal digits.';
+
+  @override
+  String get themePalette => 'Palette style';
+
+  @override
+  String get themePaletteTonal => 'Tonal spot';
+
+  @override
+  String get themePaletteNeutral => 'Neutral';
+
+  @override
+  String get themePaletteVibrant => 'Vibrant';
+
+  @override
+  String get themePaletteExpressive => 'Expressive';
+
+  @override
+  String get themePaletteRainbow => 'Rainbow';
+
+  @override
+  String get themePaletteFruit => 'Fruit salad';
+
+  @override
+  String get themePaletteMonochrome => 'Monochrome';
+
+  @override
+  String get themePaletteFidelity => 'Fidelity';
+
+  @override
+  String get themePaletteContent => 'Content';
+
+  @override
+  String get themePreview => 'Preview';
+
+  @override
   String get recordStart => 'Record audio';
 
   @override
@@ -222,10 +289,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get metricElapsed => 'Elapsed';
 
   @override
-  String get metricCpu => 'CPU';
+  String get metricCpu => 'Device CPU';
 
   @override
-  String get metricMemory => 'Memory';
+  String get metricMemory => 'Device memory';
 
   @override
   String get metricDecoder => 'Decoder';

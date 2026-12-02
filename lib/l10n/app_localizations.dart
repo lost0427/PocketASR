@@ -100,6 +100,138 @@ abstract class AppLocalizations {
     Locale('zh'),
   ];
 
+  /// No description provided for @settingsInterfaceStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Interface style'**
+  String get settingsInterfaceStyle;
+
+  /// No description provided for @settingsMonet.
+  ///
+  /// In en, this message translates to:
+  /// **'Monet colors'**
+  String get settingsMonet;
+
+  /// No description provided for @settingsAccent.
+  ///
+  /// In en, this message translates to:
+  /// **'Accent color'**
+  String get settingsAccent;
+
+  /// No description provided for @themeDefaultColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get themeDefaultColor;
+
+  /// No description provided for @themeWallpaperColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallpaper'**
+  String get themeWallpaperColor;
+
+  /// No description provided for @themeCustomColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get themeCustomColor;
+
+  /// No description provided for @themeWallpaperUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallpaper colors are unavailable on this device. The default palette is in use.'**
+  String get themeWallpaperUnavailable;
+
+  /// No description provided for @themeEditColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom color'**
+  String get themeEditColor;
+
+  /// No description provided for @themeApplyColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply color'**
+  String get themeApplyColor;
+
+  /// No description provided for @themeHexColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Hex color'**
+  String get themeHexColor;
+
+  /// No description provided for @themeInvalidColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter six hexadecimal digits.'**
+  String get themeInvalidColor;
+
+  /// No description provided for @themePalette.
+  ///
+  /// In en, this message translates to:
+  /// **'Palette style'**
+  String get themePalette;
+
+  /// No description provided for @themePaletteTonal.
+  ///
+  /// In en, this message translates to:
+  /// **'Tonal spot'**
+  String get themePaletteTonal;
+
+  /// No description provided for @themePaletteNeutral.
+  ///
+  /// In en, this message translates to:
+  /// **'Neutral'**
+  String get themePaletteNeutral;
+
+  /// No description provided for @themePaletteVibrant.
+  ///
+  /// In en, this message translates to:
+  /// **'Vibrant'**
+  String get themePaletteVibrant;
+
+  /// No description provided for @themePaletteExpressive.
+  ///
+  /// In en, this message translates to:
+  /// **'Expressive'**
+  String get themePaletteExpressive;
+
+  /// No description provided for @themePaletteRainbow.
+  ///
+  /// In en, this message translates to:
+  /// **'Rainbow'**
+  String get themePaletteRainbow;
+
+  /// No description provided for @themePaletteFruit.
+  ///
+  /// In en, this message translates to:
+  /// **'Fruit salad'**
+  String get themePaletteFruit;
+
+  /// No description provided for @themePaletteMonochrome.
+  ///
+  /// In en, this message translates to:
+  /// **'Monochrome'**
+  String get themePaletteMonochrome;
+
+  /// No description provided for @themePaletteFidelity.
+  ///
+  /// In en, this message translates to:
+  /// **'Fidelity'**
+  String get themePaletteFidelity;
+
+  /// No description provided for @themePaletteContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Content'**
+  String get themePaletteContent;
+
+  /// No description provided for @themePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get themePreview;
+
   /// No description provided for @recordStart.
   ///
   /// In en, this message translates to:
@@ -493,13 +625,13 @@ abstract class AppLocalizations {
   /// No description provided for @metricCpu.
   ///
   /// In en, this message translates to:
-  /// **'CPU'**
+  /// **'Device CPU'**
   String get metricCpu;
 
   /// No description provided for @metricMemory.
   ///
   /// In en, this message translates to:
-  /// **'Memory'**
+  /// **'Device memory'**
   String get metricMemory;
 
   /// No description provided for @metricDecoder.
