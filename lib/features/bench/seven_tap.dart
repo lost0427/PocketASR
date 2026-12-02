@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
 
 /// Fires [onTriggered] once [taps] taps land within [window] of each other.
 ///
@@ -56,9 +56,9 @@ class _SevenTapGateState extends State<SevenTapGate> {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return GestureDetector(
       onTap: _handleTap,
-      borderRadius: BorderRadius.circular(12),
+      behavior: HitTestBehavior.opaque,
       child: widget.child,
     );
   }

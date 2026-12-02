@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
+
 import '../../app/components.dart';
 
 import 'package:path_provider/path_provider.dart';
@@ -175,7 +177,7 @@ class _RecordingControlsState extends State<RecordingControls> {
                   : () => _run(
                       _recording ? () => _finish(discard: false) : _start,
                     ),
-              icon: Icon(_recording ? Icons.stop : Icons.mic),
+              icon: AppIcon(_recording ? Icons.stop : Icons.mic),
               label: Text(_recording ? l10n.recordStop : l10n.recordStart),
             ),
             if (_recording)
@@ -191,7 +193,7 @@ class _RecordingControlsState extends State<RecordingControls> {
           const SizedBox(height: 8),
           Text(
             _error!,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
+            style: TextStyle(color: AppViewTheme.of(context).colorScheme.error),
           ),
         ],
       ],

@@ -1,3 +1,4 @@
+import 'package:fluent_ui/fluent_ui.dart' as fluent;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_miuix/miuix.dart' as miuix;
 
@@ -7,7 +8,6 @@ ThemeData buildAppTheme(
   Brightness brightness, {
   Color seed = defaultAccent,
   DynamicSchemeVariant palette = DynamicSchemeVariant.tonalSpot,
-  bool desktop = false,
   miuix.MiuixColors? miuixColors,
 }) {
   var scheme = ColorScheme.fromSeed(
@@ -32,9 +32,6 @@ ThemeData buildAppTheme(
   }
   final base = ThemeData(
     colorScheme: scheme,
-    fontFamily: desktop ? 'Segoe UI' : null,
-    fontFamilyFallback: desktop ? const ['Microsoft YaHei UI'] : null,
-    visualDensity: desktop ? VisualDensity.compact : VisualDensity.standard,
     scaffoldBackgroundColor: scheme.surface,
     appBarTheme: AppBarTheme(
       backgroundColor: scheme.surface,
@@ -68,6 +65,67 @@ miuix.MiuixColors miuixColorsFor(
     paletteStyle: miuix.MiuixThemePaletteStyle.values.bySavedName(
       palette.name,
       miuix.MiuixThemePaletteStyle.tonalSpot,
+    ),
+  );
+}
+
+const windowsFontFamily = 'Microsoft YaHei';
+
+/// Shared view styles for Windows. The Fluent theme owns rendering and colors.
+class AppViewTheme extends InheritedWidget {
+  const AppViewTheme({super.key, required this.data, required super.child});
+
+  final ThemeData data;
+
+  static ThemeData of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AppViewTheme>()?.data ??
+      Theme.of(context);
+
+  @override
+  bool updateShouldNotify(AppViewTheme previous) => data != previous.data;
+}
+
+ThemeData buildWindowsViewTheme(fluent.FluentThemeData theme) {
+  final colors = theme.resources;
+  final type = theme.typography;
+  final accent = theme.accentColor.defaultBrushFor(theme.brightness);
+  final scheme =
+      ColorScheme.fromSeed(
+        seedColor: accent,
+        brightness: theme.brightness,
+      ).copyWith(
+        primary: accent,
+        onPrimary: colors.textOnAccentFillColorPrimary,
+        surface: theme.scaffoldBackgroundColor,
+        onSurface: colors.textFillColorPrimary,
+        onSurfaceVariant: colors.textFillColorSecondary,
+        surfaceContainerLow: theme.cardColor,
+        surfaceContainer: theme.cardColor,
+        surfaceContainerHigh: theme.cardColor,
+        surfaceContainerHighest: colors.controlFillColorInputActive,
+        outline: colors.controlStrongFillColorDefault,
+        outlineVariant: colors.cardStrokeColorDefault,
+        error: colors.systemFillColorCritical,
+        errorContainer: colors.systemFillColorCriticalBackground,
+        onErrorContainer: colors.textFillColorPrimary,
+      );
+  return ThemeData(
+    colorScheme: scheme,
+    fontFamily: windowsFontFamily,
+    fontFamilyFallback: const ['Microsoft YaHei UI'],
+    textTheme: TextTheme(
+      headlineLarge: type.titleLarge,
+      headlineMedium: type.title,
+      headlineSmall: type.subtitle,
+      titleLarge: type.title,
+      titleMedium: type.bodyStrong,
+      titleSmall: type.bodyStrong,
+      bodyLarge: type.bodyLarge,
+      bodyMedium: type.body,
+      bodySmall: type.caption,
+      labelLarge: type.body,
+      labelMedium: type.caption,
+      labelSmall: type.caption,
     ),
   );
 }

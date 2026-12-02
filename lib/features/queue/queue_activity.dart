@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
+
 import '../../app/components.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -48,7 +50,7 @@ class _QueueActivityState extends State<QueueActivity> {
       final jobs = widget.queue.jobs;
       if (jobs.isEmpty) return const SizedBox.shrink();
       final strings = AppLocalizations.of(context);
-      final theme = Theme.of(context);
+      final theme = AppViewTheme.of(context);
       final selected = _selectedId == null
           ? null
           : widget.queue.byId(_selectedId!);
@@ -80,17 +82,17 @@ class _QueueActivityState extends State<QueueActivity> {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(strings.navQueue, style: theme.textTheme.titleMedium),
-                PopupMenuButton<String>(
+                AppMenu<String>(
                   tooltip: strings.queueChooseTask,
                   onSelected: (id) =>
                       setState(() => _selectedId = id.isEmpty ? null : id),
                   itemBuilder: (context) => [
-                    PopupMenuItem(
+                    AppMenuItem(
                       value: '',
                       child: Text(strings.queueFollowTask),
                     ),
                     for (final item in jobs)
-                      PopupMenuItem(
+                      AppMenuItem(
                         value: item.id,
                         child: Text(
                           item.displayName,
@@ -150,7 +152,7 @@ class QueueCounts extends StatelessWidget {
         for (final entry in columns.entries)
           Text(
             '${entry.value} ${jobs.where((job) => job.status == entry.key).length}',
-            style: Theme.of(context).textTheme.bodySmall,
+            style: AppViewTheme.of(context).textTheme.bodySmall,
           ),
       ],
     );

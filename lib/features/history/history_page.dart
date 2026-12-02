@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:fluent_ui/fluent_ui.dart' as fluent;
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
+
 import '../../app/components.dart';
 
 import 'package:flutter/services.dart';
@@ -156,7 +158,7 @@ class _HistoryPageState extends State<HistoryPage> {
   /// finished.
   Widget _indexStatus(AppLocalizations l10n) {
     final indexer = widget.indexer!;
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     final scheme = theme.colorScheme;
     final detailStyle = theme.textTheme.bodySmall?.copyWith(
       color: scheme.onSurfaceVariant,
@@ -175,12 +177,12 @@ class _HistoryPageState extends State<HistoryPage> {
                     const SizedBox(
                       width: 14,
                       height: 14,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: AppSpinner(strokeWidth: 2),
                     ),
                     const SizedBox(width: 8),
                     Text(l10n.historyIndexing, style: detailStyle),
                   ] else if (phase == SemanticIndexPhase.failed) ...[
-                    Icon(Icons.error_outline, size: 16, color: scheme.error),
+                    AppIcon(Icons.error_outline, size: 16, color: scheme.error),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -257,11 +259,9 @@ class _HistoryPageState extends State<HistoryPage> {
 
   Future<void> _copy(Transcript row) async {
     final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
+    final feedback = AppFeedback(context);
     await Clipboard.setData(ClipboardData(text: row.text));
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(l10n.historyCopied)));
+    feedback.show(l10n.historyCopied);
   }
 
   void _startSelection(Transcript row) {
@@ -296,24 +296,20 @@ class _HistoryPageState extends State<HistoryPage> {
     final rows = _selectedRows;
     if (rows.isEmpty) return;
     final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
+    final feedback = AppFeedback(context);
     await Clipboard.setData(
       ClipboardData(text: rows.map((row) => row.text).join('\n\n')),
     );
     if (!mounted) return;
     _clearSelection();
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(l10n.historyCopiedMany(rows.length))),
-      );
+    feedback.show(l10n.historyCopiedMany(rows.length));
   }
 
   Future<void> _exportSelectedTxt() async {
     final rows = _selectedRows;
     if (rows.isEmpty || _exporting) return;
     final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
+    final feedback = AppFeedback(context);
     final used = <String>{};
     final files = [
       for (final row in rows)
@@ -325,18 +321,10 @@ class _HistoryPageState extends State<HistoryPage> {
           await (widget.exportFiles?.call(files) ?? saveTranscriptTxts(files));
       if (!mounted || saved == null) return;
       _clearSelection();
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text(l10n.historyExportedMany(saved))),
-        );
+      feedback.show(l10n.historyExportedMany(saved));
     } catch (error) {
       if (!mounted) return;
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text('${l10n.historyExportFailed}: $error')),
-        );
+      feedback.show('${l10n.historyExportFailed}: $error');
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
@@ -385,7 +373,7 @@ class _HistoryPageState extends State<HistoryPage> {
   /// Permanent deletion is irreversible, so it asks first.
   Future<void> _confirmPurge(Transcript row) async {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (context) => AppDialog(
         title: Text(l10n.historyDeleteConfirmTitle),
@@ -409,7 +397,7 @@ class _HistoryPageState extends State<HistoryPage> {
     final ids = _selectedIds.toList();
     if (ids.isEmpty) return;
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (context) => AppDialog(
         title: Text(l10n.historyDeleteConfirmTitle),
@@ -432,7 +420,7 @@ class _HistoryPageState extends State<HistoryPage> {
   }
 
   Widget _selectionBar(AppLocalizations l10n) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = AppViewTheme.of(context).colorScheme;
     final allSelected =
         _rows.isNotEmpty && _rows.every((row) => _selectedIds.contains(row.id));
     return Container(
@@ -444,54 +432,54 @@ class _HistoryPageState extends State<HistoryPage> {
       ),
       child: Row(
         children: [
-          IconButton(
+          AppIconButton(
             tooltip: l10n.modelsCancel,
             onPressed: _clearSelection,
-            icon: const Icon(Icons.close),
+            icon: const AppIcon(Icons.close),
           ),
           Expanded(
             child: Semantics(
               label: l10n.historySelectedCount(_selectedIds.length),
               child: Text(
                 '${_selectedIds.length}',
-                style: Theme.of(context).textTheme.titleMedium,
+                style: AppViewTheme.of(context).textTheme.titleMedium,
               ),
             ),
           ),
-          IconButton(
+          AppIconButton(
             tooltip: allSelected
                 ? l10n.historyDeselectAll
                 : l10n.historySelectAll,
             onPressed: _toggleSelectAll,
-            icon: Icon(allSelected ? Icons.deselect : Icons.select_all),
+            icon: AppIcon(allSelected ? Icons.deselect : Icons.select_all),
           ),
-          IconButton(
+          AppIconButton(
             tooltip: l10n.historyExportTxt,
             onPressed: _exporting ? null : _exportSelectedTxt,
-            icon: const Icon(Icons.download_outlined),
+            icon: const AppIcon(Icons.download_outlined),
           ),
-          IconButton(
+          AppIconButton(
             tooltip: l10n.historyCopy,
             onPressed: _copySelected,
-            icon: const Icon(Icons.copy_all_outlined),
+            icon: const AppIcon(Icons.copy_all_outlined),
           ),
           if (_trash) ...[
-            IconButton(
+            AppIconButton(
               tooltip: l10n.historyRestore,
               onPressed: _restoreSelected,
-              icon: const Icon(Icons.restore_from_trash_outlined),
+              icon: const AppIcon(Icons.restore_from_trash_outlined),
             ),
-            IconButton(
+            AppIconButton(
               tooltip: l10n.historyDeletePermanently,
               onPressed: _confirmPurgeSelected,
               color: scheme.error,
-              icon: const Icon(Icons.delete_forever_outlined),
+              icon: const AppIcon(Icons.delete_forever_outlined),
             ),
           ] else
-            IconButton(
+            AppIconButton(
               tooltip: l10n.historyMoveToTrash,
               onPressed: _moveSelectedToTrash,
-              icon: const Icon(Icons.delete_outline),
+              icon: const AppIcon(Icons.delete_outline),
             ),
         ],
       ),
@@ -500,22 +488,21 @@ class _HistoryPageState extends State<HistoryPage> {
 
   Future<void> _openDetail(Transcript row) async {
     final l10n = AppLocalizations.of(context);
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => _TranscriptDetailPage(
-          row: row,
-          highlightTerms: _hitTerms,
-          onCopy: () => _copy(row),
-          actionLabel: _trash ? l10n.historyRestore : l10n.historyMoveToTrash,
-          onAction: () {
-            if (_trash) {
-              _restore(row);
-            } else {
-              _moveToTrash(row);
-            }
-            Navigator.of(context).maybePop();
-          },
-        ),
+    await openAppPage<void>(
+      context,
+      (_) => _TranscriptDetailPage(
+        row: row,
+        highlightTerms: _hitTerms,
+        onCopy: () => _copy(row),
+        actionLabel: _trash ? l10n.historyRestore : l10n.historyMoveToTrash,
+        onAction: () {
+          if (_trash) {
+            _restore(row);
+          } else {
+            _moveToTrash(row);
+          }
+          Navigator.of(context).maybePop();
+        },
       ),
     );
     if (mounted) _reload();
@@ -529,7 +516,7 @@ class _HistoryPageState extends State<HistoryPage> {
 
   Widget _workspace(BuildContext context, double width) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     // Literal hit terms to mark in each row; empty for semantic/hybrid.
     final terms = _hitTerms;
     final mark = _markStyle(theme.colorScheme);
@@ -541,33 +528,28 @@ class _HistoryPageState extends State<HistoryPage> {
         if (_selecting) _selectionBar(l10n),
         if (!_selecting)
           Padding(
-            padding: EdgeInsets.fromLTRB(
-              wide ? 28 : 16,
-              wide ? 20 : 8,
-              wide ? 28 : 16,
-              wide ? 24 : 4,
-            ),
+            padding: EdgeInsets.fromLTRB(16, wide ? 20 : 8, 16, wide ? 24 : 4),
             child: AppTextField(
               controller: _query,
               onChanged: (_) => _reload(),
               label: l10n.historySearchHint,
-              leading: const Icon(Icons.search, size: 18),
+              leading: const AppIcon(Icons.search, size: 18),
               trailing: _query.text.isEmpty
                   ? null
-                  : IconButton(
+                  : AppIconButton(
                       onPressed: () {
                         _query.clear();
                         _reload();
                       },
                       tooltip: MaterialLocalizations.of(context)
                           .deleteButtonTooltip,
-                      icon: const Icon(Icons.clear, size: 16),
+                      icon: const AppIcon(Icons.clear, size: 16),
                     ),
             ),
           ),
         if (!_selecting)
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: wide ? 28 : 16),
+            padding: EdgeInsets.symmetric(horizontal: 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -654,11 +636,11 @@ class _HistoryPageState extends State<HistoryPage> {
                 )
               : ListView.separated(
                   padding: wide
-                      ? const EdgeInsets.fromLTRB(28, 20, 28, 28)
+                      ? const EdgeInsets.fromLTRB(16, 12, 16, 28)
                       : const EdgeInsets.fromLTRB(12, 4, 12, 24),
                   key: const PageStorageKey('history-results'),
                   itemCount: _rows.length,
-                  separatorBuilder: (_, _) => const Divider(),
+                  separatorBuilder: (_, _) => const AppDivider(),
                   itemBuilder: (context, index) {
                     final row = _rows[index];
                     final selected = _selectedIds.contains(row.id);
@@ -666,7 +648,7 @@ class _HistoryPageState extends State<HistoryPage> {
                       key: ValueKey(row.id),
                       selected: selected || row.id == _selectedId,
                       leading: _selecting
-                          ? Checkbox(
+                          ? AppCheckbox(
                               value: selected,
                               onChanged: (_) => _toggleSelection(row),
                             )
@@ -704,7 +686,7 @@ class _HistoryPageState extends State<HistoryPage> {
                       onLongPress: () => _startSelection(row),
                       trailing: _selecting
                           ? null
-                          : PopupMenuButton<String>(
+                          : AppMenu<String>(
                               onSelected: (action) {
                                 switch (action) {
                                   case 'copy':
@@ -718,21 +700,21 @@ class _HistoryPageState extends State<HistoryPage> {
                                 }
                               },
                               itemBuilder: (_) => [
-                                PopupMenuItem(
+                                AppMenuItem(
                                   value: 'copy',
                                   child: Text(l10n.historyCopy),
                                 ),
                                 if (_trash) ...[
-                                  PopupMenuItem(
+                                  AppMenuItem(
                                     value: 'restore',
                                     child: Text(l10n.historyRestore),
                                   ),
-                                  PopupMenuItem(
+                                  AppMenuItem(
                                     value: 'purge',
                                     child: Text(l10n.historyDeletePermanently),
                                   ),
                                 ] else
-                                  PopupMenuItem(
+                                  AppMenuItem(
                                     value: 'trash',
                                     child: Text(l10n.historyMoveToTrash),
                                   ),
@@ -755,7 +737,7 @@ class _HistoryPageState extends State<HistoryPage> {
       return Row(
         children: [
           SizedBox(width: (width * .36).clamp(280.0, 440.0), child: body),
-          const VerticalDivider(width: 1, thickness: 1),
+          const AppDivider.vertical(width: 1, thickness: 1),
           Expanded(
             child: current == null
                 ? Center(
@@ -854,7 +836,7 @@ class _TranscriptDetailBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     final scheme = theme.colorScheme;
     final localizations = MaterialLocalizations.of(context);
     final created =
@@ -889,10 +871,10 @@ class _TranscriptDetailBody extends StatelessWidget {
             Expanded(
               child: Text(row.title, style: theme.textTheme.titleMedium),
             ),
-            IconButton(
+            AppIconButton(
               tooltip: l10n.historyCopy,
               onPressed: onCopy,
-              icon: const Icon(Icons.copy_all_outlined),
+              icon: const AppIcon(Icons.copy_all_outlined),
             ),
             ActionButton.text(onPressed: onAction, child: Text(actionLabel)),
           ],
@@ -908,7 +890,7 @@ class _TranscriptDetailBody extends StatelessWidget {
         const SizedBox(height: 16),
         AppSurface(
           padding: const EdgeInsets.all(20),
-          child: SelectableText.rich(
+          child: AppSelectableText.rich(
             TextSpan(
               children: _highlight(
                 row.text,

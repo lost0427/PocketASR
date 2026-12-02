@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
+
 import '../../app/components.dart';
 
 import 'package:flutter/services.dart';
@@ -26,14 +28,14 @@ class RemoteTargetBar extends StatelessWidget {
       spacing: 8,
       runSpacing: 8,
       children: [
-        ChoiceChip(
+        AppChoice(
           label: Text(l10n.remoteThisDevice),
           selected: state.remoteTarget == null,
           onSelected: (_) => state.remoteTarget = null,
         ),
         for (final host in state.remoteHosts)
-          ChoiceChip(
-            avatar: Icon(
+          AppChoice(
+            avatar: AppIcon(
               state.hostOnline(host.id)
                   ? Icons.computer
                   : Icons.computer_outlined,
@@ -67,7 +69,7 @@ class RemoteOutboxCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = AppViewTheme.of(context).colorScheme;
     return ListenableBuilder(
       listenable: state.remoteOutbox,
       builder: (context, _) {
@@ -77,15 +79,15 @@ class RemoteOutboxCard extends StatelessWidget {
         ];
         if (items.isEmpty) return const SizedBox.shrink();
         final shown = items.take(3).toList();
-        return Card(
-          elevation: 0,
+        return AppSurface(
+          padding: EdgeInsets.zero,
           margin: EdgeInsets.zero,
           child: Column(
             children: [
               for (final item in shown)
-                ListTile(
+                AppListRow(
                   dense: true,
-                  leading: Icon(_icon(item.status), color: scheme.primary),
+                  leading: AppIcon(_icon(item.status), color: scheme.primary),
                   title: Text(
                     item.title,
                     maxLines: 1,
@@ -100,37 +102,40 @@ class RemoteOutboxCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (item.text != null)
-                        IconButton(
+                        AppIconButton(
                           visualDensity: VisualDensity.compact,
                           tooltip: l10n.transcribeCopy,
-                          icon: const Icon(Icons.copy_all_outlined, size: 18),
+                          icon: const AppIcon(
+                            Icons.copy_all_outlined,
+                            size: 18,
+                          ),
                           onPressed: () => Clipboard.setData(
                             ClipboardData(text: item.text!),
                           ),
                         ),
                       if (item.status == OutboxStatus.failed &&
                           item.sourcePath != null)
-                        IconButton(
+                        AppIconButton(
                           visualDensity: VisualDensity.compact,
                           tooltip: l10n.remoteRetry,
-                          icon: const Icon(Icons.refresh, size: 18),
+                          icon: const AppIcon(Icons.refresh, size: 18),
                           onPressed: () => state.remoteOutbox.retry(item),
                         ),
                       if (item.status == OutboxStatus.waiting ||
                           item.status == OutboxStatus.running)
-                        IconButton(
+                        AppIconButton(
                           visualDensity: VisualDensity.compact,
                           tooltip: l10n.remoteWithdraw,
-                          icon: const Icon(Icons.cancel_outlined, size: 18),
+                          icon: const AppIcon(Icons.cancel_outlined, size: 18),
                           onPressed: () => state.remoteOutbox.withdraw(item),
                         ),
                       if (item.status == OutboxStatus.done ||
                           item.status == OutboxStatus.cancelled ||
                           item.status == OutboxStatus.failed)
-                        IconButton(
+                        AppIconButton(
                           visualDensity: VisualDensity.compact,
                           tooltip: l10n.remoteDismiss,
-                          icon: const Icon(Icons.close, size: 18),
+                          icon: const AppIcon(Icons.close, size: 18),
                           onPressed: () => state.remoteOutbox.dismiss(item),
                         ),
                     ],
@@ -141,7 +146,7 @@ class RemoteOutboxCard extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                   child: Text(
                     l10n.remoteMore(items.length - shown.length),
-                    style: Theme.of(context).textTheme.bodySmall,
+                    style: AppViewTheme.of(context).textTheme.bodySmall,
                   ),
                 ),
             ],
@@ -187,14 +192,14 @@ class RemoteInboxSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = AppViewTheme.of(context).colorScheme;
     return ListenableBuilder(
       listenable: state.remoteJobs,
       builder: (context, _) {
         final jobs = state.remoteJobs.listAll();
         if (jobs.isEmpty) return const SizedBox.shrink();
-        return Card(
-          elevation: 0,
+        return AppSurface(
+          padding: EdgeInsets.zero,
           margin: margin,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -203,7 +208,7 @@ class RemoteInboxSection extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
                 child: Text(
                   l10n.remoteInbox,
-                  style: Theme.of(context).textTheme.titleSmall,
+                  style: AppViewTheme.of(context).textTheme.titleSmall,
                 ),
               ),
               for (final job in jobs.take(3)) _row(context, l10n, scheme, job),
@@ -212,7 +217,7 @@ class RemoteInboxSection extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                   child: Text(
                     l10n.remoteMore(jobs.length - 3),
-                    style: Theme.of(context).textTheme.bodySmall,
+                    style: AppViewTheme.of(context).textTheme.bodySmall,
                   ),
                 ),
             ],
@@ -233,9 +238,9 @@ class RemoteInboxSection extends StatelessWidget {
         !state.engineBusy &&
         state.modelSpec != null &&
         state.modelSelectionProblem == null;
-    return ListTile(
+    return AppListRow(
       dense: true,
-      leading: Icon(_icon(job.status), color: scheme.primary),
+      leading: AppIcon(_icon(job.status), color: scheme.primary),
       title: Text(job.title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(
         _line(l10n, job),
@@ -255,24 +260,24 @@ class RemoteInboxSection extends StatelessWidget {
               ),
             ),
           if (job.status == RemoteJobStatus.running)
-            IconButton(
+            AppIconButton(
               visualDensity: VisualDensity.compact,
               tooltip: l10n.remoteCancel,
-              icon: const Icon(Icons.cancel_outlined, size: 18),
+              icon: const AppIcon(Icons.cancel_outlined, size: 18),
               onPressed: () => state.cancelRemoteJob(job.id),
             ),
           if (job.status == RemoteJobStatus.done)
-            IconButton(
+            AppIconButton(
               visualDensity: VisualDensity.compact,
               tooltip: l10n.remoteViewText,
-              icon: const Icon(Icons.article_outlined, size: 18),
+              icon: const AppIcon(Icons.article_outlined, size: 18),
               onPressed: () => _showText(context, l10n, job),
             ),
           if (job.status != RemoteJobStatus.running)
-            IconButton(
+            AppIconButton(
               visualDensity: VisualDensity.compact,
               tooltip: l10n.remoteDelete,
-              icon: const Icon(Icons.close, size: 18),
+              icon: const AppIcon(Icons.close, size: 18),
               onPressed: () => state.remoteJobs.delete(job.id),
             ),
         ],
@@ -308,13 +313,13 @@ class RemoteInboxSection extends StatelessWidget {
     BuildContext context,
     AppLocalizations l10n,
     RemoteJob job,
-  ) => showDialog<void>(
+  ) => showAppDialog<void>(
     context: context,
     builder: (context) => AppDialog(
       title: Text(job.title),
       content: SizedBox(
         width: 520,
-        child: SingleChildScrollView(child: SelectableText(job.text ?? '')),
+        child: SingleChildScrollView(child: AppSelectableText(job.text ?? '')),
       ),
       actions: [
         ActionButton.text(
@@ -382,7 +387,7 @@ class _HostServerSectionState extends State<HostServerSection> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = AppViewTheme.of(context).colorScheme;
     final state = widget.state;
     return ListenableBuilder(
       listenable: Listenable.merge([state, state.remoteServer]),
@@ -391,132 +396,126 @@ class _HostServerSectionState extends State<HostServerSection> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Card(
-              elevation: 0,
-              margin: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  AppSwitchRow(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                    title: Text(l10n.remoteServerEnable),
-                    subtitle: Text(l10n.remoteServerEnableHint),
-                    value: state.remoteServerEnabled,
-                    onChanged: (value) => state.remoteServerEnabled = value,
-                  ),
-                  AppSwitchRow(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                    title: Text(l10n.remoteAutoRun),
-                    subtitle: Text(l10n.remoteAutoRunHint),
-                    value: state.remoteAutoRun,
-                    onChanged: state.remoteServerEnabled
-                        ? (value) => state.remoteAutoRun = value
-                        : null,
-                  ),
-                  if (state.remoteServerError != null)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                      child: Text(
-                        state.remoteServerError!,
-                        style: TextStyle(color: scheme.error),
-                      ),
+            Column(
+              children: [
+                AppSwitchRow(
+                  title: Text(l10n.remoteServerEnable),
+                  subtitle: Text(l10n.remoteServerEnableHint),
+                  value: state.remoteServerEnabled,
+                  onChanged: (value) => state.remoteServerEnabled = value,
+                ),
+                AppSwitchRow(
+                  title: Text(l10n.remoteAutoRun),
+                  subtitle: Text(l10n.remoteAutoRunHint),
+                  value: state.remoteAutoRun,
+                  onChanged: state.remoteServerEnabled
+                      ? (value) => state.remoteAutoRun = value
+                      : null,
+                ),
+                if (state.remoteServerError != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      state.remoteServerError!,
+                      style: TextStyle(color: scheme.error),
                     ),
-                  if (state.remoteServerEnabled) ...[
-                    const Divider(height: 1),
-                    Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n.remoteServerPort('$remoteDefaultPort'),
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(l10n.remoteServerAddresses),
-                          const SizedBox(height: 6),
+                  ),
+                if (state.remoteServerEnabled) ...[
+                  const AppDivider(height: 1),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.remoteServerPort('$remoteDefaultPort'),
+                          style: AppViewTheme.of(context).textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(l10n.remoteServerAddresses),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final address in _addresses)
+                              AppChoice(
+                                label: Text(address),
+                                selected: _selected == address,
+                                onSelected: (_) =>
+                                    setState(() => _selected = address),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        if (code.isEmpty)
+                          ActionButton.secondary(
+                            onPressed: state.remoteServer.startPairing,
+                            icon: const AppIcon(Icons.qr_code_2),
+                            label: Text(l10n.remoteShowCode),
+                          )
+                        else ...[
                           Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
+                            spacing: 16,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              for (final address in _addresses)
-                                ChoiceChip(
-                                  label: Text(address),
-                                  selected: _selected == address,
-                                  onSelected: (_) =>
-                                      setState(() => _selected = address),
+                              if (_selected != null)
+                                QrView(
+                                  data: RemotePairLink(
+                                    hostId: state.hostId,
+                                    name: state.hostName,
+                                    host: _selected!,
+                                    port: remoteDefaultPort,
+                                    code: code,
+                                  ).toUri().toString(),
                                 ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    code,
+                                    style: AppViewTheme.of(context)
+                                        .textTheme
+                                        .headlineMedium
+                                        ?.copyWith(letterSpacing: 6),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    l10n.remoteCodeHint,
+                                    style: AppViewTheme.of(context)
+                                        .textTheme
+                                        .bodySmall,
+                                  ),
+                                ],
+                              ),
                             ],
                           ),
-                          const SizedBox(height: 12),
-                          if (code.isEmpty)
-                            ActionButton.secondary(
-                              onPressed: state.remoteServer.startPairing,
-                              icon: const Icon(Icons.qr_code_2),
-                              label: Text(l10n.remoteShowCode),
-                            )
-                          else ...[
-                            Wrap(
-                              spacing: 16,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                if (_selected != null)
-                                  QrView(
-                                    data: RemotePairLink(
-                                      hostId: state.hostId,
-                                      name: state.hostName,
-                                      host: _selected!,
-                                      port: remoteDefaultPort,
-                                      code: code,
-                                    ).toUri().toString(),
-                                  ),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      code,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .headlineMedium
-                                          ?.copyWith(letterSpacing: 6),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      l10n.remoteCodeHint,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall,
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              l10n.remoteScanHint,
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
+                          const SizedBox(height: 8),
+                          Text(
+                            l10n.remoteScanHint,
+                            style: AppViewTheme.of(context).textTheme.bodySmall,
+                          ),
                         ],
-                      ),
+                      ],
                     ),
-                  ],
+                  ),
                 ],
-              ),
+              ],
             ),
             const SizedBox(height: 12),
             Text(
               l10n.remoteFirewallHint,
-              style: Theme.of(context).textTheme.bodySmall
+              style: AppViewTheme.of(context).textTheme.bodySmall
                   ?.copyWith(color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 16),
             Text(l10n.remoteDevices),
             const SizedBox(height: 6),
             for (final device in state.remoteAuth.devices())
-              ListTile(
+              AppListRow(
                 dense: true,
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.phone_android),
+                leading: const AppIcon(Icons.phone_android),
                 title: Text(device.name),
                 subtitle: Text(
                   device.lastSeenAt == null
@@ -524,9 +523,9 @@ class _HostServerSectionState extends State<HostServerSection> {
                       : '${l10n.remoteOnline} · '
                             '${device.lastSeenAt!.toString().split('.').first}',
                 ),
-                trailing: IconButton(
+                trailing: AppIconButton(
                   tooltip: l10n.remoteUnpair,
-                  icon: const Icon(Icons.link_off),
+                  icon: const AppIcon(Icons.link_off),
                   onPressed: () =>
                       setState(() => state.remoteAuth.removeDevice(device.id)),
                 ),
@@ -534,7 +533,7 @@ class _HostServerSectionState extends State<HostServerSection> {
             if (state.remoteAuth.devices().isEmpty)
               Text(
                 l10n.remoteNoDevices,
-                style: Theme.of(context).textTheme.bodySmall,
+                style: AppViewTheme.of(context).textTheme.bodySmall,
               ),
           ],
         );
@@ -551,7 +550,7 @@ class ComputerLinkSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     return ListenableBuilder(
       listenable: state,
       builder: (context, _) => Column(
@@ -560,18 +559,18 @@ class ComputerLinkSection extends StatelessWidget {
           Text(l10n.remoteLinkHint, style: theme.textTheme.bodySmall),
           const SizedBox(height: 12),
           for (final host in state.remoteHosts)
-            ListTile(
+            AppListRow(
               contentPadding: EdgeInsets.zero,
-              leading: Icon(
+              leading: AppIcon(
                 state.hostOnline(host.id)
                     ? Icons.computer
                     : Icons.computer_outlined,
               ),
               title: Text(host.name),
               subtitle: Text('${host.host}:${host.port}'),
-              trailing: IconButton(
+              trailing: AppIconButton(
                 tooltip: l10n.remoteUnpair,
-                icon: const Icon(Icons.link_off),
+                icon: const AppIcon(Icons.link_off),
                 onPressed: () => state.removeRemoteHost(host.id),
               ),
             ),
@@ -580,7 +579,7 @@ class ComputerLinkSection extends StatelessWidget {
           const SizedBox(height: 8),
           ActionButton.secondary(
             onPressed: () => _add(context),
-            icon: const Icon(Icons.add_link),
+            icon: const AppIcon(Icons.add_link),
             label: Text(l10n.remoteAddComputer),
           ),
         ],
@@ -595,7 +594,7 @@ class ComputerLinkSection extends StatelessWidget {
     final code = TextEditingController();
     String? error;
     var busy = false;
-    await showDialog<void>(
+    await showAppDialog<void>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AppDialog(
@@ -624,7 +623,9 @@ class ComputerLinkSection extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(
                   error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                  style: TextStyle(
+                    color: AppViewTheme.of(context).colorScheme.error,
+                  ),
                 ),
               ],
             ],

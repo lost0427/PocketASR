@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
+
 import '../../app/components.dart';
 
 import '../../app/app_state.dart';
@@ -217,7 +219,7 @@ class _QueuePageState extends State<QueuePage> {
 
   Widget _buildContent(BuildContext context) {
     final strings = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = AppViewTheme.of(context).colorScheme;
     final state = widget.state;
     final remote = state?.remoteHost;
     final jobs = _queue.jobs;
@@ -264,7 +266,7 @@ class _QueuePageState extends State<QueuePage> {
                         children: [
                           ActionButton.secondary(
                             onPressed: running ? null : _add,
-                            icon: const Icon(Icons.add),
+                            icon: const AppIcon(Icons.add),
                             label: Text(strings.queueAddAudio),
                           ),
                           if (remote == null)
@@ -276,7 +278,7 @@ class _QueuePageState extends State<QueuePage> {
                                       widget.modelLibrary == null
                                   ? null
                                   : _pickModel,
-                              icon: const Icon(Icons.layers_outlined),
+                              icon: const AppIcon(Icons.layers_outlined),
                               label: _modelPath == null || state == null
                                   ? Text(strings.queueChooseModel)
                                   : SelectedModelName(
@@ -290,7 +292,7 @@ class _QueuePageState extends State<QueuePage> {
                             onPressed: canRun
                                 ? (remote == null ? _run : _sendAll)
                                 : null,
-                            icon: Icon(
+                            icon: AppIcon(
                               remote == null
                                   ? Icons.play_arrow
                                   : Icons.computer,
@@ -354,12 +356,12 @@ class _QueuePageState extends State<QueuePage> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
             sliver: SliverList.separated(
               itemCount: jobs.length,
-              separatorBuilder: (_, _) => const Divider(),
+              separatorBuilder: (_, _) => const AppDivider(),
               itemBuilder: (context, index) {
                 final job = jobs[index];
                 return AppListRow(
                   key: ValueKey(job.id),
-                  leading: Icon(_icon(job.status), size: 18),
+                  leading: AppIcon(_icon(job.status), size: 18),
                   title: Text(
                     job.displayName,
                     maxLines: 1,
@@ -380,7 +382,7 @@ class _QueuePageState extends State<QueuePage> {
     );
   }
 
-  Future<void> _openTask(TranscriptionJob job) => showDialog<void>(
+  Future<void> _openTask(TranscriptionJob job) => showAppDialog<void>(
     context: context,
     builder: (context) => ListenableBuilder(
       listenable: _queue,
@@ -402,7 +404,7 @@ class _QueuePageState extends State<QueuePage> {
                 QueueMetrics(job: job),
                 if (transcript != null) ...[
                   const SizedBox(height: 16),
-                  SelectableText(transcript.text),
+                  AppSelectableText(transcript.text),
                 ],
               ],
             ),
@@ -437,28 +439,28 @@ class _QueuePageState extends State<QueuePage> {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (status == TranscriptionJobStatus.pending) ...[
-          IconButton(
+          AppIconButton(
             visualDensity: VisualDensity.compact,
             tooltip: l10n.queueMoveUp,
-            icon: const Icon(Icons.arrow_upward, size: 18),
+            icon: const AppIcon(Icons.arrow_upward, size: 18),
             onPressed: index == 0
                 ? null
                 : () => setState(() => _queue.reorder(index, index - 1)),
           ),
-          IconButton(
+          AppIconButton(
             visualDensity: VisualDensity.compact,
             tooltip: l10n.queueMoveDown,
-            icon: const Icon(Icons.arrow_downward, size: 18),
+            icon: const AppIcon(Icons.arrow_downward, size: 18),
             onPressed: index >= count - 1
                 ? null
                 : () => setState(() => _queue.reorder(index, index + 1)),
           ),
         ],
         if (status == TranscriptionJobStatus.running)
-          IconButton(
+          AppIconButton(
             visualDensity: VisualDensity.compact,
             tooltip: l10n.queueCancel,
-            icon: const Icon(Icons.cancel_outlined, size: 18),
+            icon: const AppIcon(Icons.cancel_outlined, size: 18),
             onPressed: () => _cancelJob(job),
           ),
         if (status == TranscriptionJobStatus.cancelling)
@@ -467,15 +469,15 @@ class _QueuePageState extends State<QueuePage> {
             child: SizedBox(
               width: 16,
               height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              child: AppSpinner(strokeWidth: 2),
             ),
           ),
         if (status == TranscriptionJobStatus.failed ||
             status == TranscriptionJobStatus.cancelled)
-          IconButton(
+          AppIconButton(
             visualDensity: VisualDensity.compact,
             tooltip: l10n.queueRetry,
-            icon: const Icon(Icons.refresh, size: 18),
+            icon: const AppIcon(Icons.refresh, size: 18),
             onPressed: () {
               // A cancelled run left the VAD worker flag set; a retry needs a
               // fresh worker, not the one that was told to abort.
@@ -485,10 +487,10 @@ class _QueuePageState extends State<QueuePage> {
           ),
         if (status != TranscriptionJobStatus.running &&
             status != TranscriptionJobStatus.cancelling)
-          IconButton(
+          AppIconButton(
             visualDensity: VisualDensity.compact,
             tooltip: l10n.queueRemove,
-            icon: const Icon(Icons.close, size: 18),
+            icon: const AppIcon(Icons.close, size: 18),
             onPressed: () => setState(() => _queue.remove(job.id)),
           ),
       ],
@@ -515,11 +517,11 @@ class _Note extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 18, color: color),
+        AppIcon(icon, size: 18, color: color),
         const SizedBox(width: 8),
         Expanded(
           child: Text(

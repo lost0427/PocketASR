@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
+
 import '../../app/components.dart';
 
 import 'package:url_launcher/url_launcher.dart';
@@ -28,7 +30,7 @@ Future<void> handleAvailableUpdate(
   final l10n = AppLocalizations.of(context);
   final installable = Platform.isWindows && info.sha256 != null;
   final installPath = File(Platform.resolvedExecutable).parent.path;
-  final accepted = await showDialog<bool>(
+  final accepted = await showAppDialog<bool>(
     context: context,
     builder: (context) => AppDialog(
       title: Text(l10n.settingsUpdateAvailableTitle),
@@ -42,7 +44,7 @@ Future<void> handleAvailableUpdate(
               const SizedBox(height: 12),
               Text(
                 l10n.settingsUpdateNotes,
-                style: Theme.of(context).textTheme.titleSmall,
+                style: AppViewTheme.of(context).textTheme.titleSmall,
               ),
               const SizedBox(height: 4),
               Text(info.notes),
@@ -51,7 +53,7 @@ Future<void> handleAvailableUpdate(
               const SizedBox(height: 12),
               Text(
                 l10n.updateInstallPath(installPath),
-                style: Theme.of(context).textTheme.bodySmall,
+                style: AppViewTheme.of(context).textTheme.bodySmall,
               ),
             ],
           ],
@@ -87,7 +89,7 @@ Future<void> handleAvailableUpdate(
 
 Future<void> _openPage(BuildContext context, String url) async {
   final l10n = AppLocalizations.of(context);
-  final messenger = ScaffoldMessenger.of(context);
+  final feedback = AppFeedback(context);
   try {
     final opened = await launchUrl(
       Uri.parse(url),
@@ -95,11 +97,7 @@ Future<void> _openPage(BuildContext context, String url) async {
     );
     if (!opened) throw StateError('No browser available');
   } on Object catch (error) {
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text('${l10n.settingsUpdateFailed}: $error')),
-      );
+    feedback.show('${l10n.settingsUpdateFailed}: $error');
   }
 }
 
@@ -122,7 +120,7 @@ Future<void> _install(
   var cancelled = false;
 
   unawaited(
-    showDialog<void>(
+    showAppDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (context) => AppDialog(
@@ -174,7 +172,7 @@ Future<void> _install(
   } on Object catch (error) {
     if (!context.mounted) return;
     navigator.pop();
-    await showDialog<void>(
+    await showAppDialog<void>(
       context: context,
       builder: (context) => AppDialog(
         title: Text(l10n.updateFailed),

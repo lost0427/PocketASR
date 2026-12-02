@@ -14,6 +14,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'app/app_state.dart';
 import 'app/appearance.dart';
+import 'app/components.dart';
 import 'app/desktop_shell.dart';
 import 'app/theme.dart';
 import 'core/backup/backup_service.dart';
@@ -32,8 +33,7 @@ import 'l10n/app_delegates.dart';
 import 'l10n/app_localizations.dart';
 import 'remote/pair_link.dart';
 
-final GlobalKey<ScaffoldMessengerState> appScaffoldMessengerKey =
-    GlobalKey<ScaffoldMessengerState>();
+final _appHomeKey = GlobalKey();
 
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -115,7 +115,7 @@ class _PocketAsrAppState extends State<PocketAsrApp>
           info.version == _state.skippedUpdateVersion) {
         return;
       }
-      final context = appNavigatorKey.currentState?.overlay?.context;
+      final context = _appHomeKey.currentContext;
       if (context == null || !context.mounted) return;
       await handleAvailableUpdate(context, _state, info);
     } on Object {
@@ -139,15 +139,13 @@ class _PocketAsrAppState extends State<PocketAsrApp>
   }
 
   AppLocalizations? get _l10n {
-    final context = appScaffoldMessengerKey.currentContext;
+    final context = _appHomeKey.currentContext;
     return context == null ? null : AppLocalizations.of(context);
   }
 
   void _showSnack(String text) {
-    final messenger = appScaffoldMessengerKey.currentState;
-    messenger
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text)));
+    final context = _appHomeKey.currentContext;
+    if (context != null) AppFeedback(context).show(text);
   }
 
   @override
@@ -198,35 +196,50 @@ class _LocalizedApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = AppStateScope.of(context);
     final systemAccent = SystemAccent.of(context);
-    final home = HomeShell(modelLibrary: modelLibrary);
+    final home = HomeShell(key: _appHomeKey, modelLibrary: modelLibrary);
     if (defaultTargetPlatform == TargetPlatform.windows) {
       final accent = systemAccent ?? defaultAccent;
-      return fluent.FluentApp(
+      fluent.FluentThemeData windowsTheme(Brightness brightness) =>
+          fluent.FluentThemeData(
+            brightness: brightness,
+            fontFamily: windowsFontFamily,
+            accentColor: fluent.ColorExtension(accent).toAccentColor(),
+            typography: const fluent.Typography.raw(
+              title: TextStyle(fontSize: 22, height: 1.4),
+              caption: TextStyle(fontWeight: FontWeight.w400),
+            ),
+          );
+      return WidgetsApp(
         onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
+        color: accent,
         debugShowCheckedModeBanner: false,
-        theme: fluent.FluentThemeData(
-          accentColor: fluent.ColorExtension(accent).toAccentColor(),
-        ),
-        darkTheme: fluent.FluentThemeData(
-          brightness: Brightness.dark,
-          accentColor: fluent.ColorExtension(accent).toAccentColor(),
-        ),
-        themeMode: state.themeMode,
         locale: state.locale,
         navigatorKey: appNavigatorKey,
-        localizationsDelegates: appLocalizationsDelegates,
+        pageRouteBuilder: <T>(settings, builder) =>
+            fluent.FluentPageRoute<T>(settings: settings, builder: builder),
+        localizationsDelegates: [
+          ...appLocalizationsDelegates,
+          fluent.FluentLocalizations.delegate,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
-        builder: (context, child) => Theme(
-          data: buildAppTheme(
-            fluent.FluentTheme.of(context).brightness,
-            seed: accent,
-            desktop: true,
-          ),
-          child: ScaffoldMessenger(
-            key: appScaffoldMessengerKey,
-            child: child ?? const SizedBox.shrink(),
-          ),
-        ),
+        builder: (context, child) {
+          final brightness = switch (state.themeMode) {
+            ThemeMode.system => MediaQuery.platformBrightnessOf(context),
+            ThemeMode.light => Brightness.light,
+            ThemeMode.dark => Brightness.dark,
+          };
+          final theme = windowsTheme(brightness);
+          return ScrollConfiguration(
+            behavior: const fluent.FluentScrollBehavior(),
+            child: fluent.FluentTheme(
+              data: theme,
+              child: AppViewTheme(
+                data: buildWindowsViewTheme(theme),
+                child: child ?? const SizedBox.shrink(),
+              ),
+            ),
+          );
+        },
         home: home,
       );
     }
@@ -283,7 +296,6 @@ class _LocalizedApp extends StatelessWidget {
       ),
       themeMode: state.themeMode,
       locale: state.locale, // null = follow the system language
-      scaffoldMessengerKey: appScaffoldMessengerKey,
       navigatorKey: appNavigatorKey,
       localizationsDelegates: [
         ...appLocalizationsDelegates,
@@ -399,13 +411,11 @@ class _HomeShellState extends State<HomeShell> {
     );
     void select(int index) => setState(() => _index = index);
     if (defaultTargetPlatform == TargetPlatform.windows) {
-      return Scaffold(
-        body: DesktopShell(
-          index: _index,
-          onSelected: select,
-          destinations: sections,
-          body: body,
-        ),
+      return DesktopShell(
+        index: _index,
+        onSelected: select,
+        destinations: sections,
+        body: body,
       );
     }
     if (state.androidStyle == AndroidStyle.miuix) {

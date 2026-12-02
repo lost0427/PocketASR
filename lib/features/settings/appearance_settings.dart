@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_miuix/miuix.dart' as miuix;
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
+
 import '../../app/app_state.dart';
 import '../../app/appearance.dart';
 import '../../app/components.dart';
@@ -29,11 +31,11 @@ class AppearanceSettings extends StatelessWidget {
     final style = state.androidStyle;
     final source = state.accentSource(style);
     final systemAccent = SystemAccent.of(context);
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = AppViewTheme.of(context).colorScheme;
     final palette = state.accentPalette(style);
     final zh = Localizations.localeOf(context).languageCode == 'zh';
     return AppSurface(
-      padding: const EdgeInsets.all(12),
+      padding: EdgeInsets.all(android ? 12 : 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -69,7 +71,7 @@ class AppearanceSettings extends StatelessWidget {
                 state.locale = value.isEmpty ? null : Locale(value),
           ),
           if (android) ...[
-            const Divider(height: 24),
+            const AppDivider(height: 24),
             _Choice(
               title: style == AndroidStyle.miuix
                   ? strings.settingsMonet
@@ -99,7 +101,7 @@ class AppearanceSettings extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     for (final (color, en, cn) in _presets)
-                      Tooltip(
+                      AppTooltip(
                         message: zh ? cn : en,
                         child: IconButton(
                           isSelected: state.accentColor(style) == color,
@@ -165,7 +167,7 @@ class AppearanceSettings extends StatelessWidget {
   Future<void> _chooseColor(BuildContext context, AndroidStyle style) async {
     final strings = AppLocalizations.of(context);
     var color = state.accentColor(style);
-    final result = await showDialog<Color>(
+    final result = await showAppDialog<Color>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, update) => AppDialog(
@@ -242,29 +244,25 @@ class _Choice<T> extends StatelessWidget {
       );
     }
     if (fluent.FluentTheme.maybeOf(context) != null) {
-      return Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          children: [
-            Expanded(child: Text(title)),
-            fluent.ComboBox<T>(
-              value: value,
-              items: [
-                for (final entry in options.entries)
-                  fluent.ComboBoxItem(
-                    value: entry.key,
-                    child: Text(entry.value),
-                  ),
-              ],
-              onChanged: (next) {
-                if (next != null) onChanged(next);
-              },
-            ),
-          ],
+      return AppSettingRow(
+        title: Text(title),
+        control: SizedBox(
+          width: 176,
+          child: fluent.ComboBox<T>(
+            isExpanded: true,
+            value: value,
+            items: [
+              for (final entry in options.entries)
+                fluent.ComboBoxItem(value: entry.key, child: Text(entry.value)),
+            ],
+            onChanged: (next) {
+              if (next != null) onChanged(next);
+            },
+          ),
         ),
       );
     }
-    final titleStyle = Theme.of(context).textTheme.labelLarge;
+    final titleStyle = AppViewTheme.of(context).textTheme.labelLarge;
     return Padding(
       padding: const EdgeInsets.all(8),
       child: Column(

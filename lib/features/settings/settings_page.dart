@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:fluent_ui/fluent_ui.dart' as fluent;
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
+
 import '../../app/components.dart';
 
 import 'package:flutter/services.dart';
@@ -34,7 +36,7 @@ const String settingsAppVersion = '1.1.3';
 /// Backend has no picker on purpose: the first release is CPU-only, and
 /// [AppState.backend] already carries the value so one can be added later
 /// without touching callers (plan D17).
-class SettingsPage extends StatefulWidget {
+class SettingsPage extends StatelessWidget {
   const SettingsPage({
     super.key,
     this.modelLibrary,
@@ -53,62 +55,26 @@ class SettingsPage extends StatefulWidget {
   final bool? showAndroidTools;
 
   @override
-  State<SettingsPage> createState() => _SettingsPageState();
-}
-
-class _SettingsGroup {
-  const _SettingsGroup(this.id, this.label, this.children);
-
-  final String id;
-  final String label;
-  final List<Widget> children;
-}
-
-class _SettingsPageState extends State<SettingsPage> {
-  String _category = 'general';
-  final Map<String, GlobalKey> _anchors = {};
-
-  GlobalKey _anchor(String id) => _anchors.putIfAbsent(id, GlobalKey.new);
-
-  void _goTo(String id) {
-    final target = _anchor(id).currentContext;
-    if (target == null) return;
-    setState(() => _category = id);
-    Scrollable.ensureVisible(
-      target,
-      duration: const Duration(milliseconds: 180),
-      curve: Curves.easeOut,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) =>
-        _workspace(context, constraints.maxWidth),
-  );
-
-  Widget _workspace(BuildContext context, double width) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = AppViewTheme.of(context).colorScheme;
     final state = AppStateScope.of(context);
-    final showDecoder = widget.showDecoderPreference ?? Platform.isAndroid;
-    final showDataTools = widget.showAndroidTools ?? Platform.isAndroid;
-    final wide = width >= 720 && fluent.FluentTheme.maybeOf(context) != null;
+    final showDecoder = showDecoderPreference ?? Platform.isAndroid;
+    final showDataTools = showAndroidTools ?? Platform.isAndroid;
+    final windows = fluent.FluentTheme.maybeOf(context) != null;
 
     final groups = <_SettingsGroup>[
-      _SettingsGroup('general', l10n.settingsGeneral, [
-        AppearanceSettings(state: state),
-      ]),
-      _SettingsGroup('model', l10n.settingsModel, [
+      _SettingsGroup(l10n.settingsGeneral, [AppearanceSettings(state: state)]),
+      _SettingsGroup(l10n.settingsModel, [
         _Card(
           child: _ModelControl(
             state: state,
-            modelLibrary: widget.modelLibrary,
-            onManageModels: widget.onManageModels,
+            modelLibrary: modelLibrary,
+            onManageModels: onManageModels,
           ),
         ),
       ]),
-      _SettingsGroup('performance', l10n.settingsPerformance, [
+      _SettingsGroup(l10n.settingsPerformance, [
         _Card(
           child: Column(
             children: [
@@ -121,55 +87,46 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ),
       ]),
-      _SettingsGroup('chunking', l10n.settingsChunking, [
+      _SettingsGroup(l10n.settingsChunking, [
         _Card(child: _ChunkControl(state: state)),
       ]),
-      _SettingsGroup('text', l10n.settingsTextCorrection, [
+      _SettingsGroup(l10n.settingsTextCorrection, [
         _Card(
-          child: Material(
-            color: Colors.transparent,
-            child: AppSwitchRow(
-              contentPadding: EdgeInsets.zero,
-              secondary: Icon(
-                Icons.auto_fix_high_outlined,
-                color: scheme.onSurfaceVariant,
-              ),
-              title: Text(l10n.settingsMergePeriods),
-              subtitle: Text(l10n.settingsMergePeriodsHint),
-              value: state.autoCorrectPeriods,
-              onChanged: (value) => state.autoCorrectPeriods = value,
+          child: AppSwitchRow(
+            contentPadding: EdgeInsets.zero,
+            secondary: AppIcon(
+              Icons.auto_fix_high_outlined,
+              color: scheme.onSurfaceVariant,
             ),
+            title: Text(l10n.settingsMergePeriods),
+            subtitle: Text(l10n.settingsMergePeriodsHint),
+            value: state.autoCorrectPeriods,
+            onChanged: (value) => state.autoCorrectPeriods = value,
           ),
         ),
       ]),
-      _SettingsGroup(
-        'link',
-        Platform.isAndroid ? l10n.remoteLink : l10n.remoteServer,
-        [
-          _Card(
-            child: Platform.isAndroid
-                ? ComputerLinkSection(state: state)
-                : HostServerSection(state: state),
-          ),
-        ],
-      ),
-      _SettingsGroup('downloads', l10n.settingsDownloads, [
+      _SettingsGroup(Platform.isAndroid ? l10n.remoteLink : l10n.remoteServer, [
+        _Card(
+          child: Platform.isAndroid
+              ? ComputerLinkSection(state: state)
+              : HostServerSection(state: state),
+        ),
+      ]),
+      _SettingsGroup(l10n.settingsDownloads, [
         _Card(child: _DownloadSourceControl(state: state)),
       ]),
       if (Platform.isWindows)
-        _SettingsGroup('network', l10n.settingsNetwork, [
+        _SettingsGroup(l10n.settingsNetwork, [
           _Card(child: _ProxyControl(state: state)),
         ]),
-      _SettingsGroup('updates', l10n.settingsUpdates, [
-        const _UpdatesSection(),
-      ]),
-      _SettingsGroup('about', l10n.settingsAbout, [
+      _SettingsGroup(l10n.settingsUpdates, [const _UpdatesSection()]),
+      _SettingsGroup(l10n.settingsAbout, [
         _Card(
           child: SevenTapGate(
             onTriggered: () => _openBench(context),
             child: Row(
               children: [
-                Icon(
+                AppIcon(
                   Icons.info_outline,
                   size: 18,
                   color: scheme.onSurfaceVariant,
@@ -178,7 +135,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 Expanded(
                   child: Text(
                     l10n.settingsVersion(settingsAppVersion),
-                    style: Theme.of(context).textTheme.bodyMedium,
+                    style: AppViewTheme.of(context).textTheme.bodyMedium,
                   ),
                 ),
               ],
@@ -188,23 +145,27 @@ class _SettingsPageState extends State<SettingsPage> {
         const SizedBox(height: 8),
         Text(
           l10n.settingsAboutHint,
-          style: Theme.of(context).textTheme.bodySmall
+          style: AppViewTheme.of(context).textTheme.bodySmall
               ?.copyWith(color: scheme.onSurfaceVariant),
         ),
         if (showDataTools) ...[
           const SizedBox(height: 20),
-          _DataSection(modelLibrary: widget.modelLibrary),
+          _DataSection(modelLibrary: modelLibrary),
         ],
         const SizedBox(height: 20),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.save_outlined, size: 18, color: scheme.onSurfaceVariant),
+            AppIcon(
+              Icons.save_outlined,
+              size: 18,
+              color: scheme.onSurfaceVariant,
+            ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 l10n.settingsPersistenceHint,
-                style: Theme.of(context).textTheme.bodySmall
+                style: AppViewTheme.of(context).textTheme.bodySmall
                     ?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ),
@@ -213,46 +174,28 @@ class _SettingsPageState extends State<SettingsPage> {
       ]),
     ];
 
-    final content = SingleChildScrollView(
+    return SingleChildScrollView(
       key: const PageStorageKey('settings'),
-      padding: EdgeInsets.fromLTRB(wide ? 24 : 16, 12, wide ? 24 : 16, 32),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (index, group) in groups.indexed) ...[
-            if (index > 0) const SizedBox(height: 24),
-            Padding(
-              key: _anchor(group.id),
-              padding: const EdgeInsets.only(bottom: 12),
-              child: _SectionLabel(group.label),
-            ),
-            ...group.children,
-          ],
-        ],
-      ),
-    );
-    if (!wide) return content;
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(
-          width: 176,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(12, 12, 4, 24),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: windows ? 880 : double.infinity,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final group in groups)
-                AppListRow(
-                  title: Text(group.label),
-                  selected: group.id == _category,
-                  onTap: () => _goTo(group.id),
-                ),
+              for (final (index, group) in groups.indexed) ...[
+                if (index > 0) const SizedBox(height: 20),
+                _SectionLabel(group.label),
+                const SizedBox(height: 8),
+                ...group.children,
+              ],
             ],
           ),
         ),
-        const VerticalDivider(),
-        Expanded(child: content),
-      ],
+      ),
     );
   }
 
@@ -260,16 +203,22 @@ class _SettingsPageState extends State<SettingsPage> {
     // Each catalog bundle gets its declared engine. Engines are reused within
     // the run and owned by the benchmark, so the user's selection is unchanged.
     final state = AppStateScope.of(context);
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => BenchPage(
-          state: state,
-          engineFactory: (id) =>
-              state.engineRegistry.createAsr(id, threads: state.threads),
-        ),
+    openAppPage<void>(
+      context,
+      (_) => BenchPage(
+        state: state,
+        engineFactory: (id) =>
+            state.engineRegistry.createAsr(id, threads: state.threads),
       ),
     );
   }
+}
+
+class _SettingsGroup {
+  const _SettingsGroup(this.label, this.children);
+
+  final String label;
+  final List<Widget> children;
 }
 
 class _DownloadSourceControl extends StatefulWidget {
@@ -299,7 +248,7 @@ class _DownloadSourceControlState extends State<_DownloadSourceControl> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     final scheme = theme.colorScheme;
     final state = widget.state;
     final source = state.downloadSource;
@@ -404,7 +353,7 @@ class _ProxyControlState extends State<_ProxyControl> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     final scheme = theme.colorScheme;
     final state = widget.state;
     final mode = state.proxyMode;
@@ -491,21 +440,49 @@ class _ModelControl extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     final scheme = theme.colorScheme;
 
+    final model = SelectedModelName(
+      library: modelLibrary,
+      state: state,
+      emptyLabel: l10n.settingsActiveModelNone,
+      maxLines: 2,
+      style: theme.textTheme.bodyMedium,
+    );
+    final choose = ActionButton.secondary(
+      onPressed: state.engineBusy || modelLibrary == null
+          ? null
+          : () => showDownloadedModelPicker(
+              context: context,
+              library: modelLibrary!,
+              state: state,
+              onManageModels: onManageModels,
+            ),
+      icon: const AppIcon(Icons.model_training_outlined),
+      label: Text(
+        state.modelSpec == null
+            ? l10n.transcribeChooseModel
+            : l10n.transcribeChangeModel,
+      ),
+      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
+    );
+
+    final windows = fluent.FluentTheme.maybeOf(context) != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _ControlLabel(l10n.settingsActiveModel),
-        const SizedBox(height: 6),
-        SelectedModelName(
-          library: modelLibrary,
-          state: state,
-          emptyLabel: l10n.settingsActiveModelNone,
-          maxLines: 2,
-          style: theme.textTheme.bodyMedium,
-        ),
+        if (windows)
+          AppSettingRow(
+            title: Text(l10n.settingsActiveModel),
+            subtitle: model,
+            control: choose,
+          )
+        else ...[
+          _ControlLabel(l10n.settingsActiveModel),
+          const SizedBox(height: 6),
+          model,
+        ],
         if (state.modelSelectionMissing) ...[
           const SizedBox(height: 4),
           Text(
@@ -522,26 +499,7 @@ class _ModelControl extends StatelessWidget {
             ),
           ),
         ],
-        const SizedBox(height: 16),
-        ActionButton.secondary(
-          onPressed: state.engineBusy || modelLibrary == null
-              ? null
-              : () => showDownloadedModelPicker(
-                  context: context,
-                  library: modelLibrary!,
-                  state: state,
-                  onManageModels: onManageModels,
-                ),
-          icon: const Icon(Icons.model_training_outlined),
-          label: Text(
-            state.modelSpec == null
-                ? l10n.transcribeChooseModel
-                : l10n.transcribeChangeModel,
-          ),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(44),
-          ),
-        ),
+        if (!windows) ...[const SizedBox(height: 16), choose],
       ],
     );
   }
@@ -555,7 +513,7 @@ class _ThreadsControl extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     final scheme = theme.colorScheme;
     final max = state.maxThreads;
     final sliderMax = max < 2 ? 2 : max;
@@ -563,26 +521,14 @@ class _ThreadsControl extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Icon(Icons.memory, size: 18, color: scheme.onSurfaceVariant),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                l10n.settingsThreads,
-                style: theme.textTheme.bodyMedium,
-              ),
-            ),
-            Text(
-              l10n.settingsThreadsValue(state.threads, max),
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: scheme.onSurfaceVariant,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-        AppSlider(
+        AppNumericInput(
+          title: l10n.settingsThreads,
+          leading: AppIcon(
+            Icons.memory,
+            size: 18,
+            color: scheme.onSurfaceVariant,
+          ),
+          readout: l10n.settingsThreadsValue(state.threads, max),
           value: state.threads.toDouble(),
           min: 1,
           max: sliderMax.toDouble(),
@@ -612,14 +558,14 @@ class _DecoderPreferenceControl extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     final scheme = theme.colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Icon(
+            AppIcon(
               Icons.audio_file_outlined,
               size: 18,
               color: scheme.onSurfaceVariant,
@@ -681,14 +627,10 @@ class _ChunkControl extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     final scheme = theme.colorScheme;
     final strategy = state.chunkStrategy;
     final neural = strategy == ChunkStrategy.neural;
-    final valueStyle = theme.textTheme.bodyMedium?.copyWith(
-      color: scheme.onSurfaceVariant,
-      fontWeight: FontWeight.w600,
-    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -721,7 +663,7 @@ class _ChunkControl extends StatelessWidget {
         else if (strategy == ChunkStrategy.energy)
           _energyControls(context)
         else
-          _fixedControls(context, valueStyle),
+          _fixedControls(context),
         const SizedBox(height: 4),
         Text(
           neural ? l10n.settingsVadHint : l10n.settingsChunkHint,
@@ -734,7 +676,7 @@ class _ChunkControl extends StatelessWidget {
           alignment: Alignment.centerRight,
           child: ActionButton.text(
             onPressed: state.resetChunkSettings,
-            icon: const Icon(Icons.restart_alt, size: 18),
+            icon: const AppIcon(Icons.restart_alt, size: 18),
             label: Text(l10n.settingsChunkReset),
           ),
         ),
@@ -742,21 +684,13 @@ class _ChunkControl extends StatelessWidget {
     );
   }
 
-  Widget _fixedControls(BuildContext context, TextStyle? valueStyle) {
+  Widget _fixedControls(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(child: _ControlLabel(l10n.settingsChunkSeconds)),
-            Text(
-              l10n.settingsChunkSecondsValue(state.chunkSeconds.round()),
-              style: valueStyle,
-            ),
-          ],
-        ),
-        AppSlider(
+        AppNumericInput(
+          title: l10n.settingsChunkSeconds,
           value: state.chunkSeconds,
           min: AppState.minChunkSeconds,
           max: AppState.maxChunkSeconds,
@@ -771,21 +705,11 @@ class _ChunkControl extends StatelessWidget {
 
   Widget _energyControls(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final valueStyle = theme.textTheme.bodyMedium?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-      fontWeight: FontWeight.w600,
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(child: _ControlLabel(l10n.settingsEnergyThreshold)),
-            Text(state.energyThreshold.toStringAsFixed(3), style: valueStyle),
-          ],
-        ),
-        AppSlider(
+        AppNumericInput(
+          title: l10n.settingsEnergyThreshold,
           value: state.energyThreshold,
           min: AppState.minEnergyThreshold,
           max: AppState.maxEnergyThreshold,
@@ -797,16 +721,8 @@ class _ChunkControl extends StatelessWidget {
           onChanged: (value) => state.energyThreshold = value,
         ),
         const SizedBox(height: 4),
-        Row(
-          children: [
-            Expanded(child: _ControlLabel(l10n.settingsSpeechPad)),
-            Text(
-              l10n.settingsSpeechPadValue(state.speechPadMs),
-              style: valueStyle,
-            ),
-          ],
-        ),
-        AppSlider(
+        AppNumericInput(
+          title: l10n.settingsSpeechPad,
           value: state.speechPadMs.toDouble(),
           min: 0,
           max: AppState.maxSpeechPadMs.toDouble(),
@@ -820,12 +736,8 @@ class _ChunkControl extends StatelessWidget {
 
   Widget _vadControls(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     final scheme = theme.colorScheme;
-    final valueStyle = theme.textTheme.bodyMedium?.copyWith(
-      color: scheme.onSurfaceVariant,
-      fontWeight: FontWeight.w600,
-    );
     final modelName = state.vadModelPath == null
         ? l10n.settingsVadModelNone
         : state.vadModelPath!.split(RegExp(r'[\\/]')).last;
@@ -844,13 +756,8 @@ class _ChunkControl extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 20),
-        Row(
-          children: [
-            Expanded(child: _ControlLabel(l10n.settingsVadThreshold)),
-            Text(state.vadThreshold.toStringAsFixed(2), style: valueStyle),
-          ],
-        ),
-        AppSlider(
+        AppNumericInput(
+          title: l10n.settingsVadThreshold,
           value: state.vadThreshold,
           min: AppState.minVadThreshold,
           max: AppState.maxVadThreshold,
@@ -859,18 +766,8 @@ class _ChunkControl extends StatelessWidget {
           onChanged: (value) => state.vadThreshold = value,
         ),
         const SizedBox(height: 4),
-        Row(
-          children: [
-            Expanded(child: _ControlLabel(l10n.settingsVadMinSilence)),
-            Text(
-              l10n.settingsVadSecondsValue(
-                _seconds(state.vadMinSilenceSeconds),
-              ),
-              style: valueStyle,
-            ),
-          ],
-        ),
-        AppSlider(
+        AppNumericInput(
+          title: l10n.settingsVadMinSilence,
           value: state.vadMinSilenceSeconds,
           min: AppState.minVadMinSilence,
           max: AppState.maxVadMinSilence,
@@ -881,16 +778,8 @@ class _ChunkControl extends StatelessWidget {
           onChanged: (value) => state.vadMinSilenceSeconds = value,
         ),
         const SizedBox(height: 4),
-        Row(
-          children: [
-            Expanded(child: _ControlLabel(l10n.settingsVadMinSpeech)),
-            Text(
-              l10n.settingsVadSecondsValue(_seconds(state.vadMinSpeechSeconds)),
-              style: valueStyle,
-            ),
-          ],
-        ),
-        AppSlider(
+        AppNumericInput(
+          title: l10n.settingsVadMinSpeech,
           value: state.vadMinSpeechSeconds,
           min: AppState.minVadMinSpeech,
           max: AppState.maxVadMinSpeech,
@@ -901,16 +790,8 @@ class _ChunkControl extends StatelessWidget {
           onChanged: (value) => state.vadMinSpeechSeconds = value,
         ),
         const SizedBox(height: 4),
-        Row(
-          children: [
-            Expanded(child: _ControlLabel(l10n.settingsSpeechPad)),
-            Text(
-              l10n.settingsSpeechPadValue(state.vadPadMs),
-              style: valueStyle,
-            ),
-          ],
-        ),
-        AppSlider(
+        AppNumericInput(
+          title: l10n.settingsSpeechPad,
           value: state.vadPadMs.toDouble(),
           min: 0,
           max: AppState.maxVadPadMs.toDouble(),
@@ -919,16 +800,8 @@ class _ChunkControl extends StatelessWidget {
           onChanged: (value) => state.vadPadMs = value.round(),
         ),
         const SizedBox(height: 4),
-        Row(
-          children: [
-            Expanded(child: _ControlLabel(l10n.settingsVadMaxSeconds)),
-            Text(
-              l10n.settingsVadSecondsValue(_seconds(state.vadMaxSeconds)),
-              style: valueStyle,
-            ),
-          ],
-        ),
-        AppSlider(
+        AppNumericInput(
+          title: l10n.settingsVadMaxSeconds,
           value: state.vadMaxSeconds,
           min: AppState.minVadMaxSeconds,
           max: AppState.maxVadMaxSeconds,
@@ -955,7 +828,7 @@ class _UpdatesSectionState extends State<_UpdatesSection> {
   Future<void> _check() async {
     if (_checking) return;
     final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
+    final feedback = AppFeedback(context);
     final state = AppStateScope.of(context);
     setState(() => _checking = true);
     try {
@@ -963,19 +836,13 @@ class _UpdatesSectionState extends State<_UpdatesSection> {
           .check();
       if (!mounted) return;
       if (info == null) {
-        messenger
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(l10n.settingsUpToDate)));
+        feedback.show(l10n.settingsUpToDate);
         return;
       }
       await handleAvailableUpdate(context, state, info);
     } catch (error) {
       if (!mounted) return;
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text('${l10n.settingsUpdateFailed}: $error')),
-        );
+      feedback.show('${l10n.settingsUpdateFailed}: $error');
     } finally {
       if (mounted) setState(() => _checking = false);
     }
@@ -985,41 +852,46 @@ class _UpdatesSectionState extends State<_UpdatesSection> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final state = AppStateScope.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _Card(
-          child: Material(
-            color: Colors.transparent,
-            child: Column(
-              children: [
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.system_update_alt_outlined),
-                  title: Text(l10n.settingsCheckUpdates),
-                  subtitle: Text(l10n.settingsCheckUpdatesHint),
-                  trailing: _checking
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : null,
-                  enabled: !_checking,
-                  onTap: _check,
-                ),
-                if (Platform.isWindows)
-                  AppSwitchRow(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(l10n.updateStartupCheck),
-                    value: state.updateCheckStartup,
-                    onChanged: (value) => state.updateCheckStartup = value,
+    final windows = fluent.FluentTheme.maybeOf(context) != null;
+    final loading = _checking
+        ? const SizedBox.square(
+            dimension: 18,
+            child: AppSpinner(strokeWidth: 2),
+          )
+        : null;
+    return _Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (windows)
+            AppSettingRow(
+              title: Text(l10n.settingsCheckUpdates),
+              control:
+                  loading ??
+                  AppIconButton(
+                    icon: const AppIcon(fluent.WindowsIcons.refresh),
+                    tooltip: l10n.settingsCheckUpdates,
+                    onPressed: _check,
                   ),
-              ],
+            )
+          else
+            AppListRow(
+              contentPadding: EdgeInsets.zero,
+              leading: const AppIcon(Icons.system_update_alt_outlined),
+              title: Text(l10n.settingsCheckUpdates),
+              subtitle: Text(l10n.settingsCheckUpdatesHint),
+              trailing: loading,
+              enabled: !_checking,
+              onTap: _check,
             ),
-          ),
-        ),
-      ],
+          if (Platform.isWindows)
+            AppSwitchRow(
+              title: Text(l10n.updateStartupCheck),
+              value: state.updateCheckStartup,
+              onChanged: (value) => state.updateCheckStartup = value,
+            ),
+        ],
+      ),
     );
   }
 }
@@ -1048,9 +920,7 @@ class _DataSectionState extends State<_DataSection> {
         final error = BackupService.takeRestoreError(documents.path);
         if (error == null || !mounted) return;
         final l10n = AppLocalizations.of(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${l10n.settingsBackupFailed}: $error')),
-        );
+        AppFeedback(context).show('${l10n.settingsBackupFailed}: $error');
       } catch (_) {
         // path_provider is unavailable in widget tests; nothing to surface.
       }
@@ -1085,14 +955,14 @@ class _DataSectionState extends State<_DataSection> {
   Future<void> _export() async {
     if (_busy) return;
     final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
+    final feedback = AppFeedback(context);
     setState(() => _busy = true);
     try {
       final service = await _create();
       if (service == null) return;
       final plan = await service.plan();
       if (!mounted) return;
-      final confirmed = await showDialog<bool>(
+      final confirmed = await showAppDialog<bool>(
         context: context,
         builder: (context) => AppDialog(
           title: Text(l10n.settingsBackupConfirmTitle),
@@ -1116,17 +986,11 @@ class _DataSectionState extends State<_DataSection> {
       final saved = await service.export(plan);
       if (!mounted) return;
       if (saved) {
-        messenger
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(l10n.settingsBackupExported)));
+        feedback.show(l10n.settingsBackupExported);
       }
     } catch (error) {
       if (!mounted) return;
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text('${l10n.settingsBackupFailed}: $error')),
-        );
+      feedback.show('${l10n.settingsBackupFailed}: $error');
     } finally {
       if (mounted) {
         setState(() {
@@ -1142,8 +1006,8 @@ class _DataSectionState extends State<_DataSection> {
   Future<void> _import() async {
     if (_busy) return;
     final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final confirmed = await showDialog<bool>(
+    final feedback = AppFeedback(context);
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (context) => AppDialog(
         title: Text(l10n.settingsBackupOverwriteTitle),
@@ -1168,7 +1032,7 @@ class _DataSectionState extends State<_DataSection> {
       _listen(service);
       final staged = await service.pickAndStage();
       if (!mounted || staged == null) return;
-      await showDialog<void>(
+      await showAppDialog<void>(
         context: context,
         builder: (context) => AppDialog(
           title: Text(l10n.settingsBackupRestartTitle),
@@ -1190,11 +1054,7 @@ class _DataSectionState extends State<_DataSection> {
       );
     } catch (error) {
       if (!mounted) return;
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text('${l10n.settingsBackupFailed}: $error')),
-        );
+      feedback.show('${l10n.settingsBackupFailed}: $error');
     } finally {
       if (mounted) {
         setState(() {
@@ -1232,28 +1092,22 @@ class _DataSectionState extends State<_DataSection> {
         _Card(
           child: Column(
             children: [
-              Material(
-                color: Colors.transparent,
-                child: ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.archive_outlined),
-                  title: Text(l10n.settingsExportBackup),
-                  subtitle: Text(l10n.settingsExportBackupHint),
-                  enabled: enabled,
-                  onTap: _export,
-                ),
+              AppListRow(
+                contentPadding: EdgeInsets.zero,
+                leading: const AppIcon(Icons.archive_outlined),
+                title: Text(l10n.settingsExportBackup),
+                subtitle: Text(l10n.settingsExportBackupHint),
+                enabled: enabled,
+                onTap: _export,
               ),
-              const Divider(height: 1),
-              Material(
-                color: Colors.transparent,
-                child: ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.unarchive_outlined),
-                  title: Text(l10n.settingsImportBackup),
-                  subtitle: Text(l10n.settingsImportBackupHint),
-                  enabled: enabled,
-                  onTap: _import,
-                ),
+              const AppDivider(height: 1),
+              AppListRow(
+                contentPadding: EdgeInsets.zero,
+                leading: const AppIcon(Icons.unarchive_outlined),
+                title: Text(l10n.settingsImportBackup),
+                subtitle: Text(l10n.settingsImportBackupHint),
+                enabled: enabled,
+                onTap: _import,
               ),
               if (_busy)
                 Padding(
@@ -1287,7 +1141,7 @@ class _ControlLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     return Text(
       text,
       style: theme.textTheme.labelMedium?.copyWith(
@@ -1305,7 +1159,7 @@ class _SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     return Text(text, style: theme.textTheme.titleMedium);
   }
 }

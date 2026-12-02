@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:fluent_ui/fluent_ui.dart' as fluent;
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
+
 import '../../app/components.dart';
 
 import 'package:flutter/services.dart';
@@ -181,9 +183,7 @@ class _TranscribePageState extends State<TranscribePage> {
       };
 
   void _notify(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    AppFeedback(context).show(message);
   }
 
   Future<void> _pickFile() async {
@@ -449,11 +449,9 @@ class _TranscribePageState extends State<TranscribePage> {
 
   Future<void> _copy() async {
     final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
+    final feedback = AppFeedback(context);
     await Clipboard.setData(ClipboardData(text: _result));
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(l10n.transcribeCopied)));
+    feedback.show(l10n.transcribeCopied);
   }
 
   Future<void> _exportTxt() async {
@@ -517,7 +515,7 @@ class _TranscribePageState extends State<TranscribePage> {
     double width,
   ) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     final scheme = theme.colorScheme;
     final state = widget.state;
     final modelPath = _modelPath;
@@ -685,7 +683,7 @@ class _TranscribePageState extends State<TranscribePage> {
                   widget.modelLibrary == null
               ? null
               : _pickModel,
-          icon: const Icon(Icons.model_training_outlined, size: 18),
+          icon: const AppIcon(Icons.model_training_outlined, size: 18),
           label: Text(
             modelPath == null
                 ? l10n.transcribeChooseModel
@@ -732,7 +730,7 @@ class _TranscribePageState extends State<TranscribePage> {
           if (remote == null) ...[
             ActionButton.primary(
               onPressed: canStart ? _start : null,
-              icon: const Icon(Icons.play_arrow_rounded),
+              icon: const AppIcon(Icons.play_arrow_rounded),
               label: Text(l10n.transcribeStart),
             ),
             if (running)
@@ -747,7 +745,7 @@ class _TranscribePageState extends State<TranscribePage> {
           ] else
             ActionButton.primary(
               onPressed: canSend ? () => _sendRemote(remote) : null,
-              icon: const Icon(Icons.computer),
+              icon: const AppIcon(Icons.computer),
               label: Text(l10n.remoteSend),
             ),
         ],
@@ -784,12 +782,12 @@ class _TranscribePageState extends State<TranscribePage> {
                   _SectionLabel(l10n.transcribeResult),
                   ActionButton.text(
                     onPressed: hasResult ? _copy : null,
-                    icon: const Icon(Icons.copy_all_outlined),
+                    icon: const AppIcon(Icons.copy_all_outlined),
                     label: Text(l10n.transcribeCopy),
                   ),
                   ActionButton.text(
                     onPressed: hasResult ? _exportTxt : null,
-                    icon: const Icon(Icons.download_outlined),
+                    icon: const AppIcon(Icons.download_outlined),
                     label: Text(l10n.transcribeExportTxt),
                   ),
                 ],
@@ -801,7 +799,7 @@ class _TranscribePageState extends State<TranscribePage> {
                   style: theme.textTheme.bodySmall,
                 )
               else
-                SelectableText(
+                AppSelectableText(
                   transcript,
                   style: theme.textTheme.bodyMedium?.copyWith(height: 1.65),
                 ),
@@ -844,7 +842,7 @@ class _TranscribePageState extends State<TranscribePage> {
           width: (width * .36).clamp(300.0, 400.0),
           child: column(inputs, 'transcribe-inputs'),
         ),
-        const VerticalDivider(),
+        const AppDivider.vertical(),
         Expanded(child: column(results, 'transcribe-results')),
       ],
     );
@@ -855,7 +853,7 @@ class _TranscribePageState extends State<TranscribePage> {
   /// cancel for a slow plan. Shown only in neural mode.
   Widget _buildVadPreview(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     final scheme = theme.colorScheme;
     final preview = _vadPreview;
     final canPreview =
@@ -874,14 +872,18 @@ class _TranscribePageState extends State<TranscribePage> {
         children: [
           Row(
             children: [
-              Icon(Icons.graphic_eq, size: 18, color: scheme.onSurfaceVariant),
+              AppIcon(
+                Icons.graphic_eq,
+                size: 18,
+                color: scheme.onSurfaceVariant,
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(l10n.vadPreview, style: theme.textTheme.titleSmall),
               ),
               ActionButton.text(
                 onPressed: canPreview ? _previewVad : null,
-                icon: const Icon(Icons.visibility_outlined, size: 18),
+                icon: const AppIcon(Icons.visibility_outlined, size: 18),
                 label: Text(
                   preview == null ? l10n.vadPreviewRun : l10n.vadPreviewAgain,
                 ),
@@ -895,7 +897,7 @@ class _TranscribePageState extends State<TranscribePage> {
                 const SizedBox(
                   width: 16,
                   height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  child: AppSpinner(strokeWidth: 2),
                 ),
                 const SizedBox(width: 12),
                 Expanded(child: Text(l10n.vadPreviewing)),
@@ -985,7 +987,7 @@ class _SourceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     final scheme = theme.colorScheme;
     final selected = fileName != null;
 
@@ -994,7 +996,7 @@ class _SourceCard extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(
+            AppIcon(
               selected ? Icons.audio_file_outlined : Icons.mic_none,
               size: 20,
               color: scheme.onSurfaceVariant,
@@ -1022,7 +1024,7 @@ class _SourceCard extends StatelessWidget {
         const SizedBox(height: 12),
         ActionButton.secondary(
           onPressed: enabled ? onPick : null,
-          icon: const Icon(Icons.folder_open_outlined, size: 18),
+          icon: const AppIcon(Icons.folder_open_outlined, size: 18),
           label: Text(actionLabel),
         ),
       ],
@@ -1038,7 +1040,7 @@ class _EngineBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     final scheme = theme.colorScheme;
     return Container(
       padding: const EdgeInsets.all(16),
@@ -1049,7 +1051,7 @@ class _EngineBanner extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.warning_amber_rounded, color: scheme.onErrorContainer),
+          AppIcon(Icons.warning_amber_rounded, color: scheme.onErrorContainer),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -1089,11 +1091,11 @@ class _Hint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 18, color: color),
+        AppIcon(icon, size: 18, color: color),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
@@ -1124,7 +1126,7 @@ class _StatusTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     final scheme = theme.colorScheme;
     return AppSurface(
       padding: const EdgeInsets.all(14),
@@ -1133,7 +1135,7 @@ class _StatusTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 16, color: scheme.onSurfaceVariant),
+              AppIcon(icon, size: 16, color: scheme.onSurfaceVariant),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -1169,7 +1171,7 @@ class _ProgressPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     final scheme = theme.colorScheme;
     return AppSurface(
       child: Column(
@@ -1299,9 +1301,9 @@ class _MetricTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     final scheme = theme.colorScheme;
-    return Tooltip(
+    return AppTooltip(
       message: tooltip ?? label,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1328,7 +1330,7 @@ class _SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     return Text(text, style: theme.textTheme.titleMedium);
   }
 }

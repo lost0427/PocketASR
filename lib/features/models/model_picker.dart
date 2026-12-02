@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
+
 import '../../app/components.dart';
 
 import '../../app/app_state.dart';
@@ -12,7 +14,7 @@ Future<void> showDownloadedModelPicker({
   required ModelLibrary library,
   required AppState state,
   VoidCallback? onManageModels,
-}) => showDialog<void>(
+}) => showAppDialog<void>(
   context: context,
   builder: (context) => _DownloadedModelDialog(
     library: library,
@@ -103,7 +105,7 @@ class _DownloadedModelDialog extends StatelessWidget {
                 padding: const EdgeInsets.all(16),
                 child: Text(
                   snapshot.error.toString(),
-                  style: Theme.of(context).textTheme.bodySmall,
+                  style: AppViewTheme.of(context).textTheme.bodySmall,
                 ),
               );
             }
@@ -111,7 +113,7 @@ class _DownloadedModelDialog extends StatelessWidget {
             if (data == null) {
               return const SizedBox(
                 height: 120,
-                child: Center(child: CircularProgressIndicator()),
+                child: Center(child: AppSpinner()),
               );
             }
             return ListenableBuilder(
@@ -128,7 +130,7 @@ class _DownloadedModelDialog extends StatelessWidget {
               Navigator.of(context).pop();
               onManageModels!();
             },
-            icon: const Icon(Icons.download_outlined),
+            icon: const AppIcon(Icons.download_outlined),
             label: Text(l10n.modelPickerManage),
           ),
         ActionButton.text(
@@ -148,16 +150,16 @@ class _DownloadedModelDialog extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
+            AppIcon(
               Icons.download_for_offline_outlined,
               size: 32,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              color: AppViewTheme.of(context).colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 12),
             Text(
               l10n.modelPickerEmpty,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium,
+              style: AppViewTheme.of(context).textTheme.bodyMedium,
             ),
           ],
         ),
@@ -177,12 +179,12 @@ class _DownloadedModelDialog extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.sync, size: 18),
+                    const AppIcon(Icons.sync, size: 18),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         l10n.modelsBusyNote,
-                        style: Theme.of(context).textTheme.bodySmall,
+                        style: AppViewTheme.of(context).textTheme.bodySmall,
                       ),
                     ),
                   ],
@@ -204,11 +206,14 @@ class _DownloadedModelDialog extends StatelessWidget {
   ) {
     final selected = data.store.pathFor(entry) == selectedPath;
     return AppListRow(
-      leading: Icon(_engineIcon(entry)),
+      leading: AppIcon(_engineIcon(entry)),
       title: Text(entry.displayName),
       subtitle: Text(_metadata(entry)),
       trailing: selected
-          ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary)
+          ? AppIcon(
+              Icons.check,
+              color: AppViewTheme.of(context).colorScheme.primary,
+            )
           : null,
       enabled: !state.engineBusy,
       selected: selected,

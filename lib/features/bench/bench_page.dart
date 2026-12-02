@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
+
 import '../../app/components.dart';
 
 import 'package:path_provider/path_provider.dart';
@@ -553,7 +555,7 @@ class _BenchPageState extends State<BenchPage> {
   Future<void> _export(bool asJson) async {
     if (_results.isEmpty) return;
     final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
+    final feedback = AppFeedback(context);
     final saver = widget.exportFile ?? _defaultExport;
     final contents = asJson
         ? BenchmarkRunner.toJson(_results)
@@ -564,11 +566,7 @@ class _BenchPageState extends State<BenchPage> {
         contents,
       );
     } catch (error) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text('${l10n.benchExportFailed}: $error')),
-        );
+      feedback.show('${l10n.benchExportFailed}: $error');
     }
   }
 
@@ -582,18 +580,17 @@ class _BenchPageState extends State<BenchPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: SevenTapGate(
-          onTriggered: () => Navigator.of(context).maybePop(),
-          child: Text(l10n.benchTitle),
-        ),
+    return AppSubpage(
+      title: l10n.benchTitle,
+      wrapTitle: (title) => SevenTapGate(
+        onTriggered: () => Navigator.of(context).maybePop(),
+        child: title,
       ),
       body: FutureBuilder<_BenchSetup>(
         future: _setup,
         builder: (context, snapshot) {
           if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(child: AppSpinner());
           }
           final setup = snapshot.data!;
           return _buildBody(l10n, setup);
@@ -653,17 +650,20 @@ class _BenchPageState extends State<BenchPage> {
                   children: [
                     Text(
                       _audioName ?? l10n.benchNoAudio,
-                      style: Theme.of(context).textTheme.titleSmall,
+                      style: AppViewTheme.of(context).textTheme.titleSmall,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 4),
                     Text(
                       l10n.benchSampleHint,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        height: 1.45,
-                      ),
+                      style: AppViewTheme.of(context).textTheme.bodySmall
+                          ?.copyWith(
+                            color: AppViewTheme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                            height: 1.45,
+                          ),
                     ),
                   ],
                 ),
@@ -693,7 +693,7 @@ class _BenchPageState extends State<BenchPage> {
                   onPressed: !_decodeRunning && !_running && _audioPath != null
                       ? _runDecodeCompare
                       : null,
-                  icon: const Icon(Icons.compare_arrows, size: 18),
+                  icon: const AppIcon(Icons.compare_arrows, size: 18),
                   label: Text(l10n.benchDecodeRun),
                 ),
               ),
@@ -702,7 +702,7 @@ class _BenchPageState extends State<BenchPage> {
                 const SizedBox(
                   width: 18,
                   height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  child: AppSpinner(strokeWidth: 2),
                 ),
               ],
             ],
@@ -731,7 +731,7 @@ class _BenchPageState extends State<BenchPage> {
                   onPressed: !_embedRunning && !_running && !_decodeRunning
                       ? _runEmbedCompare
                       : null,
-                  icon: const Icon(Icons.speed_rounded, size: 18),
+                  icon: const AppIcon(Icons.speed_rounded, size: 18),
                   label: Text(l10n.benchEmbedRun),
                 ),
               ),
@@ -740,7 +740,7 @@ class _BenchPageState extends State<BenchPage> {
                 const SizedBox(
                   width: 18,
                   height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  child: AppSpinner(strokeWidth: 2),
                 ),
               ],
             ],
@@ -769,7 +769,7 @@ class _BenchPageState extends State<BenchPage> {
             Expanded(
               child: ActionButton.primary(
                 onPressed: canRun ? () => _run(setup.downloaded, store) : null,
-                icon: const Icon(Icons.play_arrow_rounded),
+                icon: const AppIcon(Icons.play_arrow_rounded),
                 label: Text(l10n.benchRun),
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(52),
@@ -807,7 +807,7 @@ class _BenchPageState extends State<BenchPage> {
               Expanded(
                 child: ActionButton.secondary(
                   onPressed: () => _export(true),
-                  icon: const Icon(Icons.data_object, size: 18),
+                  icon: const AppIcon(Icons.data_object, size: 18),
                   label: Text(l10n.benchExportJson),
                 ),
               ),
@@ -815,7 +815,7 @@ class _BenchPageState extends State<BenchPage> {
               Expanded(
                 child: ActionButton.secondary(
                   onPressed: () => _export(false),
-                  icon: const Icon(Icons.table_chart_outlined, size: 18),
+                  icon: const AppIcon(Icons.table_chart_outlined, size: 18),
                   label: Text(l10n.benchExportCsv),
                 ),
               ),
@@ -899,7 +899,7 @@ class _Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = AppViewTheme.of(context).colorScheme;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -922,8 +922,8 @@ class _MatrixCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final style = Theme.of(context).textTheme.labelSmall
+    final scheme = AppViewTheme.of(context).colorScheme;
+    final style = AppViewTheme.of(context).textTheme.labelSmall
         ?.copyWith(color: scheme.onSurfaceVariant, fontWeight: FontWeight.w600);
 
     return _Card(
@@ -948,11 +948,11 @@ class _MatrixCard extends StatelessWidget {
               ),
             ],
           ),
-          Divider(height: 20, color: scheme.outlineVariant),
+          AppDivider(height: 20, color: scheme.outlineVariant),
           for (var i = 0; i < downloaded.length; i++) ...[
             _MatrixRow(entry: downloaded[i], cell: cells[downloaded[i].id]),
             if (i != downloaded.length - 1)
-              Divider(height: 20, color: scheme.outlineVariant),
+              AppDivider(height: 20, color: scheme.outlineVariant),
           ],
         ],
       ),
@@ -969,7 +969,7 @@ class _MatrixRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     final muted = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
@@ -1015,7 +1015,7 @@ class _StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     final scheme = theme.colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -1045,7 +1045,7 @@ class _ResultCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     final scheme = theme.colorScheme;
 
     return Padding(
@@ -1104,12 +1104,12 @@ class _ResultCard extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              style: AppViewTheme.of(context).textTheme.bodySmall?.copyWith(
+                color: AppViewTheme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),
-          Text(value, style: Theme.of(context).textTheme.bodyMedium),
+          Text(value, style: AppViewTheme.of(context).textTheme.bodyMedium),
         ],
       ),
     );
@@ -1131,7 +1131,7 @@ class _DecodeRowCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     final scheme = theme.colorScheme;
     final label = switch (row.backend) {
       AudioDecoderBackend.builtin => l10n.benchDecodeBuiltin,
@@ -1192,12 +1192,12 @@ class _DecodeRowCard extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              style: AppViewTheme.of(context).textTheme.bodySmall?.copyWith(
+                color: AppViewTheme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),
-          Text(value, style: Theme.of(context).textTheme.bodyMedium),
+          Text(value, style: AppViewTheme.of(context).textTheme.bodyMedium),
         ],
       ),
     );
@@ -1221,7 +1221,7 @@ class _EmbedRowCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     final scheme = theme.colorScheme;
 
     return _Card(
@@ -1264,12 +1264,12 @@ class _EmbedRowCard extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              style: AppViewTheme.of(context).textTheme.bodySmall?.copyWith(
+                color: AppViewTheme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),
-          Text(value, style: Theme.of(context).textTheme.bodyMedium),
+          Text(value, style: AppViewTheme.of(context).textTheme.bodyMedium),
         ],
       ),
     );
@@ -1289,7 +1289,7 @@ class _UnavailableBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     final scheme = theme.colorScheme;
     return Container(
       padding: const EdgeInsets.all(16),
@@ -1300,7 +1300,7 @@ class _UnavailableBanner extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.warning_amber_rounded, color: scheme.onErrorContainer),
+          AppIcon(Icons.warning_amber_rounded, color: scheme.onErrorContainer),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -1350,7 +1350,7 @@ class _EmptyResults extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     final scheme = theme.colorScheme;
     return Container(
       width: double.infinity,
@@ -1362,7 +1362,11 @@ class _EmptyResults extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Icon(Icons.speed_outlined, size: 36, color: scheme.onSurfaceVariant),
+          AppIcon(
+            Icons.speed_outlined,
+            size: 36,
+            color: scheme.onSurfaceVariant,
+          ),
           const SizedBox(height: 12),
           Text(title, style: theme.textTheme.titleSmall),
           const SizedBox(height: 6),
@@ -1388,7 +1392,7 @@ class _Muted extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     return Text(
       text,
       style: theme.textTheme.bodyMedium?.copyWith(
@@ -1406,7 +1410,7 @@ class _SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     return Text(
       text,
       style: theme.textTheme.labelLarge?.copyWith(

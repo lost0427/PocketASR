@@ -2,6 +2,10 @@ import 'package:fluent_ui/fluent_ui.dart' as fluent;
 import 'package:flutter_miuix/miuix.dart' as miuix;
 import 'package:material_ui/material_ui.dart';
 
+import 'theme.dart';
+
+export 'app_icon.dart';
+
 enum _ActionKind { primary, secondary, tonal, text }
 
 class ActionButton extends StatelessWidget {
@@ -196,20 +200,26 @@ class AppSurface extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(16),
+    this.margin,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry? margin;
 
   @override
   Widget build(BuildContext context) {
     if (fluent.FluentTheme.maybeOf(context) != null) {
-      return fluent.Card(padding: padding, child: child);
+      return fluent.Card(padding: padding, margin: margin, child: child);
     }
     if (miuix.MiuixTheme.maybeOf(context) != null) {
-      return miuix.MiuixCard(insideMargin: padding, child: child);
+      return Padding(
+        padding: margin ?? EdgeInsets.zero,
+        child: miuix.MiuixCard(insideMargin: padding, child: child),
+      );
     }
     return Card.filled(
+      margin: margin,
       child: Padding(padding: padding, child: child),
     );
   }
@@ -298,6 +308,11 @@ class AppListRow extends StatelessWidget {
     this.onLongPress,
     this.selected = false,
     this.enabled = true,
+    this.contentPadding = const EdgeInsets.symmetric(
+      horizontal: 12,
+      vertical: 4,
+    ),
+    this.dense = false,
   });
 
   final Widget title;
@@ -308,10 +323,12 @@ class AppListRow extends StatelessWidget {
   final VoidCallback? onLongPress;
   final bool selected;
   final bool enabled;
+  final EdgeInsetsGeometry contentPadding;
+  final bool dense;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     if (fluent.FluentTheme.maybeOf(context) != null) {
       return GestureDetector(
         onLongPress: enabled ? onLongPress : null,
@@ -324,6 +341,7 @@ class AppListRow extends StatelessWidget {
           subtitle: subtitle,
           trailing: trailing,
           margin: EdgeInsets.zero,
+          contentPadding: contentPadding,
         ),
       );
     }
@@ -370,7 +388,8 @@ class AppListRow extends StatelessWidget {
       enabled: enabled,
       onTap: onTap,
       onLongPress: onLongPress,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      contentPadding: contentPadding,
+      dense: dense,
     );
   }
 }
@@ -433,50 +452,58 @@ class AppTextField extends StatelessWidget {
 }
 
 class AppSubpage extends StatelessWidget {
-  const AppSubpage({super.key, required this.title, required this.body});
+  const AppSubpage({
+    super.key,
+    required this.title,
+    required this.body,
+    this.wrapTitle,
+  });
 
   final String title;
   final Widget body;
+  final Widget Function(Widget)? wrapTitle;
 
   @override
   Widget build(BuildContext context) {
-    final back = MaterialLocalizations.of(context).backButtonTooltip;
+    final heading = wrapTitle?.call(Text(title)) ?? Text(title);
     void goBack() => Navigator.of(context).maybePop();
     if (fluent.FluentTheme.maybeOf(context) != null) {
-      return Scaffold(
-        body: fluent.ScaffoldPage(
-          padding: EdgeInsets.zero,
-          header: fluent.PageHeader(
+      return fluent.ScaffoldPage(
+        padding: const EdgeInsets.fromLTRB(0, 16, 0, 0),
+        header: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: fluent.PageHeader(
             leading: fluent.Tooltip(
-              message: back,
+              message: fluent.FluentLocalizations.of(context).backButtonTooltip,
               child: fluent.IconButton(
                 icon: const Icon(fluent.WindowsIcons.back),
                 onPressed: goBack,
               ),
             ),
-            title: Text(title),
+            title: heading,
           ),
-          content: body,
         ),
+        content: body,
       );
     }
     if (miuix.MiuixTheme.maybeOf(context) != null) {
+      final topBar = miuix.MiuixSmallTopAppBar(
+        title: title,
+        navigationIcon: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          onPressed: goBack,
+        ),
+      );
       return Scaffold(
         body: miuix.MiuixScaffold(
-          topBar: miuix.MiuixSmallTopAppBar(
-            title: title,
-            navigationIcon: IconButton(
-              icon: const Icon(Icons.arrow_back),
-              tooltip: back,
-              onPressed: goBack,
-            ),
-          ),
+          topBar: wrapTitle?.call(topBar) ?? topBar,
           content: (padding) => Padding(padding: padding, child: body),
         ),
       );
     }
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(title: heading),
       body: body,
     );
   }
@@ -503,17 +530,14 @@ class AppSwitchRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (fluent.FluentTheme.maybeOf(context) != null) {
-      return Padding(
-        padding: contentPadding,
-        child: AppListRow(
-          title: title,
-          subtitle: subtitle,
-          leading: secondary,
-          trailing: fluent.ToggleSwitch(
-            checked: value,
-            onChanged: onChanged,
-            semanticLabel: title.data,
-          ),
+      return AppSettingRow(
+        title: title,
+        subtitle: subtitle,
+        leading: secondary,
+        control: fluent.ToggleSwitch(
+          checked: value,
+          onChanged: onChanged,
+          semanticLabel: title.data,
         ),
       );
     }
@@ -538,9 +562,12 @@ class AppSwitchRow extends StatelessWidget {
   }
 }
 
-class AppSlider extends StatelessWidget {
-  const AppSlider({
+class AppNumericInput extends StatelessWidget {
+  const AppNumericInput({
     super.key,
+    required this.title,
+    this.leading,
+    this.readout,
     required this.value,
     required this.min,
     required this.max,
@@ -550,6 +577,9 @@ class AppSlider extends StatelessWidget {
     this.onChangeEnd,
   });
 
+  final String title;
+  final Widget? leading;
+  final String? readout;
   final double value;
   final double min;
   final double max;
@@ -561,43 +591,89 @@ class AppSlider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (fluent.FluentTheme.maybeOf(context) != null) {
-      return fluent.Slider(
-        value: value,
-        min: min,
-        max: max,
-        divisions: divisions,
-        label: label,
-        onChanged: onChanged,
-        onChangeEnd: onChangeEnd,
+      final step = (max - min) / (divisions ?? 100);
+      final precision = [0, 1, 2, 3, 4].firstWhere(
+        (digits) =>
+            (double.parse(step.toStringAsFixed(digits)) - step).abs() <
+            0.000001,
+        orElse: () => 4,
       );
-    }
-    if (miuix.MiuixTheme.maybeOf(context) != null) {
-      return SizedBox(
-        width: double.infinity,
-        child: Semantics(
-          value: label,
-          child: miuix.MiuixSlider(
+      final detail = readout ?? label;
+      return AppSettingRow(
+        leading: leading,
+        title: Text(title),
+        subtitle: detail == null || double.tryParse(detail) != null
+            ? null
+            : Text(detail),
+        control: SizedBox(
+          width: 176,
+          child: fluent.NumberBox<double>(
             value: value,
             min: min,
             max: max,
-            steps: (divisions ?? 1) - 1,
-            onValueChanged: onChanged,
-            onValueChangeFinished: onChangeEnd == null
+            precision: precision,
+            smallChange: step,
+            largeChange: step * 10,
+            clearButton: false,
+            onChanged: onChanged == null
                 ? null
-                : () => onChangeEnd!(value),
-            enabled: onChanged != null,
+                : (next) {
+                    if (next == null || !next.isFinite || next == value) return;
+                    onChanged!(next);
+                    onChangeEnd?.call(next);
+                  },
           ),
         ),
       );
     }
-    return Slider(
-      value: value,
-      min: min,
-      max: max,
-      divisions: divisions,
-      label: label,
-      onChanged: onChanged,
-      onChangeEnd: onChangeEnd,
+    final theme = AppViewTheme.of(context);
+    final slider = miuix.MiuixTheme.maybeOf(context) != null
+        ? SizedBox(
+            width: double.infinity,
+            child: Semantics(
+              value: label,
+              child: miuix.MiuixSlider(
+                value: value,
+                min: min,
+                max: max,
+                steps: (divisions ?? 1) - 1,
+                onValueChanged: onChanged,
+                onValueChangeFinished: onChangeEnd == null
+                    ? null
+                    : () => onChangeEnd!(value),
+                enabled: onChanged != null,
+              ),
+            ),
+          )
+        : Slider(
+            value: value,
+            min: min,
+            max: max,
+            divisions: divisions,
+            label: label,
+            onChanged: onChanged,
+            onChangeEnd: onChangeEnd,
+          );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            if (leading != null) ...[leading!, const SizedBox(width: 10)],
+            Expanded(child: Text(title, style: theme.textTheme.bodyMedium)),
+            if (readout ?? label case final detail?)
+              Text(
+                detail,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+          ],
+        ),
+        slider,
+      ],
     );
   }
 }
@@ -653,5 +729,332 @@ class AppSegments<T> extends StatelessWidget {
       expandedInsets: expandedInsets,
       showSelectedIcon: false,
     );
+  }
+}
+
+/// A settings label and its associated control, aligned to the card padding.
+class AppSettingRow extends StatelessWidget {
+  const AppSettingRow({
+    super.key,
+    required this.title,
+    required this.control,
+    this.subtitle,
+    this.leading,
+  });
+
+  final Widget title;
+  final Widget control;
+  final Widget? subtitle;
+  final Widget? leading;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = AppViewTheme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          if (leading != null) ...[leading!, const SizedBox(width: 10)],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                DefaultTextStyle.merge(
+                  style: theme.textTheme.bodyMedium,
+                  child: title,
+                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  DefaultTextStyle.merge(
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    child: subtitle!,
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 16),
+          control,
+        ],
+      ),
+    );
+  }
+}
+
+Future<T?> showAppDialog<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool barrierDismissible = true,
+}) {
+  if (fluent.FluentTheme.maybeOf(context) != null) {
+    return fluent.showDialog<T>(
+      context: context,
+      builder: builder,
+      barrierDismissible: barrierDismissible,
+      dismissWithEsc: barrierDismissible,
+    );
+  }
+  return showDialog<T>(
+    context: context,
+    builder: builder,
+    barrierDismissible: barrierDismissible,
+  );
+}
+
+Future<T?> openAppPage<T>(BuildContext context, WidgetBuilder builder) =>
+    Navigator.of(context).push<T>(
+      fluent.FluentTheme.maybeOf(context) != null
+          ? fluent.FluentPageRoute<T>(builder: builder)
+          : MaterialPageRoute<T>(builder: builder),
+    );
+
+class AppFeedback {
+  AppFeedback(this.context);
+  final BuildContext context;
+
+  void show(String message) {
+    if (!context.mounted) return;
+    if (fluent.FluentTheme.maybeOf(context) != null) {
+      fluent.displayInfoBar(
+        context,
+        builder: (context, close) =>
+            fluent.InfoBar(title: Text(message), onClose: close),
+      );
+      return;
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
+class AppSpinner extends StatelessWidget {
+  const AppSpinner({super.key, this.strokeWidth = 4});
+
+  final double strokeWidth;
+
+  @override
+  Widget build(BuildContext context) =>
+      fluent.FluentTheme.maybeOf(context) != null
+      ? fluent.ProgressRing(strokeWidth: strokeWidth)
+      : CircularProgressIndicator(strokeWidth: strokeWidth);
+}
+
+class AppDivider extends StatelessWidget {
+  const AppDivider({super.key, this.height, this.thickness, this.color})
+    : direction = Axis.horizontal,
+      width = null;
+
+  const AppDivider.vertical({super.key, this.width, this.thickness, this.color})
+    : direction = Axis.vertical,
+      height = null;
+
+  final Axis direction;
+  final double? width;
+  final double? height;
+  final double? thickness;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    if (fluent.FluentTheme.maybeOf(context) != null) {
+      final divider = fluent.Divider(
+        direction: direction,
+        style: fluent.DividerThemeData(
+          thickness: thickness,
+          decoration: color == null ? null : BoxDecoration(color: color),
+        ),
+      );
+      return width != null || height != null
+          ? SizedBox(
+              width: width,
+              height: height,
+              child: Center(child: divider),
+            )
+          : divider;
+    }
+    return direction == Axis.horizontal
+        ? Divider(height: height, thickness: thickness, color: color)
+        : VerticalDivider(width: width, thickness: thickness, color: color);
+  }
+}
+
+class AppTooltip extends StatelessWidget {
+  const AppTooltip({super.key, required this.message, required this.child});
+
+  final String message;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      fluent.FluentTheme.maybeOf(context) != null
+      ? fluent.Tooltip(message: message, child: child)
+      : Tooltip(message: message, child: child);
+}
+
+class AppIconButton extends StatelessWidget {
+  const AppIconButton({
+    super.key,
+    required this.icon,
+    required this.onPressed,
+    this.tooltip,
+    this.visualDensity,
+    this.color,
+  });
+
+  final Widget icon;
+  final VoidCallback? onPressed;
+  final String? tooltip;
+  final VisualDensity? visualDensity;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    if (fluent.FluentTheme.maybeOf(context) != null) {
+      final control = fluent.IconButton(
+        onPressed: onPressed,
+        icon: color == null
+            ? icon
+            : IconTheme.merge(
+                data: IconThemeData(color: color),
+                child: icon,
+              ),
+      );
+      return tooltip == null
+          ? control
+          : fluent.Tooltip(message: tooltip!, child: control);
+    }
+    return IconButton(
+      onPressed: onPressed,
+      icon: icon,
+      tooltip: tooltip,
+      visualDensity: visualDensity,
+      color: color,
+    );
+  }
+}
+
+class AppMenuItem<T> {
+  const AppMenuItem({required this.value, required this.child});
+  final T value;
+  final Widget child;
+}
+
+class AppMenu<T> extends StatelessWidget {
+  const AppMenu({
+    super.key,
+    this.tooltip,
+    required this.onSelected,
+    required this.itemBuilder,
+  });
+
+  final String? tooltip;
+  final ValueChanged<T> onSelected;
+  final List<AppMenuItem<T>> Function(BuildContext) itemBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    if (fluent.FluentTheme.maybeOf(context) != null) {
+      return fluent.DropDownButton(
+        buttonBuilder: (context, onOpen) => AppIconButton(
+          icon: const Icon(fluent.WindowsIcons.more),
+          tooltip: tooltip ?? fluent.FluentLocalizations.of(context).moreText,
+          onPressed: onOpen,
+        ),
+        items: [
+          for (final option in itemBuilder(context))
+            fluent.MenuFlyoutItem(
+              text: option.child,
+              onPressed: () => onSelected(option.value),
+            ),
+        ],
+      );
+    }
+    return PopupMenuButton<T>(
+      tooltip: tooltip,
+      onSelected: onSelected,
+      itemBuilder: (context) => [
+        for (final option in itemBuilder(context))
+          PopupMenuItem(value: option.value, child: option.child),
+      ],
+    );
+  }
+}
+
+class AppCheckbox extends StatelessWidget {
+  const AppCheckbox({super.key, required this.value, required this.onChanged});
+
+  final bool value;
+  final ValueChanged<bool?> onChanged;
+
+  @override
+  Widget build(BuildContext context) =>
+      fluent.FluentTheme.maybeOf(context) != null
+      ? fluent.Checkbox(checked: value, onChanged: onChanged)
+      : Checkbox(value: value, onChanged: onChanged);
+}
+
+class AppChoice extends StatelessWidget {
+  const AppChoice({
+    super.key,
+    this.avatar,
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final Widget? avatar;
+  final Widget label;
+  final bool selected;
+  final ValueChanged<bool> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    if (fluent.FluentTheme.maybeOf(context) != null) {
+      return fluent.ToggleButton(
+        checked: selected,
+        onChanged: onSelected,
+        child: avatar == null
+            ? label
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [avatar!, const SizedBox(width: 6), label],
+              ),
+      );
+    }
+    return ChoiceChip(
+      avatar: avatar,
+      label: label,
+      selected: selected,
+      onSelected: onSelected,
+    );
+  }
+}
+
+class AppSelectableText extends StatelessWidget {
+  const AppSelectableText(this.text, {super.key, this.style}) : span = null;
+  const AppSelectableText.rich(this.span, {super.key, this.style})
+    : text = null;
+
+  final String? text;
+  final TextSpan? span;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    if (fluent.FluentTheme.maybeOf(context) != null) {
+      final richText = span;
+      return SelectableRegion(
+        selectionControls: fluent.WindowsTextSelectionControls(),
+        child: richText == null
+            ? Text(text!, style: style)
+            : Text.rich(richText, style: style),
+      );
+    }
+    return span == null
+        ? SelectableText(text!, style: style)
+        : SelectableText.rich(span!, style: style);
   }
 }

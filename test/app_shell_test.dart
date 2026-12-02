@@ -207,10 +207,33 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(fluent.FluentApp), findsOneWidget);
+    expect(find.byType(fluent.FluentTheme), findsOneWidget);
     final navigation = find.byType(fluent.NavigationView);
     expect(navigation, findsOneWidget);
-    expect(find.byType(NavigationBar), findsNothing);
+    final fluentTheme = fluent.FluentTheme.of(tester.element(navigation));
+    expect(fluentTheme.typography.body?.fontFamily, 'Microsoft YaHei');
+    final material = find.byWidgetPredicate(
+      (widget) =>
+          widget is Material ||
+          widget is Theme ||
+          widget is AnimatedTheme ||
+          widget is Scaffold ||
+          widget is ScaffoldMessenger ||
+          widget is Card ||
+          widget is ListTile ||
+          widget is IconButton ||
+          widget is Checkbox ||
+          widget is Dialog ||
+          widget is AlertDialog ||
+          widget is TextField ||
+          widget is PopupMenuButton ||
+          widget is CircularProgressIndicator ||
+          widget is NavigationBar ||
+          (widget is Icon && widget.icon?.fontFamily == 'MaterialIcons'),
+      skipOffstage: false,
+    );
+    expect(material, findsNothing);
+    expect(find.byType(fluent.PaneToggleButton), findsNothing);
     final content = find.byType(fluent.ScaffoldPage);
     final contentLeft = tester.getTopLeft(content).dx;
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
@@ -230,7 +253,24 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(580, 720));
     await tester.pumpAndSettle();
     expect(tester.widget<fluent.NavigationView>(navigation).pane?.selected, 3);
-    expect(find.byType(NavigationBar), findsNothing);
+    final toggle = find.byType(fluent.PaneToggleButton).hitTestable();
+    expect(toggle, findsOneWidget);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(
+      tester.state<fluent.NavigationViewState>(navigation).isPaneOpen,
+      isTrue,
+    );
+    await tester.tap(find.text('Settings').hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.text('General'), findsOneWidget);
+    expect(material, findsNothing);
+    final picker = find.text('Choose downloaded model');
+    await tester.ensureVisible(picker);
+    await tester.tap(picker);
+    await tester.pumpAndSettle();
+    expect(find.byType(fluent.ContentDialog), findsOneWidget);
+    expect(material, findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });

@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
+
 import '../../app/components.dart';
 
 import '../../app/app_state.dart';
@@ -146,7 +148,7 @@ class _ModelsPageState extends State<ModelsPage> {
 
   Future<void> _delete(ModelEntry entry, ModelStore store) async {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (context) => AppDialog(
         title: Text(l10n.modelsDeleteConfirmTitle),
@@ -250,20 +252,20 @@ class _ModelsPageState extends State<ModelsPage> {
               child: Text(
                 snapshot.error.toString(),
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall,
+                style: AppViewTheme.of(context).textTheme.bodySmall,
               ),
             ),
           );
         }
         final entries = snapshot.data;
         if (entries == null) {
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: AppSpinner());
         }
         if (entries.isEmpty) {
           return Center(
             child: Text(
               l10n.modelsNoModels,
-              style: Theme.of(context).textTheme.bodyMedium,
+              style: AppViewTheme.of(context).textTheme.bodyMedium,
             ),
           );
         }
@@ -285,7 +287,7 @@ class _ModelsPageState extends State<ModelsPage> {
   ) {
     final runner = _runnerFor(store);
     final state = widget.state;
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = AppViewTheme.of(context).colorScheme;
     final asr = [
       for (final e in entries)
         if (e.type != 'embedding' && e.type != 'vad') e,
@@ -352,7 +354,7 @@ class _ModelsPageState extends State<ModelsPage> {
       var firstGroup = true;
       for (final group in groups.values) {
         if (!firstGroup) {
-          yield Divider(
+          yield AppDivider(
             height: 24,
             thickness: 0.6,
             color: scheme.outlineVariant,
@@ -417,7 +419,7 @@ class _ModelsPageState extends State<ModelsPage> {
         const SizedBox(height: 6),
         Text(
           l10n.modelsVadNote,
-          style: Theme.of(context).textTheme.bodySmall
+          style: AppViewTheme.of(context).textTheme.bodySmall
               ?.copyWith(color: scheme.onSurfaceVariant, height: 1.45),
         ),
         const SizedBox(height: 12),
@@ -429,7 +431,7 @@ class _ModelsPageState extends State<ModelsPage> {
         const SizedBox(height: 6),
         Text(
           l10n.modelsEmbeddingNote,
-          style: Theme.of(context).textTheme.bodySmall
+          style: AppViewTheme.of(context).textTheme.bodySmall
               ?.copyWith(color: scheme.onSurfaceVariant, height: 1.45),
         ),
         const SizedBox(height: 12),
@@ -476,11 +478,11 @@ class _Notice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 18, color: color),
+        AppIcon(icon, size: 18, color: color),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
@@ -504,7 +506,7 @@ class _SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     return Text(text, style: theme.textTheme.titleMedium);
   }
 }
@@ -518,13 +520,13 @@ class _UsageCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     final scheme = theme.colorScheme;
     return AppSurface(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
-          Icon(
+          AppIcon(
             Icons.storage_outlined,
             size: 18,
             color: scheme.onSurfaceVariant,
@@ -584,7 +586,7 @@ class _ModelTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final theme = AppViewTheme.of(context);
     final scheme = theme.colorScheme;
 
     final downloaded = store?.isDownloaded(entry) ?? false;
@@ -629,13 +631,13 @@ class _ModelTile extends StatelessWidget {
       if (downloaded && onDelete != null)
         ActionButton.text(
           onPressed: onDelete,
-          icon: const Icon(Icons.delete_outline, size: 16),
+          icon: const AppIcon(Icons.delete_outline, size: 16),
           label: Text(l10n.modelsDelete),
         )
       else if (!downloaded && downloadable && onDownload != null)
         ActionButton.primary(
           onPressed: onDownload,
-          icon: const Icon(Icons.download_outlined, size: 16),
+          icon: const AppIcon(Icons.download_outlined, size: 16),
           label: Text(l10n.modelsDownload),
         ),
     ];
@@ -646,7 +648,7 @@ class _ModelTile extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
+              AppIcon(
                 selected ? Icons.check_circle_outline : Icons.layers_outlined,
                 size: 20,
                 color: selected ? scheme.primary : scheme.onSurfaceVariant,
