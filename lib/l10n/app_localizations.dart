@@ -118,6 +118,54 @@ abstract class AppLocalizations {
   /// **'Accent color'**
   String get settingsAccent;
 
+  /// No description provided for @themeAccentYellow.
+  ///
+  /// In en, this message translates to:
+  /// **'Yellow'**
+  String get themeAccentYellow;
+
+  /// No description provided for @themeAccentOrange.
+  ///
+  /// In en, this message translates to:
+  /// **'Orange'**
+  String get themeAccentOrange;
+
+  /// No description provided for @themeAccentRed.
+  ///
+  /// In en, this message translates to:
+  /// **'Red'**
+  String get themeAccentRed;
+
+  /// No description provided for @themeAccentMagenta.
+  ///
+  /// In en, this message translates to:
+  /// **'Magenta'**
+  String get themeAccentMagenta;
+
+  /// No description provided for @themeAccentPurple.
+  ///
+  /// In en, this message translates to:
+  /// **'Purple'**
+  String get themeAccentPurple;
+
+  /// No description provided for @themeAccentBlue.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue'**
+  String get themeAccentBlue;
+
+  /// No description provided for @themeAccentTeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Teal'**
+  String get themeAccentTeal;
+
+  /// No description provided for @themeAccentGreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Green'**
+  String get themeAccentGreen;
+
   /// No description provided for @themeDefaultColor.
   ///
   /// In en, this message translates to:

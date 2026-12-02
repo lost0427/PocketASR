@@ -199,10 +199,12 @@ class _LocalizedApp extends StatelessWidget {
     final systemAccent = SystemAccent.of(context);
     final home = HomeShell(key: _appHomeKey, modelLibrary: modelLibrary);
     if (defaultTargetPlatform == TargetPlatform.windows) {
-      final accent = systemAccent ?? defaultAccent;
+      final accent =
+          state.windowsAccent.swatch ??
+          fluent.ColorExtension(systemAccent ?? defaultAccent).toAccentColor();
       return WidgetsApp(
         onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
-        color: accent,
+        color: accent.normal,
         debugShowCheckedModeBanner: false,
         locale: state.locale,
         navigatorKey: appNavigatorKey,

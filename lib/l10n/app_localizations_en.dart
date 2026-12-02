@@ -21,6 +21,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAccent => 'Accent color';
 
   @override
+  String get themeAccentYellow => 'Yellow';
+
+  @override
+  String get themeAccentOrange => 'Orange';
+
+  @override
+  String get themeAccentRed => 'Red';
+
+  @override
+  String get themeAccentMagenta => 'Magenta';
+
+  @override
+  String get themeAccentPurple => 'Purple';
+
+  @override
+  String get themeAccentBlue => 'Blue';
+
+  @override
+  String get themeAccentTeal => 'Teal';
+
+  @override
+  String get themeAccentGreen => 'Green';
+
+  @override
   String get themeDefaultColor => 'Default';
 
   @override

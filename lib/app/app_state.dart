@@ -128,6 +128,10 @@ class AppState extends ChangeNotifier implements RemoteHostBridge {
       database.getSetting('windows_backdrop'),
       WindowsBackdrop.solid,
     );
+    _windowsAccent = WindowsAccent.values.bySavedName(
+      database.getSetting('windows_accent'),
+      WindowsAccent.system,
+    );
     final language = database.getSetting('locale');
     _locale = language == null || language.isEmpty ? null : Locale(language);
     _androidStyle = AndroidStyle.values.bySavedName(
@@ -250,6 +254,15 @@ class AppState extends ChangeNotifier implements RemoteHostBridge {
     if (value == _windowsBackdrop) return;
     _windowsBackdrop = value;
     _save('windows_backdrop', value.name);
+    notifyListeners();
+  }
+
+  WindowsAccent _windowsAccent = WindowsAccent.system;
+  WindowsAccent get windowsAccent => _windowsAccent;
+  set windowsAccent(WindowsAccent value) {
+    if (value == _windowsAccent) return;
+    _windowsAccent = value;
+    _save('windows_accent', value.name);
     notifyListeners();
   }
 

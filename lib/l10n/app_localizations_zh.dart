@@ -21,6 +21,30 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsAccent => '强调色';
 
   @override
+  String get themeAccentYellow => '黄色';
+
+  @override
+  String get themeAccentOrange => '橙色';
+
+  @override
+  String get themeAccentRed => '红色';
+
+  @override
+  String get themeAccentMagenta => '品红';
+
+  @override
+  String get themeAccentPurple => '紫色';
+
+  @override
+  String get themeAccentBlue => '蓝色';
+
+  @override
+  String get themeAccentTeal => '青绿';
+
+  @override
+  String get themeAccentGreen => '绿色';
+
+  @override
   String get themeDefaultColor => '默认';
 
   @override

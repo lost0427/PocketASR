@@ -60,7 +60,7 @@ class AppearanceSettings extends StatelessWidget {
             },
             onChanged: (value) => state.themeMode = value,
           ),
-          if (windowsTheme != null)
+          if (windowsTheme != null) ...[
             _Choice(
               title: strings.settingsWindowsBackdrop,
               value: state.windowsBackdrop,
@@ -76,6 +76,29 @@ class AppearanceSettings extends StatelessWidget {
                   : null,
               onChanged: (value) => state.windowsBackdrop = value,
             ),
+            _Choice(
+              title: strings.settingsAccent,
+              value: state.windowsAccent,
+              options: {
+                WindowsAccent.system: strings.themeSystem,
+                WindowsAccent.yellow: strings.themeAccentYellow,
+                WindowsAccent.orange: strings.themeAccentOrange,
+                WindowsAccent.red: strings.themeAccentRed,
+                WindowsAccent.magenta: strings.themeAccentMagenta,
+                WindowsAccent.purple: strings.themeAccentPurple,
+                WindowsAccent.blue: strings.themeAccentBlue,
+                WindowsAccent.teal: strings.themeAccentTeal,
+                WindowsAccent.green: strings.themeAccentGreen,
+              },
+              swatches: {
+                WindowsAccent.system: systemAccent ?? defaultAccent,
+                for (final preset in WindowsAccent.values)
+                  if (preset.swatch case final swatch?)
+                    preset: swatch.defaultBrushFor(windowsTheme.brightness),
+              },
+              onChanged: (value) => state.windowsAccent = value,
+            ),
+          ],
           _Choice(
             title: strings.settingsLanguage,
             value: state.locale?.languageCode ?? '',
@@ -243,6 +266,7 @@ class _Choice<T> extends StatelessWidget {
     required this.options,
     required this.onChanged,
     this.tooltip,
+    this.swatches,
   });
 
   final String title;
@@ -250,6 +274,23 @@ class _Choice<T> extends StatelessWidget {
   final Map<T, String> options;
   final ValueChanged<T> onChanged;
   final String? tooltip;
+  final Map<T, Color>? swatches;
+
+  Widget _optionLabel(T option, String label) {
+    final color = swatches?[option];
+    if (color == null) return Text(label);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          child: const SizedBox.square(dimension: 12),
+        ),
+        const SizedBox(width: 8),
+        Flexible(child: Text(label)),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -268,7 +309,10 @@ class _Choice<T> extends StatelessWidget {
         value: value,
         items: [
           for (final entry in options.entries)
-            fluent.ComboBoxItem(value: entry.key, child: Text(entry.value)),
+            fluent.ComboBoxItem(
+              value: entry.key,
+              child: _optionLabel(entry.key, entry.value),
+            ),
         ],
         onChanged: (next) {
           if (next != null) onChanged(next);

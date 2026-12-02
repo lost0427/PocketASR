@@ -16,7 +16,7 @@ class WindowsTheme extends StatefulWidget {
 
   final WindowsBackdrop backdrop;
   final Brightness brightness;
-  final Color accent;
+  final fluent.AccentColor accent;
   final Widget child;
 
   @override
@@ -68,7 +68,7 @@ class _WindowsThemeState extends State<WindowsTheme> {
     final theme = fluent.FluentThemeData(
       brightness: widget.brightness,
       fontFamily: windowsFontFamily,
-      accentColor: fluent.ColorExtension(widget.accent).toAccentColor(),
+      accentColor: widget.accent,
       typography: const fluent.Typography.raw(
         title: TextStyle(fontSize: 22, height: 1.4),
         caption: TextStyle(fontWeight: FontWeight.w400),

@@ -357,11 +357,13 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('Windows keeps brightness and material independent', (
+  testWidgets('Windows keeps brightness, material and accent independent', (
     tester,
   ) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    await tester.binding.setSurfaceSize(const Size(1200, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     const channel = MethodChannel('pocket_asr/appearance');
     final messenger = tester.binding.defaultBinaryMessenger;
     final calls = <Object?>[];
@@ -374,7 +376,8 @@ void main() {
     final database = AppDatabase.open()
       ..setSetting('locale', 'en')
       ..setSetting('theme_mode', 'dark')
-      ..setSetting('windows_backdrop', 'mica');
+      ..setSetting('windows_backdrop', 'mica')
+      ..setSetting('windows_accent', 'purple');
     await tester.pumpWidget(
       PocketAsrApp(database: database, modelLibrary: emptyLibrary()),
     );
@@ -385,6 +388,7 @@ void main() {
         fluent.FluentTheme.of(tester.element(shell));
     expect(calls.last, ['mica', true]);
     expect(theme().navigationPaneTheme.backgroundColor?.a, 0);
+    expect(theme().accentColor, fluent.Colors.purple);
     state.themeMode = ThemeMode.light;
     await tester.pumpAndSettle();
     expect(calls.last, ['mica', false]);
@@ -394,6 +398,26 @@ void main() {
     expect(calls.last, ['acrylic', false]);
     expect(database.getSetting('windows_backdrop'), 'acrylic');
     expect(theme().navigationPaneTheme.backgroundColor?.a, 1);
+    final nativeCalls = calls.length;
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    final picker = find.byType(fluent.ComboBox<WindowsAccent>);
+    await tester.tap(picker);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Yellow').hitTestable());
+    await tester.pumpAndSettle();
+    expect(database.getSetting('windows_accent'), 'yellow');
+    expect(theme().accentColor.normal, fluent.Colors.yellow.normal);
+    final luminance = theme().accentColor.dark.computeLuminance();
+    expect(1.05 / (luminance + 0.05), greaterThanOrEqualTo(4.5));
+    expect(calls, hasLength(nativeCalls));
+
+    await tester.tap(picker);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('System').hitTestable());
+    await tester.pumpAndSettle();
+    expect(state.windowsAccent, WindowsAccent.system);
+    expect(database.getSetting('windows_accent'), 'system');
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }
