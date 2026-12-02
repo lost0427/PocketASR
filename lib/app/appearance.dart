@@ -7,6 +7,8 @@ enum AndroidStyle { material, miuix }
 
 enum AccentSource { defaultColor, system, custom }
 
+enum WindowsBackdrop { solid, mica, acrylic }
+
 const defaultAccent = Color(0xFF286966);
 
 extension SavedNames<T extends Enum> on List<T> {

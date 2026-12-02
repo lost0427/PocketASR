@@ -351,12 +351,7 @@ class HostServerSection extends StatefulWidget {
 class _HostServerSectionState extends State<HostServerSection> {
   List<String> _addresses = const [];
   String? _selected;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadAddresses();
-  }
+  bool _openingPairing = false;
 
   Future<void> _loadAddresses() async {
     try {
@@ -369,10 +364,8 @@ class _HostServerSectionState extends State<HostServerSection> {
           for (final address in interface.addresses) address.address,
       ]..sort((a, b) => _rank(a).compareTo(_rank(b)));
       if (!mounted) return;
-      setState(() {
-        _addresses = addresses;
-        _selected = addresses.isEmpty ? null : addresses.first;
-      });
+      _addresses = addresses;
+      if (!addresses.contains(_selected)) _selected = addresses.firstOrNull;
     } catch (_) {}
   }
 
@@ -384,6 +377,105 @@ class _HostServerSectionState extends State<HostServerSection> {
     return 4;
   }
 
+  Future<void> _showPairing() async {
+    if (_openingPairing) return;
+    _openingPairing = true;
+    try {
+      await _openPairingDialog();
+    } finally {
+      _openingPairing = false;
+    }
+  }
+
+  Future<void> _openPairingDialog() async {
+    final state = widget.state;
+    await _loadAddresses();
+    if (!mounted || !state.remoteServerEnabled) return;
+    final l10n = AppLocalizations.of(context);
+    if (state.remoteServer.pairCode.isEmpty) state.remoteServer.startPairing();
+    await showAppDialog<void>(
+      context: context,
+      builder: (dialogContext) => AppDialog(
+        title: Text(l10n.remotePairCode),
+        content: ListenableBuilder(
+          listenable: state.remoteServer,
+          builder: (context, _) => StatefulBuilder(
+            builder: (context, update) {
+              final code = state.remoteServer.pairCode;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l10n.remoteServerPort('$remoteDefaultPort')),
+                  const SizedBox(height: 8),
+                  Text(l10n.remoteServerAddresses),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final address in _addresses)
+                        AppChoice(
+                          label: Text(address),
+                          selected: _selected == address,
+                          onSelected: (_) => update(() => _selected = address),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  if (code.isEmpty)
+                    ActionButton.secondary(
+                      onPressed: state.remoteServer.startPairing,
+                      child: Text(l10n.remoteShowCode),
+                    )
+                  else ...[
+                    Wrap(
+                      spacing: 16,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (_selected != null)
+                          QrView(
+                            data: RemotePairLink(
+                              hostId: state.hostId,
+                              name: state.hostName,
+                              host: _selected!,
+                              port: remoteDefaultPort,
+                              code: code,
+                            ).toUri().toString(),
+                          ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              code,
+                              style: AppViewTheme.of(context)
+                                  .textTheme
+                                  .headlineMedium
+                                  ?.copyWith(letterSpacing: 6),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(l10n.remoteCodeHint),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(l10n.remoteScanHint),
+                  ],
+                ],
+              );
+            },
+          ),
+        ),
+        actions: [
+          ActionButton.secondary(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l10n.modelsClose),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -392,7 +484,6 @@ class _HostServerSectionState extends State<HostServerSection> {
     return ListenableBuilder(
       listenable: Listenable.merge([state, state.remoteServer]),
       builder: (context, _) {
-        final code = state.remoteServer.pairCode;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -420,86 +511,14 @@ class _HostServerSectionState extends State<HostServerSection> {
                       style: TextStyle(color: scheme.error),
                     ),
                   ),
-                if (state.remoteServerEnabled) ...[
-                  const AppDivider(height: 1),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.remoteServerPort('$remoteDefaultPort'),
-                          style: AppViewTheme.of(context).textTheme.bodySmall,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(l10n.remoteServerAddresses),
-                        const SizedBox(height: 6),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (final address in _addresses)
-                              AppChoice(
-                                label: Text(address),
-                                selected: _selected == address,
-                                onSelected: (_) =>
-                                    setState(() => _selected = address),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        if (code.isEmpty)
-                          ActionButton.secondary(
-                            onPressed: state.remoteServer.startPairing,
-                            icon: const AppIcon(Icons.qr_code_2),
-                            label: Text(l10n.remoteShowCode),
-                          )
-                        else ...[
-                          Wrap(
-                            spacing: 16,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              if (_selected != null)
-                                QrView(
-                                  data: RemotePairLink(
-                                    hostId: state.hostId,
-                                    name: state.hostName,
-                                    host: _selected!,
-                                    port: remoteDefaultPort,
-                                    code: code,
-                                  ).toUri().toString(),
-                                ),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    code,
-                                    style: AppViewTheme.of(context)
-                                        .textTheme
-                                        .headlineMedium
-                                        ?.copyWith(letterSpacing: 6),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    l10n.remoteCodeHint,
-                                    style: AppViewTheme.of(context)
-                                        .textTheme
-                                        .bodySmall,
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            l10n.remoteScanHint,
-                            style: AppViewTheme.of(context).textTheme.bodySmall,
-                          ),
-                        ],
-                      ],
-                    ),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: ActionButton.secondary(
+                    onPressed: state.remoteServerEnabled ? _showPairing : null,
+                    icon: const AppIcon(Icons.qr_code_2),
+                    label: Text(l10n.remotePairCode),
                   ),
-                ],
+                ),
               ],
             ),
             const SizedBox(height: 12),

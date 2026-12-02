@@ -124,6 +124,10 @@ class AppState extends ChangeNotifier implements RemoteHostBridge {
     _themeMode = ThemeMode.values.any((value) => value.name == mode)
         ? ThemeMode.values.firstWhere((value) => value.name == mode)
         : ThemeMode.system;
+    _windowsBackdrop = WindowsBackdrop.values.bySavedName(
+      database.getSetting('windows_backdrop'),
+      WindowsBackdrop.solid,
+    );
     final language = database.getSetting('locale');
     _locale = language == null || language.isEmpty ? null : Locale(language);
     _androidStyle = AndroidStyle.values.bySavedName(
@@ -237,6 +241,15 @@ class AppState extends ChangeNotifier implements RemoteHostBridge {
     if (value == _themeMode) return;
     _themeMode = value;
     _save('theme_mode', value.name);
+    notifyListeners();
+  }
+
+  WindowsBackdrop _windowsBackdrop = WindowsBackdrop.solid;
+  WindowsBackdrop get windowsBackdrop => _windowsBackdrop;
+  set windowsBackdrop(WindowsBackdrop value) {
+    if (value == _windowsBackdrop) return;
+    _windowsBackdrop = value;
+    _save('windows_backdrop', value.name);
     notifyListeners();
   }
 

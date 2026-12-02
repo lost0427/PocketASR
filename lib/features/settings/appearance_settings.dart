@@ -28,6 +28,7 @@ class AppearanceSettings extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
     final android = defaultTargetPlatform == TargetPlatform.android;
+    final windowsTheme = fluent.FluentTheme.maybeOf(context);
     final style = state.androidStyle;
     final source = state.accentSource(style);
     final systemAccent = SystemAccent.of(context);
@@ -59,6 +60,22 @@ class AppearanceSettings extends StatelessWidget {
             },
             onChanged: (value) => state.themeMode = value,
           ),
+          if (windowsTheme != null)
+            _Choice(
+              title: strings.settingsWindowsBackdrop,
+              value: state.windowsBackdrop,
+              options: {
+                WindowsBackdrop.solid: strings.windowsBackdropSolid,
+                WindowsBackdrop.mica: strings.windowsBackdropMica,
+                WindowsBackdrop.acrylic: strings.windowsBackdropAcrylic,
+              },
+              tooltip:
+                  state.windowsBackdrop != WindowsBackdrop.solid &&
+                      windowsTheme.navigationPaneTheme.backgroundColor?.a != 0
+                  ? strings.windowsBackdropUnavailable
+                  : null,
+              onChanged: (value) => state.windowsBackdrop = value,
+            ),
           _Choice(
             title: strings.settingsLanguage,
             value: state.locale?.languageCode ?? '',
@@ -225,12 +242,14 @@ class _Choice<T> extends StatelessWidget {
     required this.value,
     required this.options,
     required this.onChanged,
+    this.tooltip,
   });
 
   final String title;
   final T value;
   final Map<T, String> options;
   final ValueChanged<T> onChanged;
+  final String? tooltip;
 
   @override
   Widget build(BuildContext context) {
@@ -244,21 +263,24 @@ class _Choice<T> extends StatelessWidget {
       );
     }
     if (fluent.FluentTheme.maybeOf(context) != null) {
+      final control = fluent.ComboBox<T>(
+        isExpanded: true,
+        value: value,
+        items: [
+          for (final entry in options.entries)
+            fluent.ComboBoxItem(value: entry.key, child: Text(entry.value)),
+        ],
+        onChanged: (next) {
+          if (next != null) onChanged(next);
+        },
+      );
       return AppSettingRow(
         title: Text(title),
         control: SizedBox(
           width: AppSettingRow.controlWidth,
-          child: fluent.ComboBox<T>(
-            isExpanded: true,
-            value: value,
-            items: [
-              for (final entry in options.entries)
-                fluent.ComboBoxItem(value: entry.key, child: Text(entry.value)),
-            ],
-            onChanged: (next) {
-              if (next != null) onChanged(next);
-            },
-          ),
+          child: tooltip == null
+              ? control
+              : AppTooltip(message: tooltip!, child: control),
         ),
       );
     }

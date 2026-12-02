@@ -17,6 +17,7 @@ import 'app/appearance.dart';
 import 'app/components.dart';
 import 'app/desktop_shell.dart';
 import 'app/theme.dart';
+import 'app/windows_theme.dart';
 import 'core/backup/backup_service.dart';
 import 'core/update/release_check.dart';
 import 'core/net/proxy.dart';
@@ -199,16 +200,6 @@ class _LocalizedApp extends StatelessWidget {
     final home = HomeShell(key: _appHomeKey, modelLibrary: modelLibrary);
     if (defaultTargetPlatform == TargetPlatform.windows) {
       final accent = systemAccent ?? defaultAccent;
-      fluent.FluentThemeData windowsTheme(Brightness brightness) =>
-          fluent.FluentThemeData(
-            brightness: brightness,
-            fontFamily: windowsFontFamily,
-            accentColor: fluent.ColorExtension(accent).toAccentColor(),
-            typography: const fluent.Typography.raw(
-              title: TextStyle(fontSize: 22, height: 1.4),
-              caption: TextStyle(fontWeight: FontWeight.w400),
-            ),
-          );
       return WidgetsApp(
         onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
         color: accent,
@@ -228,16 +219,13 @@ class _LocalizedApp extends StatelessWidget {
             ThemeMode.light => Brightness.light,
             ThemeMode.dark => Brightness.dark,
           };
-          final theme = windowsTheme(brightness);
-          return ScrollConfiguration(
-            behavior: const fluent.FluentScrollBehavior(),
-            child: fluent.FluentTheme(
-              data: theme,
-              child: AppViewTheme(
-                data: buildWindowsViewTheme(theme),
-                child: child ?? const SizedBox.shrink(),
-              ),
-            ),
+          return WindowsTheme(
+            backdrop: MediaQuery.highContrastOf(context)
+                ? WindowsBackdrop.solid
+                : state.windowsBackdrop,
+            brightness: brightness,
+            accent: accent,
+            child: child ?? const SizedBox.shrink(),
           );
         },
         home: home,

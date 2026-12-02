@@ -1168,6 +1168,36 @@ abstract class AppLocalizations {
   /// **'Appearance'**
   String get settingsAppearance;
 
+  /// No description provided for @settingsWindowsBackdrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Window material'**
+  String get settingsWindowsBackdrop;
+
+  /// No description provided for @windowsBackdropSolid.
+  ///
+  /// In en, this message translates to:
+  /// **'Solid'**
+  String get windowsBackdropSolid;
+
+  /// No description provided for @windowsBackdropMica.
+  ///
+  /// In en, this message translates to:
+  /// **'Mica'**
+  String get windowsBackdropMica;
+
+  /// No description provided for @windowsBackdropAcrylic.
+  ///
+  /// In en, this message translates to:
+  /// **'Acrylic'**
+  String get windowsBackdropAcrylic;
+
+  /// No description provided for @windowsBackdropUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This system is using a solid window background.'**
+  String get windowsBackdropUnavailable;
+
   /// No description provided for @settingsGeneral.
   ///
   /// In en, this message translates to:
@@ -1299,6 +1329,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Mode'**
   String get settingsChunkMode;
+
+  /// No description provided for @settingsChunkParameters.
+  ///
+  /// In en, this message translates to:
+  /// **'Mode parameters'**
+  String get settingsChunkParameters;
+
+  /// No description provided for @settingsConfigure.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure'**
+  String get settingsConfigure;
 
   /// No description provided for @settingsChunkFixed.
   ///
@@ -2403,6 +2445,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'127.0.0.1:7890'**
   String get proxyManualHint;
+
+  /// No description provided for @proxyModeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Proxy mode'**
+  String get proxyModeLabel;
+
+  /// No description provided for @proxyAddressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Proxy address'**
+  String get proxyAddressLabel;
 
   /// No description provided for @proxyActive.
   ///

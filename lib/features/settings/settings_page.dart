@@ -252,11 +252,16 @@ class _DownloadSourceControlState extends State<_DownloadSourceControl> {
     final scheme = theme.colorScheme;
     final state = widget.state;
     final source = state.downloadSource;
+    final windows = fluent.FluentTheme.maybeOf(context) != null;
     final active = [
       if (source.huggingFaceHost != null)
-        'huggingface.co → ${source.huggingFaceHost}',
+        'huggingface.co → ${source.huggingFaceHost}'
+      else if (windows)
+        'huggingface.co',
       if (source.githubPrefixUrl.isNotEmpty)
-        'github.com → ${source.githubPrefixUrl}',
+        'github.com → ${source.githubPrefixUrl}'
+      else if (windows)
+        'github.com',
     ].join('  ·  ');
 
     return Column(
@@ -290,11 +295,12 @@ class _DownloadSourceControlState extends State<_DownloadSourceControl> {
                 state.modelMirror = selection.first,
           ),
         ),
-        if (state.modelMirror == ModelMirror.custom) ...[
+        if (windows || state.modelMirror == ModelMirror.custom) ...[
           const SizedBox(height: 10),
           AppTextField(
             controller: _host,
             label: l10n.downloadCustomHost,
+            enabled: state.modelMirror == ModelMirror.custom,
             onChanged: (value) => state.modelMirrorHost = value,
           ),
         ],
@@ -321,10 +327,23 @@ class _DownloadSourceControlState extends State<_DownloadSourceControl> {
         ),
         if (active.isNotEmpty) ...[
           const SizedBox(height: 6),
-          Text(
-            l10n.downloadSourceActive(active),
-            style: theme.textTheme.bodySmall?.copyWith(color: scheme.primary),
-          ),
+          if (windows)
+            AppTooltip(
+              message: l10n.downloadSourceActive(active),
+              child: Text(
+                l10n.downloadSourceActive(active),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            )
+          else
+            Text(
+              l10n.downloadSourceActive(active),
+              style: theme.textTheme.bodySmall?.copyWith(color: scheme.primary),
+            ),
         ],
       ],
     );
@@ -371,11 +390,10 @@ class _ProxyControlState extends State<_ProxyControl> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _SettingChoice(
-          title: Text(
-            label,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: active.isEmpty ? scheme.onSurfaceVariant : scheme.primary,
-            ),
+          title: Text(l10n.proxyModeLabel),
+          subtitle: AppTooltip(
+            message: label,
+            child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
           ),
           control: AppSegments<ProxyMode>(
             expandedInsets: EdgeInsets.zero,
@@ -395,14 +413,15 @@ class _ProxyControlState extends State<_ProxyControl> {
                 state.proxyMode = selection.first,
           ),
         ),
-        if (mode == ProxyMode.manual) ...[
-          const SizedBox(height: 10),
-          AppTextField(
+        _SettingChoice(
+          title: Text(l10n.proxyAddressLabel),
+          control: AppTextField(
             controller: _manual,
             label: l10n.proxyManualHint,
+            enabled: mode == ProxyMode.manual,
             onChanged: (value) => state.proxyManual = value,
           ),
-        ],
+        ),
         const SizedBox(height: 8),
         Row(
           children: [
@@ -415,13 +434,13 @@ class _ProxyControlState extends State<_ProxyControl> {
                 ),
               ),
             ),
-            if (mode == ProxyMode.system) ...[
-              const SizedBox(width: 16),
-              ActionButton.text(
-                onPressed: state.refreshSystemProxy,
-                child: Text(l10n.proxyRefresh),
-              ),
-            ],
+            const SizedBox(width: 16),
+            ActionButton.text(
+              onPressed: mode == ProxyMode.system
+                  ? state.refreshSystemProxy
+                  : null,
+              child: Text(l10n.proxyRefresh),
+            ),
           ],
         ),
       ],
@@ -630,10 +649,8 @@ class _ChunkControl extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = AppViewTheme.of(context);
-    final scheme = theme.colorScheme;
     final strategy = state.chunkStrategy;
-    final neural = strategy == ChunkStrategy.neural;
+    final windows = fluent.FluentTheme.maybeOf(context) != null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -661,27 +678,74 @@ class _ChunkControl extends StatelessWidget {
                 state.chunkStrategy = selection.first,
           ),
         ),
-        const SizedBox(height: 20),
-        if (neural)
-          _vadControls(context)
-        else if (strategy == ChunkStrategy.energy)
-          _energyControls(context)
-        else
-          _fixedControls(context),
+        if (windows)
+          AppSettingRow(
+            title: Text(l10n.settingsChunkParameters),
+            control: ActionButton.secondary(
+              onPressed: () => _openParameters(context),
+              child: Text(l10n.settingsConfigure),
+            ),
+          )
+        else ...[
+          const SizedBox(height: 20),
+          _parameters(context),
+          Align(
+            alignment: Alignment.centerRight,
+            child: ActionButton.text(
+              onPressed: state.resetChunkSettings,
+              icon: const AppIcon(Icons.restart_alt, size: 18),
+              label: Text(l10n.settingsChunkReset),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Future<void> _openParameters(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return showAppDialog<void>(
+      context: context,
+      builder: (dialogContext) => AppDialog(
+        title: Text(l10n.settingsChunkParameters),
+        content: ListenableBuilder(
+          listenable: state,
+          builder: (context, _) => _parameters(context),
+        ),
+        actions: [
+          ActionButton.text(
+            onPressed: state.resetChunkSettings,
+            child: Text(l10n.settingsChunkReset),
+          ),
+          ActionButton.secondary(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l10n.modelsClose),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _parameters(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = AppViewTheme.of(context);
+    final strategy = state.chunkStrategy;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        switch (strategy) {
+          ChunkStrategy.fixed => _fixedControls(context),
+          ChunkStrategy.energy => _energyControls(context),
+          ChunkStrategy.neural => _vadControls(context),
+        },
         const SizedBox(height: 4),
         Text(
-          neural ? l10n.settingsVadHint : l10n.settingsChunkHint,
+          strategy == ChunkStrategy.neural
+              ? l10n.settingsVadHint
+              : l10n.settingsChunkHint,
           style: theme.textTheme.bodySmall?.copyWith(
-            color: scheme.onSurfaceVariant,
+            color: theme.colorScheme.onSurfaceVariant,
             height: 1.45,
-          ),
-        ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: ActionButton.text(
-            onPressed: state.resetChunkSettings,
-            icon: const AppIcon(Icons.restart_alt, size: 18),
-            label: Text(l10n.settingsChunkReset),
           ),
         ),
       ],
@@ -1139,22 +1203,28 @@ class _Card extends StatelessWidget {
 }
 
 class _SettingChoice extends StatelessWidget {
-  const _SettingChoice({required this.title, required this.control});
+  const _SettingChoice({
+    required this.title,
+    required this.control,
+    this.subtitle,
+  });
 
   final Widget title;
   final Widget control;
+  final Widget? subtitle;
 
   @override
   Widget build(BuildContext context) {
     if (fluent.FluentTheme.maybeOf(context) != null) {
       return AppSettingRow(
         title: title,
+        subtitle: subtitle,
         control: SizedBox(width: AppSettingRow.controlWidth, child: control),
       );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [title, const SizedBox(height: 8), control],
+      children: [title, ?subtitle, const SizedBox(height: 8), control],
     );
   }
 }

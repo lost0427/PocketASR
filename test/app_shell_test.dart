@@ -238,6 +238,8 @@ void main() {
     expect(find.byType(fluent.PaneToggleButton), findsNothing);
     final content = find.byType(fluent.ScaffoldPage);
     final contentLeft = tester.getTopLeft(content).dx;
+    final sidebarItem = find.byIcon(fluent.WindowsIcons.history);
+    final sidebarTop = tester.getTopLeft(sidebarItem).dy;
     final expandedPane = tester.widget<fluent.NavigationView>(navigation).pane;
     await tester.binding.setSurfaceSize(const Size(1120, 820));
     await tester.pumpAndSettle();
@@ -254,6 +256,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(content).dx, contentLeft);
     await mouse.removePointer();
+    await tester.binding.setSurfaceSize(const Size(980, 820));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(sidebarItem).dy, sidebarTop);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.digit4);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
@@ -275,7 +280,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('General'), findsOneWidget);
     expect(material, findsNothing);
-    expect(find.text('30'), findsOneWidget);
     final appearance = find.byType(fluent.ComboBox<ThemeMode>);
     final appearanceBounds = tester.getRect(appearance);
     for (final selector in [
@@ -294,6 +298,102 @@ void main() {
     expect(find.byType(fluent.ContentDialog), findsOneWidget);
     expect(material, findsNothing);
     expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('Windows settings modes keep the following sections in place', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    await tester.binding.setSurfaceSize(const Size(1200, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final database = AppDatabase.open()..setSetting('locale', 'en');
+    await tester.pumpWidget(
+      PocketAsrApp(database: database, modelLibrary: emptyLibrary()),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    final state = AppStateScope.of(tester.element(find.byType(HomeShell)));
+    final updates = find.text('Updates');
+    final top = tester.getTopLeft(updates).dy;
+    final textBox = find.byType(fluent.TextBox);
+    fluent.TextBox input(String placeholder) => tester
+        .widgetList<fluent.TextBox>(textBox)
+        .singleWhere((field) => field.placeholder == placeholder);
+
+    if (Platform.isWindows) {
+      for (final mode in ProxyMode.values) {
+        state.proxyMode = mode;
+        await tester.pumpAndSettle();
+        expect(tester.getTopLeft(updates).dy, top);
+        expect(input('127.0.0.1:7890').enabled, mode == ProxyMode.manual);
+      }
+    }
+    for (final mirror in ModelMirror.values) {
+      state.modelMirror = mirror;
+      state.modelMirrorHost = 'example.test';
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(updates).dy, top);
+      expect(input('Custom host').enabled, mirror == ModelMirror.custom);
+    }
+    for (final strategy in ChunkStrategy.values) {
+      state.chunkStrategy = strategy;
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(updates).dy, top);
+    }
+
+    final configure = find.text('Configure');
+    await tester.ensureVisible(configure);
+    await tester.tap(configure);
+    await tester.pumpAndSettle();
+    expect(find.byType(fluent.ContentDialog), findsOneWidget);
+    await tester.tap(find.text('Reset chunking'));
+    await tester.pumpAndSettle();
+    expect(find.text('30'), findsOneWidget);
+    expect(state.chunkStrategy, ChunkStrategy.fixed);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('Windows keeps brightness and material independent', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    const channel = MethodChannel('pocket_asr/appearance');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final calls = <Object?>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, 'setWindowAppearance');
+      calls.add(call.arguments);
+      return (call.arguments as List).first == 'mica';
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final database = AppDatabase.open()
+      ..setSetting('locale', 'en')
+      ..setSetting('theme_mode', 'dark')
+      ..setSetting('windows_backdrop', 'mica');
+    await tester.pumpWidget(
+      PocketAsrApp(database: database, modelLibrary: emptyLibrary()),
+    );
+    await tester.pumpAndSettle();
+    final shell = find.byType(HomeShell);
+    final state = AppStateScope.of(tester.element(shell));
+    fluent.FluentThemeData theme() =>
+        fluent.FluentTheme.of(tester.element(shell));
+    expect(calls.last, ['mica', true]);
+    expect(theme().navigationPaneTheme.backgroundColor?.a, 0);
+    state.themeMode = ThemeMode.light;
+    await tester.pumpAndSettle();
+    expect(calls.last, ['mica', false]);
+    expect(theme().brightness, Brightness.light);
+    state.windowsBackdrop = WindowsBackdrop.acrylic;
+    await tester.pumpAndSettle();
+    expect(calls.last, ['acrylic', false]);
+    expect(database.getSetting('windows_backdrop'), 'acrylic');
+    expect(theme().navigationPaneTheme.backgroundColor?.a, 1);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

@@ -569,6 +569,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsAppearance => '外观';
 
   @override
+  String get settingsWindowsBackdrop => '窗口材质';
+
+  @override
+  String get windowsBackdropSolid => '纯色';
+
+  @override
+  String get windowsBackdropMica => 'Mica 云母';
+
+  @override
+  String get windowsBackdropAcrylic => 'Acrylic 毛玻璃';
+
+  @override
+  String get windowsBackdropUnavailable => '当前系统使用纯色窗口背景。';
+
+  @override
   String get settingsGeneral => '常规';
 
   @override
@@ -636,6 +651,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsChunkMode => '模式';
+
+  @override
+  String get settingsChunkParameters => '模式参数';
+
+  @override
+  String get settingsConfigure => '配置';
 
   @override
   String get settingsChunkFixed => '固定时长';
@@ -1228,6 +1249,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get proxyManualHint => '127.0.0.1:7890';
+
+  @override
+  String get proxyModeLabel => '代理模式';
+
+  @override
+  String get proxyAddressLabel => '代理地址';
 
   @override
   String proxyActive(String value) {

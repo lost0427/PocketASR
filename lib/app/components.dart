@@ -403,6 +403,7 @@ class AppTextField extends StatelessWidget {
     this.leading,
     this.trailing,
     this.keyboardType,
+    this.enabled = true,
   });
 
   final TextEditingController controller;
@@ -411,6 +412,7 @@ class AppTextField extends StatelessWidget {
   final Widget? leading;
   final Widget? trailing;
   final TextInputType? keyboardType;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -418,6 +420,7 @@ class AppTextField extends StatelessWidget {
       return fluent.TextBox(
         controller: controller,
         placeholder: label,
+        enabled: enabled,
         onChanged: onChanged,
         prefix: leading == null
             ? null
@@ -430,6 +433,7 @@ class AppTextField extends StatelessWidget {
       return miuix.MiuixTextField(
         controller: controller,
         label: label,
+        enabled: enabled,
         useLabelAsPlaceholder: true,
         onChanged: onChanged,
         leadingIcon: leading,
@@ -440,6 +444,7 @@ class AppTextField extends StatelessWidget {
     }
     return TextField(
       controller: controller,
+      enabled: enabled,
       onChanged: onChanged,
       keyboardType: keyboardType,
       decoration: InputDecoration(

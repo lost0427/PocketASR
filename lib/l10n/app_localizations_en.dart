@@ -612,6 +612,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAppearance => 'Appearance';
 
   @override
+  String get settingsWindowsBackdrop => 'Window material';
+
+  @override
+  String get windowsBackdropSolid => 'Solid';
+
+  @override
+  String get windowsBackdropMica => 'Mica';
+
+  @override
+  String get windowsBackdropAcrylic => 'Acrylic';
+
+  @override
+  String get windowsBackdropUnavailable =>
+      'This system is using a solid window background.';
+
+  @override
   String get settingsGeneral => 'General';
 
   @override
@@ -679,6 +695,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsChunkMode => 'Mode';
+
+  @override
+  String get settingsChunkParameters => 'Mode parameters';
+
+  @override
+  String get settingsConfigure => 'Configure';
 
   @override
   String get settingsChunkFixed => 'Fixed length';
@@ -1297,6 +1319,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get proxyManualHint => '127.0.0.1:7890';
+
+  @override
+  String get proxyModeLabel => 'Proxy mode';
+
+  @override
+  String get proxyAddressLabel => 'Proxy address';
 
   @override
   String proxyActive(String value) {
