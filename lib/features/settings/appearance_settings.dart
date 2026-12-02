@@ -247,7 +247,7 @@ class _Choice<T> extends StatelessWidget {
       return AppSettingRow(
         title: Text(title),
         control: SizedBox(
-          width: 176,
+          width: AppSettingRow.controlWidth,
           child: fluent.ComboBox<T>(
             isExpanded: true,
             value: value,

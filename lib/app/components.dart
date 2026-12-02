@@ -606,7 +606,7 @@ class AppNumericInput extends StatelessWidget {
             ? null
             : Text(detail),
         control: SizedBox(
-          width: 176,
+          width: AppSettingRow.controlWidth,
           child: fluent.NumberBox<double>(
             value: value,
             min: min,
@@ -742,6 +742,8 @@ class AppSettingRow extends StatelessWidget {
     this.subtitle,
     this.leading,
   });
+
+  static const double controlWidth = 176;
 
   final Widget title;
   final Widget control;

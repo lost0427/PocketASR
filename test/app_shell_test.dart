@@ -9,6 +9,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_asr/app/app_state.dart';
 import 'package:pocket_asr/app/appearance.dart';
+import 'package:pocket_asr/core/net/download_source.dart';
+import 'package:pocket_asr/core/net/proxy.dart';
 import 'package:pocket_asr/data/db.dart';
 import 'package:pocket_asr/engine/asr_engine.dart';
 import 'package:pocket_asr/engine/model_catalog.dart';
@@ -236,6 +238,14 @@ void main() {
     expect(find.byType(fluent.PaneToggleButton), findsNothing);
     final content = find.byType(fluent.ScaffoldPage);
     final contentLeft = tester.getTopLeft(content).dx;
+    final expandedPane = tester.widget<fluent.NavigationView>(navigation).pane;
+    await tester.binding.setSurfaceSize(const Size(1120, 820));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<fluent.NavigationView>(navigation).pane,
+      same(expandedPane),
+    );
+    expect(tester.getTopLeft(content).dx, contentLeft);
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: const Offset(32, 160));
     await tester.pumpAndSettle();
@@ -266,6 +276,17 @@ void main() {
     expect(find.text('General'), findsOneWidget);
     expect(material, findsNothing);
     expect(find.text('30'), findsOneWidget);
+    final appearance = find.byType(fluent.ComboBox<ThemeMode>);
+    final appearanceBounds = tester.getRect(appearance);
+    for (final selector in [
+      find.byType(fluent.ComboBox<ChunkStrategy>),
+      find.byType(fluent.ComboBox<ModelMirror>),
+      if (Platform.isWindows) find.byType(fluent.ComboBox<ProxyMode>),
+    ]) {
+      final bounds = tester.getRect(selector);
+      expect(bounds.width, appearanceBounds.width);
+      expect(bounds.right, appearanceBounds.right);
+    }
     final picker = find.text('Choose downloaded model');
     await tester.ensureVisible(picker);
     await tester.tap(picker);

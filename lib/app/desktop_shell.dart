@@ -66,50 +66,66 @@ class _DesktopShellState extends State<DesktopShell> {
   );
 
   @override
-  Widget build(BuildContext context) => CallbackShortcuts(
-    bindings: {
-      for (final (position, key) in _keys.indexed)
-        SingleActivator(key, control: true): () => _select(position),
-    },
-    child: Focus(
-      autofocus: true,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final width = constraints.maxWidth;
-          final mode = switch (width) {
-            <= 640 => fluent.PaneDisplayMode.minimal,
-            >= 1008 => fluent.PaneDisplayMode.expanded,
-            _ => fluent.PaneDisplayMode.compact,
-          };
-          return fluent.NavigationView(
-            key: _navigation,
-            pane: fluent.NavigationPane(
-              selected: widget.index,
-              onChanged: _select,
-              displayMode: mode,
-              size: const fluent.NavigationPaneSize(openWidth: 224),
-              toggleButton: mode == fluent.PaneDisplayMode.expanded
-                  ? null
-                  : const fluent.PaneToggleButton(),
-              items: [
-                for (var i = 0; i < widget.destinations.length - 1; i++)
-                  _item(i),
-              ],
-              footerItems: [_item(widget.destinations.length - 1)],
-            ),
-            paneBodyBuilder: (_, _) => fluent.ScaffoldPage(
-              padding: const EdgeInsets.only(top: 16),
-              header: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: fluent.PageHeader(
-                  title: Text(widget.destinations[widget.index].label),
-                ),
-              ),
-              content: widget.body,
-            ),
-          );
-        },
+  Widget build(BuildContext context) {
+    fluent.NavigationPane pane(fluent.PaneDisplayMode mode) {
+      final expanded = mode == fluent.PaneDisplayMode.expanded;
+      return fluent.NavigationPane(
+        selected: widget.index,
+        onChanged: _select,
+        displayMode: mode,
+        size: fluent.NavigationPaneSize(
+          openWidth: 184,
+          headerHeight: expanded ? 10 : 40,
+        ),
+        header: expanded ? const SizedBox.shrink() : null,
+        toggleButton: expanded ? null : const fluent.PaneToggleButton(),
+        items: [
+          for (var i = 0; i < widget.destinations.length - 1; i++) _item(i),
+        ],
+        footerItems: [_item(widget.destinations.length - 1)],
+      );
+    }
+
+    // Each pane owns a key for its internal layout. Keep it across resizes.
+    final minimal = pane(fluent.PaneDisplayMode.minimal);
+    final compact = pane(fluent.PaneDisplayMode.compact);
+    final expanded = pane(fluent.PaneDisplayMode.expanded);
+    final page = fluent.ScaffoldPage(
+      padding: const EdgeInsets.only(top: 16),
+      header: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: fluent.PageHeader(
+          title: Text(widget.destinations[widget.index].label),
+        ),
       ),
-    ),
-  );
+      content: widget.body,
+    );
+    return CallbackShortcuts(
+      bindings: {
+        for (final (position, key) in _keys.indexed)
+          SingleActivator(key, control: true): () => _select(position),
+      },
+      child: Focus(
+        autofocus: true,
+        child: fluent.NavigationPaneTheme(
+          data: fluent.NavigationPaneTheme.of(context).merge(
+            const fluent.NavigationPaneThemeData(
+              iconPadding: EdgeInsets.all(12),
+            ),
+          ),
+          child: LayoutBuilder(
+            builder: (context, constraints) => fluent.NavigationView(
+              key: _navigation,
+              pane: switch (constraints.maxWidth) {
+                <= 640 => minimal,
+                >= 1008 => expanded,
+                _ => compact,
+              },
+              paneBodyBuilder: (_, _) => page,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

@@ -262,32 +262,33 @@ class _DownloadSourceControlState extends State<_DownloadSourceControl> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          l10n.downloadModelsSource,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: scheme.onSurfaceVariant,
+        _SettingChoice(
+          title: Text(
+            l10n.downloadModelsSource,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
           ),
-        ),
-        const SizedBox(height: 8),
-        AppSegments<ModelMirror>(
-          expandedInsets: EdgeInsets.zero,
-          segments: [
-            ButtonSegment(
-              value: ModelMirror.official,
-              label: Text(l10n.downloadOfficial),
-            ),
-            ButtonSegment(
-              value: ModelMirror.hfMirror,
-              label: Text(l10n.downloadHfMirror),
-            ),
-            ButtonSegment(
-              value: ModelMirror.custom,
-              label: Text(l10n.downloadCustom),
-            ),
-          ],
-          selected: {state.modelMirror},
-          onSelectionChanged: (selection) =>
-              state.modelMirror = selection.first,
+          control: AppSegments<ModelMirror>(
+            expandedInsets: EdgeInsets.zero,
+            segments: [
+              ButtonSegment(
+                value: ModelMirror.official,
+                label: Text(l10n.downloadOfficial),
+              ),
+              ButtonSegment(
+                value: ModelMirror.hfMirror,
+                label: Text(l10n.downloadHfMirror),
+              ),
+              ButtonSegment(
+                value: ModelMirror.custom,
+                label: Text(l10n.downloadCustom),
+              ),
+            ],
+            selected: {state.modelMirror},
+            onSelectionChanged: (selection) =>
+                state.modelMirror = selection.first,
+          ),
         ),
         if (state.modelMirror == ModelMirror.custom) ...[
           const SizedBox(height: 10),
@@ -369,21 +370,30 @@ class _ProxyControlState extends State<_ProxyControl> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppSegments<ProxyMode>(
-          expandedInsets: EdgeInsets.zero,
-          segments: [
-            ButtonSegment(
-              value: ProxyMode.system,
-              label: Text(l10n.proxySystem),
+        _SettingChoice(
+          title: Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: active.isEmpty ? scheme.onSurfaceVariant : scheme.primary,
             ),
-            ButtonSegment(value: ProxyMode.off, label: Text(l10n.proxyOff)),
-            ButtonSegment(
-              value: ProxyMode.manual,
-              label: Text(l10n.proxyManualMode),
-            ),
-          ],
-          selected: {mode},
-          onSelectionChanged: (selection) => state.proxyMode = selection.first,
+          ),
+          control: AppSegments<ProxyMode>(
+            expandedInsets: EdgeInsets.zero,
+            segments: [
+              ButtonSegment(
+                value: ProxyMode.system,
+                label: Text(l10n.proxySystem),
+              ),
+              ButtonSegment(value: ProxyMode.off, label: Text(l10n.proxyOff)),
+              ButtonSegment(
+                value: ProxyMode.manual,
+                label: Text(l10n.proxyManualMode),
+              ),
+            ],
+            selected: {mode},
+            onSelectionChanged: (selection) =>
+                state.proxyMode = selection.first,
+          ),
         ),
         if (mode == ProxyMode.manual) ...[
           const SizedBox(height: 10),
@@ -393,33 +403,26 @@ class _ProxyControlState extends State<_ProxyControl> {
             onChanged: (value) => state.proxyManual = value,
           ),
         ],
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         Row(
           children: [
             Expanded(
               child: Text(
-                label,
+                l10n.proxyHint,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: active.isEmpty
-                      ? scheme.onSurfaceVariant
-                      : scheme.primary,
+                  color: scheme.onSurfaceVariant,
+                  height: 1.5,
                 ),
               ),
             ),
-            if (mode == ProxyMode.system)
+            if (mode == ProxyMode.system) ...[
+              const SizedBox(width: 16),
               ActionButton.text(
                 onPressed: state.refreshSystemProxy,
                 child: Text(l10n.proxyRefresh),
               ),
+            ],
           ],
-        ),
-        const SizedBox(height: 6),
-        Text(
-          l10n.proxyHint,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: scheme.onSurfaceVariant,
-            height: 1.5,
-          ),
         ),
       ],
     );
@@ -635,27 +638,28 @@ class _ChunkControl extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _ControlLabel(l10n.settingsChunkMode),
-        const SizedBox(height: 10),
-        AppSegments<ChunkStrategy>(
-          expandedInsets: EdgeInsets.zero,
-          segments: [
-            ButtonSegment(
-              value: ChunkStrategy.fixed,
-              label: Text(l10n.settingsChunkFixed),
-            ),
-            ButtonSegment(
-              value: ChunkStrategy.energy,
-              label: Text(l10n.settingsChunkEnergy),
-            ),
-            ButtonSegment(
-              value: ChunkStrategy.neural,
-              label: Text(l10n.settingsChunkNeural),
-            ),
-          ],
-          selected: {strategy},
-          onSelectionChanged: (selection) =>
-              state.chunkStrategy = selection.first,
+        _SettingChoice(
+          title: _ControlLabel(l10n.settingsChunkMode),
+          control: AppSegments<ChunkStrategy>(
+            expandedInsets: EdgeInsets.zero,
+            segments: [
+              ButtonSegment(
+                value: ChunkStrategy.fixed,
+                label: Text(l10n.settingsChunkFixed),
+              ),
+              ButtonSegment(
+                value: ChunkStrategy.energy,
+                label: Text(l10n.settingsChunkEnergy),
+              ),
+              ButtonSegment(
+                value: ChunkStrategy.neural,
+                label: Text(l10n.settingsChunkNeural),
+              ),
+            ],
+            selected: {strategy},
+            onSelectionChanged: (selection) =>
+                state.chunkStrategy = selection.first,
+          ),
         ),
         const SizedBox(height: 20),
         if (neural)
@@ -866,13 +870,13 @@ class _UpdatesSectionState extends State<_UpdatesSection> {
           if (windows)
             AppSettingRow(
               title: Text(l10n.settingsCheckUpdates),
-              control:
-                  loading ??
-                  AppIconButton(
-                    icon: const AppIcon(fluent.WindowsIcons.refresh),
-                    tooltip: l10n.settingsCheckUpdates,
-                    onPressed: _check,
-                  ),
+              control: AppIconButton(
+                icon:
+                    loading ??
+                    const AppIcon(fluent.WindowsIcons.refresh, size: 18),
+                tooltip: l10n.settingsCheckUpdates,
+                onPressed: _checking ? null : _check,
+              ),
             )
           else
             AppListRow(
@@ -1132,6 +1136,27 @@ class _Card extends StatelessWidget {
     width: double.infinity,
     child: AppSurface(child: child),
   );
+}
+
+class _SettingChoice extends StatelessWidget {
+  const _SettingChoice({required this.title, required this.control});
+
+  final Widget title;
+  final Widget control;
+
+  @override
+  Widget build(BuildContext context) {
+    if (fluent.FluentTheme.maybeOf(context) != null) {
+      return AppSettingRow(
+        title: title,
+        control: SizedBox(width: AppSettingRow.controlWidth, child: control),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [title, const SizedBox(height: 8), control],
+    );
+  }
 }
 
 class _ControlLabel extends StatelessWidget {
