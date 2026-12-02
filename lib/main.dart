@@ -409,6 +409,7 @@ class _HomeShellState extends State<HomeShell> {
       );
     }
     if (state.androidStyle == AndroidStyle.miuix) {
+      final colors = miuix.MiuixTheme.of(context).colors;
       return Scaffold(
         body: miuix.MiuixScaffold(
           topBar: miuix.MiuixSmallTopAppBar(title: sections[_index].label),
@@ -428,7 +429,12 @@ class _HomeShellState extends State<HomeShell> {
                     overflow: TextOverflow.ellipsis,
                     textScaler: MediaQuery.textScalerOf(context)
                         .clamp(maxScaleFactor: 1.6),
-                    style: const TextStyle(height: 1.15),
+                    style: TextStyle(
+                      height: 1.15,
+                      color: index == _index
+                          ? colors.onSurface
+                          : colors.onSurfaceVariantSummary,
+                    ),
                   ),
                 ),
             ],
