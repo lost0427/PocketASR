@@ -1,6 +1,9 @@
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+
+import '../../app/components.dart';
+
 import 'package:flutter/services.dart';
 import 'package:qr/qr.dart';
 
@@ -31,7 +34,9 @@ class RemoteTargetBar extends StatelessWidget {
         for (final host in state.remoteHosts)
           ChoiceChip(
             avatar: Icon(
-              state.hostOnline(host.id) ? Icons.computer : Icons.computer_outlined,
+              state.hostOnline(host.id)
+                  ? Icons.computer
+                  : Icons.computer_outlined,
               size: 16,
             ),
             label: Text(host.name),
@@ -147,12 +152,9 @@ class RemoteOutboxCard extends StatelessWidget {
   }
 
   String _line(AppLocalizations l10n, OutboxItem item) => switch (item.status) {
-    OutboxStatus.uploading =>
-      l10n.remoteUploading(
-        item.totalBytes == 0
-            ? 0
-            : (item.uploadedBytes * 100 ~/ item.totalBytes),
-      ),
+    OutboxStatus.uploading => l10n.remoteUploading(
+      item.totalBytes == 0 ? 0 : (item.uploadedBytes * 100 ~/ item.totalBytes),
+    ),
     OutboxStatus.waiting => l10n.remoteWaiting,
     OutboxStatus.running =>
       '${remoteStageText(l10n, item.stage)}'
@@ -244,7 +246,7 @@ class RemoteInboxSection extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (job.status == RemoteJobStatus.pending)
-            TextButton(
+            ActionButton.text(
               onPressed: canRun ? () => state.runRemoteJob(job) : null,
               child: Text(
                 state.modelSpec == null
@@ -291,9 +293,7 @@ class RemoteInboxSection extends StatelessWidget {
     }
     final stage = remoteStageText(l10n, job.stage);
     final ratio = job.ratio;
-    return ratio == null
-        ? stage
-        : '$stage ${(ratio * 100).round()}%';
+    return ratio == null ? stage : '$stage ${(ratio * 100).round()}%';
   }
 
   IconData _icon(RemoteJobStatus status) => switch (status) {
@@ -310,16 +310,14 @@ class RemoteInboxSection extends StatelessWidget {
     RemoteJob job,
   ) => showDialog<void>(
     context: context,
-    builder: (context) => AlertDialog(
+    builder: (context) => AppDialog(
       title: Text(job.title),
       content: SizedBox(
         width: 520,
-        child: SingleChildScrollView(
-          child: SelectableText(job.text ?? ''),
-        ),
+        child: SingleChildScrollView(child: SelectableText(job.text ?? '')),
       ),
       actions: [
-        TextButton(
+        ActionButton.text(
           onPressed: () {
             if (job.text != null) {
               Clipboard.setData(ClipboardData(text: job.text!));
@@ -327,7 +325,7 @@ class RemoteInboxSection extends StatelessWidget {
           },
           child: Text(l10n.transcribeCopy),
         ),
-        FilledButton(
+        ActionButton.primary(
           onPressed: () => Navigator.of(context).pop(),
           child: Text(MaterialLocalizations.of(context).okButtonLabel),
         ),
@@ -398,14 +396,14 @@ class _HostServerSectionState extends State<HostServerSection> {
               margin: EdgeInsets.zero,
               child: Column(
                 children: [
-                  SwitchListTile(
+                  AppSwitchRow(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                     title: Text(l10n.remoteServerEnable),
                     subtitle: Text(l10n.remoteServerEnableHint),
                     value: state.remoteServerEnabled,
                     onChanged: (value) => state.remoteServerEnabled = value,
                   ),
-                  SwitchListTile(
+                  AppSwitchRow(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                     title: Text(l10n.remoteAutoRun),
                     subtitle: Text(l10n.remoteAutoRunHint),
@@ -451,7 +449,7 @@ class _HostServerSectionState extends State<HostServerSection> {
                           ),
                           const SizedBox(height: 12),
                           if (code.isEmpty)
-                            OutlinedButton.icon(
+                            ActionButton.secondary(
                               onPressed: state.remoteServer.startPairing,
                               icon: const Icon(Icons.qr_code_2),
                               label: Text(l10n.remoteShowCode),
@@ -529,9 +527,8 @@ class _HostServerSectionState extends State<HostServerSection> {
                 trailing: IconButton(
                   tooltip: l10n.remoteUnpair,
                   icon: const Icon(Icons.link_off),
-                  onPressed: () => setState(
-                    () => state.remoteAuth.removeDevice(device.id),
-                  ),
+                  onPressed: () =>
+                      setState(() => state.remoteAuth.removeDevice(device.id)),
                 ),
               ),
             if (state.remoteAuth.devices().isEmpty)
@@ -581,7 +578,7 @@ class ComputerLinkSection extends StatelessWidget {
           if (state.remoteHosts.isEmpty)
             Text(l10n.remoteNoComputer, style: theme.textTheme.bodySmall),
           const SizedBox(height: 8),
-          OutlinedButton.icon(
+          ActionButton.secondary(
             onPressed: () => _add(context),
             icon: const Icon(Icons.add_link),
             label: Text(l10n.remoteAddComputer),
@@ -601,40 +598,43 @@ class ComputerLinkSection extends StatelessWidget {
     await showDialog<void>(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setState) => AlertDialog(
+        builder: (context, setState) => AppDialog(
           title: Text(l10n.remoteAddComputer),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(l10n.remoteScanHint),
-              TextField(
+              AppTextField(
                 controller: address,
-                decoration: InputDecoration(labelText: l10n.remoteAddress),
+                label: l10n.remoteAddress,
                 keyboardType: TextInputType.url,
               ),
-              TextField(
+              AppTextField(
                 controller: port,
-                decoration: InputDecoration(labelText: l10n.remotePort),
+                label: l10n.remotePort,
                 keyboardType: TextInputType.number,
               ),
-              TextField(
+              AppTextField(
                 controller: code,
-                decoration: InputDecoration(labelText: l10n.remotePairCode),
+                label: l10n.remotePairCode,
                 keyboardType: TextInputType.number,
               ),
               if (error != null) ...[
                 const SizedBox(height: 8),
-                Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                Text(
+                  error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
               ],
             ],
           ),
           actions: [
-            TextButton(
+            ActionButton.text(
               onPressed: busy ? null : () => Navigator.of(context).pop(),
               child: Text(l10n.transcribeCancel),
             ),
-            FilledButton(
+            ActionButton.primary(
               onPressed: busy
                   ? null
                   : () async {
@@ -645,7 +645,8 @@ class ComputerLinkSection extends StatelessWidget {
                       try {
                         await state.pairHost(
                           host: address.text.trim(),
-                          port: int.tryParse(port.text.trim()) ??
+                          port:
+                              int.tryParse(port.text.trim()) ??
                               remoteDefaultPort,
                           code: code.text.trim(),
                         );

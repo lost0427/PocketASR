@@ -2,6 +2,9 @@ import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../app/components.dart';
+
 import 'package:path_provider/path_provider.dart';
 
 import '../../app/app_state.dart';
@@ -666,7 +669,7 @@ class _BenchPageState extends State<BenchPage> {
                 ),
               ),
               const SizedBox(width: 12),
-              OutlinedButton(
+              ActionButton.secondary(
                 onPressed: _running ? null : _pickAudio,
                 child: Text(
                   _audioName == null
@@ -686,7 +689,7 @@ class _BenchPageState extends State<BenchPage> {
           Row(
             children: [
               Expanded(
-                child: OutlinedButton.icon(
+                child: ActionButton.secondary(
                   onPressed: !_decodeRunning && !_running && _audioPath != null
                       ? _runDecodeCompare
                       : null,
@@ -724,7 +727,7 @@ class _BenchPageState extends State<BenchPage> {
           Row(
             children: [
               Expanded(
-                child: OutlinedButton.icon(
+                child: ActionButton.secondary(
                   onPressed: !_embedRunning && !_running && !_decodeRunning
                       ? _runEmbedCompare
                       : null,
@@ -764,7 +767,7 @@ class _BenchPageState extends State<BenchPage> {
         Row(
           children: [
             Expanded(
-              child: FilledButton.icon(
+              child: ActionButton.primary(
                 onPressed: canRun ? () => _run(setup.downloaded, store) : null,
                 icon: const Icon(Icons.play_arrow_rounded),
                 label: Text(l10n.benchRun),
@@ -775,7 +778,7 @@ class _BenchPageState extends State<BenchPage> {
             ),
             if (_running) ...[
               const SizedBox(width: 12),
-              OutlinedButton(
+              ActionButton.secondary(
                 onPressed: _cancelRequested ? null : _cancel,
                 child: Text(l10n.benchCancel),
               ),
@@ -802,7 +805,7 @@ class _BenchPageState extends State<BenchPage> {
           Row(
             children: [
               Expanded(
-                child: OutlinedButton.icon(
+                child: ActionButton.secondary(
                   onPressed: () => _export(true),
                   icon: const Icon(Icons.data_object, size: 18),
                   label: Text(l10n.benchExportJson),
@@ -810,7 +813,7 @@ class _BenchPageState extends State<BenchPage> {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: OutlinedButton.icon(
+                child: ActionButton.secondary(
                   onPressed: () => _export(false),
                   icon: const Icon(Icons.table_chart_outlined, size: 18),
                   label: Text(l10n.benchExportCsv),

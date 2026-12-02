@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+
+import '../../app/components.dart';
+
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/app_state.dart';
@@ -27,7 +30,7 @@ Future<void> handleAvailableUpdate(
   final installPath = File(Platform.resolvedExecutable).parent.path;
   final accepted = await showDialog<bool>(
     context: context,
-    builder: (context) => AlertDialog(
+    builder: (context) => AppDialog(
       title: Text(l10n.settingsUpdateAvailableTitle),
       content: SingleChildScrollView(
         child: Column(
@@ -55,11 +58,11 @@ Future<void> handleAvailableUpdate(
         ),
       ),
       actions: [
-        TextButton(
+        ActionButton.text(
           onPressed: () => Navigator.of(context).pop(false),
           child: Text(l10n.updateLater),
         ),
-        FilledButton(
+        ActionButton.primary(
           onPressed: () => Navigator.of(context).pop(true),
           child: Text(
             installable
@@ -122,7 +125,7 @@ Future<void> _install(
     showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: Text(l10n.updateInProgress),
         content: ValueListenableBuilder<_Progress>(
           valueListenable: progress,
@@ -130,14 +133,14 @@ Future<void> _install(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              LinearProgressIndicator(value: value.fraction),
+              AppProgress(value: value.fraction),
               const SizedBox(height: 12),
               Text(value.label),
             ],
           ),
         ),
         actions: [
-          TextButton(
+          ActionButton.text(
             onPressed: () => cancelled = true,
             child: Text(l10n.transcribeCancel),
           ),
@@ -173,11 +176,11 @@ Future<void> _install(
     navigator.pop();
     await showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: Text(l10n.updateFailed),
         content: Text('$error'),
         actions: [
-          TextButton(
+          ActionButton.text(
             onPressed: () => Navigator.of(context).pop(),
             child: Text(MaterialLocalizations.of(context).okButtonLabel),
           ),

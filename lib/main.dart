@@ -3,8 +3,11 @@ import 'dart:io' show Platform;
 
 import 'package:fluent_ui/fluent_ui.dart' as fluent;
 import 'package:flutter/foundation.dart';
+// Miuix 1.4 uses the SDK Material editor internally.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart' as legacy;
-import 'package:flutter_localizations/flutter_localizations.dart' as legacy_l10n;
+import 'package:flutter_localizations/flutter_localizations.dart'
+    as legacy_l10n;
 import 'package:flutter_miuix/miuix.dart' as miuix;
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
@@ -284,6 +287,7 @@ class _LocalizedApp extends StatelessWidget {
       navigatorKey: appNavigatorKey,
       localizationsDelegates: [
         ...appLocalizationsDelegates,
+        // ignore: deprecated_member_use
         if (useMiuix) legacy_l10n.GlobalMaterialLocalizations.delegate,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
@@ -387,7 +391,10 @@ class _HomeShellState extends State<HomeShell> {
       index: _index,
       children: [
         for (final (index, section) in sections.indexed)
-          TickerMode(enabled: index == _index, child: section.page),
+          ExcludeFocus(
+            excluding: index != _index,
+            child: TickerMode(enabled: index == _index, child: section.page),
+          ),
       ],
     );
     void select(int index) => setState(() => _index = index);
@@ -404,7 +411,7 @@ class _HomeShellState extends State<HomeShell> {
     if (state.androidStyle == AndroidStyle.miuix) {
       return Scaffold(
         body: miuix.MiuixScaffold(
-          topBar: miuix.MiuixTopAppBar(title: sections[_index].label),
+          topBar: miuix.MiuixSmallTopAppBar(title: sections[_index].label),
           bottomBar: miuix.MiuixNavigationBar(
             children: [
               for (final (index, section) in sections.indexed)
@@ -415,6 +422,14 @@ class _HomeShellState extends State<HomeShell> {
                     index == _index ? section.selectedIcon : section.icon,
                   ),
                   label: section.label,
+                  labelWidget: Text(
+                    section.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textScaler: MediaQuery.textScalerOf(context)
+                        .clamp(maxScaleFactor: 1.6),
+                    style: const TextStyle(height: 1.15),
+                  ),
                 ),
             ],
           ),

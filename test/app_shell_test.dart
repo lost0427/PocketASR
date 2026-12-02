@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' show PointerDeviceKind;
 
 import 'package:fluent_ui/fluent_ui.dart' as fluent;
 import 'package:flutter/foundation.dart';
@@ -109,7 +110,12 @@ void main() {
   testWidgets('Miuix switches in place and keeps the selected page', (
     tester,
   ) async {
-    await tester.pumpWidget(PocketAsrApp(modelLibrary: emptyLibrary()));
+    await tester.binding.setSurfaceSize(const Size(420, 850));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final database = AppDatabase.open();
+    await tester.pumpWidget(
+      PocketAsrApp(database: database, modelLibrary: emptyLibrary()),
+    );
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Miuix'));
@@ -120,6 +126,25 @@ void main() {
     expect(find.text('Monet colors'), findsOneWidget);
     final state = AppStateScope.of(tester.element(find.byType(HomeShell)));
     expect(state.androidStyle, AndroidStyle.miuix);
+    await tester.tap(find.text('Monet colors'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Custom').last);
+    await tester.pumpAndSettle();
+    expect(state.accentSource(AndroidStyle.miuix), AccentSource.custom);
+    expect(
+      state.accentSource(AndroidStyle.material),
+      AccentSource.defaultColor,
+    );
+
+    await tester.ensureVisible(find.text('Custom color'));
+    await tester.tap(find.text('Custom color'));
+    await tester.pumpAndSettle();
+    expect(find.byType(miuix.MiuixColorPicker), findsOneWidget);
+    await tester.tap(find.text('Apply color'));
+    await tester.pumpAndSettle();
+    expect(find.byType(miuix.MiuixColorPicker), findsNothing);
+    expect(database.getSetting('miuix_accent_color'), isNotNull);
+
     state.androidStyle = AndroidStyle.material;
     await tester.pumpAndSettle();
     expect(
@@ -147,6 +172,16 @@ void main() {
     final navigation = find.byType(fluent.NavigationView);
     expect(navigation, findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
+    final content = find.byType(fluent.ScaffoldPage);
+    final contentLeft = tester.getTopLeft(content).dx;
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: const Offset(32, 160));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(content).dx, contentLeft);
+    await mouse.moveTo(const Offset(800, 160));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(content).dx, contentLeft);
+    await mouse.removePointer();
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.digit4);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);

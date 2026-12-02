@@ -505,14 +505,7 @@ class _SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Text(
-      text,
-      style: theme.textTheme.labelLarge?.copyWith(
-        color: theme.colorScheme.primary,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.4,
-      ),
-    );
+    return Text(text, style: theme.textTheme.titleMedium);
   }
 }
 
@@ -690,10 +683,12 @@ class _ModelTile extends StatelessWidget {
                       ],
                     ),
                   ),
-              if (entry.license != null)
-                Text(entry.license!, style: detailStyle),
             ],
           ),
+          if (entry.license case final license?) ...[
+            const SizedBox(height: 8),
+            Text(license, style: detailStyle),
+          ],
           if (active) ...[
             const SizedBox(height: 12),
             AppProgress(value: job!.progress?.ratio),

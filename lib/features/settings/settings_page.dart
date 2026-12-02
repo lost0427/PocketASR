@@ -128,7 +128,7 @@ class _SettingsPageState extends State<SettingsPage> {
         _Card(
           child: Material(
             color: Colors.transparent,
-            child: SwitchListTile(
+            child: AppSwitchRow(
               contentPadding: EdgeInsets.zero,
               secondary: Icon(
                 Icons.auto_fix_high_outlined,
@@ -320,9 +320,8 @@ class _DownloadSourceControlState extends State<_DownloadSourceControl> {
           ),
         ),
         const SizedBox(height: 8),
-        SegmentedButton<ModelMirror>(
+        AppSegments<ModelMirror>(
           expandedInsets: EdgeInsets.zero,
-          showSelectedIcon: false,
           segments: [
             ButtonSegment(
               value: ModelMirror.official,
@@ -343,12 +342,9 @@ class _DownloadSourceControlState extends State<_DownloadSourceControl> {
         ),
         if (state.modelMirror == ModelMirror.custom) ...[
           const SizedBox(height: 10),
-          TextField(
+          AppTextField(
             controller: _host,
-            decoration: InputDecoration(
-              labelText: l10n.downloadCustomHost,
-              hintText: 'hf-mirror.com',
-            ),
+            label: l10n.downloadCustomHost,
             onChanged: (value) => state.modelMirrorHost = value,
           ),
         ],
@@ -360,9 +356,9 @@ class _DownloadSourceControlState extends State<_DownloadSourceControl> {
           ),
         ),
         const SizedBox(height: 6),
-        TextField(
+        AppTextField(
           controller: _prefix,
-          decoration: const InputDecoration(hintText: 'https://ghfast.top/'),
+          label: 'https://ghfast.top/',
           onChanged: (value) => state.githubPrefix = value,
         ),
         const SizedBox(height: 10),
@@ -424,9 +420,8 @@ class _ProxyControlState extends State<_ProxyControl> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SegmentedButton<ProxyMode>(
+        AppSegments<ProxyMode>(
           expandedInsets: EdgeInsets.zero,
-          showSelectedIcon: false,
           segments: [
             ButtonSegment(
               value: ProxyMode.system,
@@ -443,9 +438,9 @@ class _ProxyControlState extends State<_ProxyControl> {
         ),
         if (mode == ProxyMode.manual) ...[
           const SizedBox(height: 10),
-          TextField(
+          AppTextField(
             controller: _manual,
-            decoration: InputDecoration(hintText: l10n.proxyManualHint),
+            label: l10n.proxyManualHint,
             onChanged: (value) => state.proxyManual = value,
           ),
         ],
@@ -587,7 +582,7 @@ class _ThreadsControl extends StatelessWidget {
             ),
           ],
         ),
-        Slider(
+        AppSlider(
           value: state.threads.toDouble(),
           min: 1,
           max: sliderMax.toDouble(),
@@ -639,9 +634,8 @@ class _DecoderPreferenceControl extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
-        SegmentedButton<AudioDecoderPreference>(
+        AppSegments<AudioDecoderPreference>(
           expandedInsets: EdgeInsets.zero,
-          showSelectedIcon: false,
           segments: [
             ButtonSegment(
               value: AudioDecoderPreference.automatic,
@@ -701,9 +695,8 @@ class _ChunkControl extends StatelessWidget {
       children: [
         _ControlLabel(l10n.settingsChunkMode),
         const SizedBox(height: 10),
-        SegmentedButton<ChunkStrategy>(
+        AppSegments<ChunkStrategy>(
           expandedInsets: EdgeInsets.zero,
-          showSelectedIcon: false,
           segments: [
             ButtonSegment(
               value: ChunkStrategy.fixed,
@@ -763,7 +756,7 @@ class _ChunkControl extends StatelessWidget {
             ),
           ],
         ),
-        Slider(
+        AppSlider(
           value: state.chunkSeconds,
           min: AppState.minChunkSeconds,
           max: AppState.maxChunkSeconds,
@@ -792,7 +785,7 @@ class _ChunkControl extends StatelessWidget {
             Text(state.energyThreshold.toStringAsFixed(3), style: valueStyle),
           ],
         ),
-        Slider(
+        AppSlider(
           value: state.energyThreshold,
           min: AppState.minEnergyThreshold,
           max: AppState.maxEnergyThreshold,
@@ -813,7 +806,7 @@ class _ChunkControl extends StatelessWidget {
             ),
           ],
         ),
-        Slider(
+        AppSlider(
           value: state.speechPadMs.toDouble(),
           min: 0,
           max: AppState.maxSpeechPadMs.toDouble(),
@@ -857,7 +850,7 @@ class _ChunkControl extends StatelessWidget {
             Text(state.vadThreshold.toStringAsFixed(2), style: valueStyle),
           ],
         ),
-        Slider(
+        AppSlider(
           value: state.vadThreshold,
           min: AppState.minVadThreshold,
           max: AppState.maxVadThreshold,
@@ -877,7 +870,7 @@ class _ChunkControl extends StatelessWidget {
             ),
           ],
         ),
-        Slider(
+        AppSlider(
           value: state.vadMinSilenceSeconds,
           min: AppState.minVadMinSilence,
           max: AppState.maxVadMinSilence,
@@ -897,7 +890,7 @@ class _ChunkControl extends StatelessWidget {
             ),
           ],
         ),
-        Slider(
+        AppSlider(
           value: state.vadMinSpeechSeconds,
           min: AppState.minVadMinSpeech,
           max: AppState.maxVadMinSpeech,
@@ -917,7 +910,7 @@ class _ChunkControl extends StatelessWidget {
             ),
           ],
         ),
-        Slider(
+        AppSlider(
           value: state.vadPadMs.toDouble(),
           min: 0,
           max: AppState.maxVadPadMs.toDouble(),
@@ -935,7 +928,7 @@ class _ChunkControl extends StatelessWidget {
             ),
           ],
         ),
-        Slider(
+        AppSlider(
           value: state.vadMaxSeconds,
           min: AppState.minVadMaxSeconds,
           max: AppState.maxVadMaxSeconds,
@@ -1016,7 +1009,7 @@ class _UpdatesSectionState extends State<_UpdatesSection> {
                   onTap: _check,
                 ),
                 if (Platform.isWindows)
-                  SwitchListTile(
+                  AppSwitchRow(
                     contentPadding: EdgeInsets.zero,
                     title: Text(l10n.updateStartupCheck),
                     value: state.updateCheckStartup,
