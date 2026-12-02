@@ -265,6 +265,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('General'), findsOneWidget);
     expect(material, findsNothing);
+    expect(find.text('30'), findsOneWidget);
     final picker = find.text('Choose downloaded model');
     await tester.ensureVisible(picker);
     await tester.tap(picker);
