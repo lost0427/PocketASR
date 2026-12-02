@@ -67,18 +67,24 @@ class _DesktopShellState extends State<DesktopShell> {
 
   @override
   Widget build(BuildContext context) {
+    const headerHeight = 32.0;
     fluent.NavigationPane pane(fluent.PaneDisplayMode mode) {
       final expanded = mode == fluent.PaneDisplayMode.expanded;
       return fluent.NavigationPane(
         selected: widget.index,
         onChanged: _select,
         displayMode: mode,
-        size: fluent.NavigationPaneSize(
+        size: const fluent.NavigationPaneSize(
           openWidth: 184,
-          headerHeight: expanded ? 10 : 40,
+          headerHeight: headerHeight,
         ),
         header: expanded ? const SizedBox.shrink() : null,
-        toggleButton: expanded ? null : const fluent.PaneToggleButton(),
+        toggleButton: expanded
+            ? null
+            : const SizedBox(
+                height: headerHeight,
+                child: fluent.PaneToggleButton(),
+              ),
         items: [
           for (var i = 0; i < widget.destinations.length - 1; i++) _item(i),
         ],
