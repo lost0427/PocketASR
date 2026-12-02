@@ -1,4 +1,7 @@
 {
+  "queueChooseTask": "选择队列任务",
+  "queueFollowTask": "跟随当前任务",
+  "queueOpen": "打开队列",
   "recordStart": "录制音频",
   "recordStop": "停止并使用录音",
   "recordDiscard": "放弃录音",

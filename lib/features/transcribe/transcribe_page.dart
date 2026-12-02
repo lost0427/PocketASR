@@ -18,6 +18,8 @@ import '../models/model_picker.dart';
 import '../../remote/remote_outbox.dart';
 import '../../remote/remote_protocol.dart';
 import '../remote/remote_widgets.dart';
+import '../queue/queue_activity.dart';
+import '../queue/transcription_queue.dart';
 import 'transcription_service.dart';
 import 'recording_controls.dart';
 import '../../l10n/app_localizations.dart';
@@ -40,6 +42,8 @@ class TranscribePage extends StatefulWidget {
     this.metricsSamplerFactory,
     this.modelLibrary,
     this.onManageModels,
+    this.queue,
+    this.onOpenQueue,
   });
 
   /// The engine to report status for; resolved from `AppState.engine` in
@@ -55,6 +59,8 @@ class TranscribePage extends StatefulWidget {
   final TranscriptionService? service;
   final ModelLibrary? modelLibrary;
   final VoidCallback? onManageModels;
+  final TranscriptionQueue? queue;
+  final VoidCallback? onOpenQueue;
 
   /// Builds the process metrics sampler used only while a run is active.
   /// Tests inject a sampler with fixed readings; production uses the real
@@ -571,13 +577,11 @@ class _TranscribePageState extends State<TranscribePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    l10n.transcribeBody,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      height: 1.5,
+                  if (widget.queue case final queue?)
+                    QueueActivity(
+                      queue: queue,
+                      onOpenQueue: widget.onOpenQueue,
                     ),
-                  ),
                   if (state != null && state.remoteHosts.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     RemoteTargetBar(state: state),
@@ -648,234 +652,236 @@ class _TranscribePageState extends State<TranscribePage> {
                     if (state != null)
                       RemoteOutboxCard(state: state, hostId: remote.id),
                   ] else ...[
-                  _SectionLabel(l10n.transcribeEngineSection),
-                  const SizedBox(height: 12),
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final modelTile = _StatusTile(
-                        icon: Icons.layers_outlined,
-                        label: l10n.transcribeModel,
-                        valueChild: state == null
-                            ? Text(
-                                l10n.transcribeModelNone,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.titleMedium,
-                              )
-                            : SelectedModelName(
-                                library: widget.modelLibrary,
-                                state: state,
-                                emptyLabel: l10n.transcribeModelNone,
-                                style: theme.textTheme.titleMedium,
-                              ),
-                      );
-                      final engineTile = _StatusTile(
-                        icon: Icons.memory_outlined,
-                        label: l10n.transcribeEngineSection,
-                        value: widget.engine.id,
-                      );
-                      final backendTile = _StatusTile(
-                        icon: Icons.developer_board_outlined,
-                        label: l10n.transcribeBackend,
-                        value: _backendLabel(capabilities, l10n),
-                      );
-
-                      if (constraints.maxWidth >= 480) {
-                        return Row(
-                          children: [
-                            Expanded(flex: 2, child: modelTile),
-                            const SizedBox(width: 12),
-                            Expanded(child: engineTile),
-                            const SizedBox(width: 12),
-                            Expanded(child: backendTile),
-                          ],
+                    _SectionLabel(l10n.transcribeEngineSection),
+                    const SizedBox(height: 12),
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final modelTile = _StatusTile(
+                          icon: Icons.layers_outlined,
+                          label: l10n.transcribeModel,
+                          valueChild: state == null
+                              ? Text(
+                                  l10n.transcribeModelNone,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleMedium,
+                                )
+                              : SelectedModelName(
+                                  library: widget.modelLibrary,
+                                  state: state,
+                                  emptyLabel: l10n.transcribeModelNone,
+                                  style: theme.textTheme.titleMedium,
+                                ),
                         );
-                      }
-                      if (constraints.maxWidth >= 300) {
+                        final engineTile = _StatusTile(
+                          icon: Icons.memory_outlined,
+                          label: l10n.transcribeEngineSection,
+                          value: widget.engine.id,
+                        );
+                        final backendTile = _StatusTile(
+                          icon: Icons.developer_board_outlined,
+                          label: l10n.transcribeBackend,
+                          value: _backendLabel(capabilities, l10n),
+                        );
+
+                        if (constraints.maxWidth >= 480) {
+                          return Row(
+                            children: [
+                              Expanded(flex: 2, child: modelTile),
+                              const SizedBox(width: 12),
+                              Expanded(child: engineTile),
+                              const SizedBox(width: 12),
+                              Expanded(child: backendTile),
+                            ],
+                          );
+                        }
+                        if (constraints.maxWidth >= 300) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              modelTile,
+                              const SizedBox(height: 12),
+                              Row(
+                                children: [
+                                  Expanded(child: engineTile),
+                                  const SizedBox(width: 12),
+                                  Expanded(child: backendTile),
+                                ],
+                              ),
+                            ],
+                          );
+                        }
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             modelTile,
                             const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                Expanded(child: engineTile),
-                                const SizedBox(width: 12),
-                                Expanded(child: backendTile),
-                              ],
-                            ),
+                            engineTile,
+                            const SizedBox(height: 12),
+                            backendTile,
                           ],
                         );
-                      }
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          modelTile,
-                          const SizedBox(height: 12),
-                          engineTile,
-                          const SizedBox(height: 12),
-                          backendTile,
-                        ],
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed:
-                        running ||
-                            busyElsewhere ||
-                            state == null ||
-                            widget.modelLibrary == null
-                        ? null
-                        : _pickModel,
-                    icon: const Icon(Icons.model_training_outlined),
-                    label: Text(
-                      modelPath == null
-                          ? l10n.transcribeChooseModel
-                          : l10n.transcribeChangeModel,
+                      },
                     ),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(44),
-                    ),
-                  ),
-                  if (selectionProblem != null) ...[
                     const SizedBox(height: 12),
-                    _Hint(
-                      icon: Icons.warning_amber_rounded,
-                      text: l10n.messageForModelSelectionProblem(
-                        selectionProblem,
+                    OutlinedButton.icon(
+                      onPressed:
+                          running ||
+                              busyElsewhere ||
+                              state == null ||
+                              widget.modelLibrary == null
+                          ? null
+                          : _pickModel,
+                      icon: const Icon(Icons.model_training_outlined),
+                      label: Text(
+                        modelPath == null
+                            ? l10n.transcribeChooseModel
+                            : l10n.transcribeChangeModel,
                       ),
-                      color: scheme.error,
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(44),
+                      ),
                     ),
-                  ] else if (widget.state?.modelSelectionMissing ?? false) ...[
-                    const SizedBox(height: 12),
-                    _Hint(
-                      icon: Icons.warning_amber_rounded,
-                      text: l10n.modelSelectionMissing,
-                      color: scheme.error,
-                    ),
-                  ] else if (modelPath == null) ...[
-                    const SizedBox(height: 12),
-                    _Hint(
-                      icon: Icons.info_outline,
-                      text: l10n.transcribeModelRequired,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ] else if (busyElsewhere) ...[
-                    const SizedBox(height: 12),
-                    _Hint(
-                      icon: Icons.sync,
-                      text: l10n.engineBusyNote,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ],
-                  if (needsVadModel) ...[
-                    const SizedBox(height: 12),
-                    _Hint(
-                      icon: Icons.warning_amber_rounded,
-                      text: l10n.vadModelRequired,
-                      color: scheme.error,
-                    ),
-                  ],
-                  if (_error != null) ...[
-                    const SizedBox(height: 12),
-                    Text(_error!, style: TextStyle(color: scheme.error)),
-                  ],
-                  if (neuralSelected) ...[
-                    const SizedBox(height: 16),
-                    _buildVadPreview(context),
-                  ],
-                  const SizedBox(height: 24),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: FilledButton.icon(
-                          onPressed: canStart ? _start : null,
-                          icon: const Icon(Icons.play_arrow_rounded),
-                          label: Text(l10n.transcribeStart),
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size.fromHeight(52),
-                            textStyle: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
+                    if (selectionProblem != null) ...[
+                      const SizedBox(height: 12),
+                      _Hint(
+                        icon: Icons.warning_amber_rounded,
+                        text: l10n.messageForModelSelectionProblem(
+                          selectionProblem,
+                        ),
+                        color: scheme.error,
+                      ),
+                    ] else if (widget.state?.modelSelectionMissing ??
+                        false) ...[
+                      const SizedBox(height: 12),
+                      _Hint(
+                        icon: Icons.warning_amber_rounded,
+                        text: l10n.modelSelectionMissing,
+                        color: scheme.error,
+                      ),
+                    ] else if (modelPath == null) ...[
+                      const SizedBox(height: 12),
+                      _Hint(
+                        icon: Icons.info_outline,
+                        text: l10n.transcribeModelRequired,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ] else if (busyElsewhere) ...[
+                      const SizedBox(height: 12),
+                      _Hint(
+                        icon: Icons.sync,
+                        text: l10n.engineBusyNote,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ],
+                    if (needsVadModel) ...[
+                      const SizedBox(height: 12),
+                      _Hint(
+                        icon: Icons.warning_amber_rounded,
+                        text: l10n.vadModelRequired,
+                        color: scheme.error,
+                      ),
+                    ],
+                    if (_error != null) ...[
+                      const SizedBox(height: 12),
+                      Text(_error!, style: TextStyle(color: scheme.error)),
+                    ],
+                    if (neuralSelected) ...[
+                      const SizedBox(height: 16),
+                      _buildVadPreview(context),
+                    ],
+                    const SizedBox(height: 24),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed: canStart ? _start : null,
+                            icon: const Icon(Icons.play_arrow_rounded),
+                            label: Text(l10n.transcribeStart),
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size.fromHeight(52),
+                              textStyle: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      if (running) ...[
-                        const SizedBox(width: 12),
-                        OutlinedButton(
-                          onPressed: _cancelRequested ? null : _cancelRun,
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(0, 52),
+                        if (running) ...[
+                          const SizedBox(width: 12),
+                          OutlinedButton(
+                            onPressed: _cancelRequested ? null : _cancelRun,
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 52),
+                            ),
+                            child: Text(
+                              _cancelRequested
+                                  ? l10n.transcribeCancelling
+                                  : l10n.transcribeCancel,
+                            ),
                           ),
-                          child: Text(
-                            _cancelRequested
-                                ? l10n.transcribeCancelling
-                                : l10n.transcribeCancel,
-                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 28),
+                    _SectionLabel(l10n.transcribeMetrics),
+                    const SizedBox(height: 12),
+                    _ProgressPanel(
+                      // A cooperative cancel is not instant: say so while the
+                      // abort is still landing, instead of faking a stopped run.
+                      label: !running
+                          ? l10n.transcribeProgressIdle
+                          : _cancelRequested
+                          ? l10n.transcribeCancelling
+                          : _stageLabel(l10n, _stage),
+                      value:
+                          running && _stage != TranscriptionStage.transcribing
+                          ? null
+                          : _progress ?? 0,
+                    ),
+                    const SizedBox(height: 12),
+                    _MetricsGrid(
+                      charsPerSec: _charsPerSec,
+                      rtf: _rtf,
+                      elapsed: _elapsed,
+                      cpuPercent: _cpuPercent,
+                      memoryBytes: _memoryBytes,
+                      decoderInfo: _decoderInfo,
+                    ),
+                    const SizedBox(height: 28),
+                    Wrap(
+                      spacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        _SectionLabel(l10n.transcribeResult),
+                        TextButton.icon(
+                          onPressed: hasResult ? _copy : null,
+                          icon: const Icon(Icons.copy_all_outlined, size: 18),
+                          label: Text(l10n.transcribeCopy),
+                        ),
+                        TextButton.icon(
+                          onPressed: hasResult ? _exportTxt : null,
+                          icon: const Icon(Icons.download_outlined, size: 18),
+                          label: Text(l10n.transcribeExportTxt),
                         ),
                       ],
-                    ],
-                  ),
-                  const SizedBox(height: 28),
-                  _SectionLabel(l10n.transcribeMetrics),
-                  const SizedBox(height: 12),
-                  _ProgressPanel(
-                    // A cooperative cancel is not instant: say so while the
-                    // abort is still landing, instead of faking a stopped run.
-                    label: !running
-                        ? l10n.transcribeProgressIdle
-                        : _cancelRequested
-                        ? l10n.transcribeCancelling
-                        : _stageLabel(l10n, _stage),
-                    value: running && _stage != TranscriptionStage.transcribing
-                        ? null
-                        : _progress ?? 0,
-                  ),
-                  const SizedBox(height: 12),
-                  _MetricsGrid(
-                    charsPerSec: _charsPerSec,
-                    rtf: _rtf,
-                    elapsed: _elapsed,
-                    cpuPercent: _cpuPercent,
-                    memoryBytes: _memoryBytes,
-                    decoderInfo: _decoderInfo,
-                  ),
-                  const SizedBox(height: 28),
-                  Wrap(
-                    spacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      _SectionLabel(l10n.transcribeResult),
-                      TextButton.icon(
-                        onPressed: hasResult ? _copy : null,
-                        icon: const Icon(Icons.copy_all_outlined, size: 18),
-                        label: Text(l10n.transcribeCopy),
-                      ),
-                      TextButton.icon(
-                        onPressed: hasResult ? _exportTxt : null,
-                        icon: const Icon(Icons.download_outlined, size: 18),
-                        label: Text(l10n.transcribeExportTxt),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  _Panel(
-                    child: transcript.isNotEmpty
-                        ? SelectableText(
-                            transcript,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              height: 1.5,
+                    ),
+                    const SizedBox(height: 4),
+                    _Panel(
+                      child: transcript.isNotEmpty
+                          ? SelectableText(
+                              transcript,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                height: 1.5,
+                              ),
+                            )
+                          : Text(
+                              l10n.transcribeResultEmpty,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                                height: 1.5,
+                              ),
                             ),
-                          )
-                        : Text(
-                            l10n.transcribeResultEmpty,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                              height: 1.5,
-                            ),
-                          ),
-                  ),
+                    ),
                   ],
                 ],
               ),
@@ -948,9 +954,7 @@ class _TranscribePageState extends State<TranscribePage> {
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontFamily: 'Consolas',
-            ),
+            style: theme.textTheme.titleSmall?.copyWith(fontFamily: 'Consolas'),
           ),
         ],
       ),
@@ -1003,9 +1007,7 @@ class _TranscribePageState extends State<TranscribePage> {
           onPressed: canSend ? () => _sendRemote(remote) : null,
           icon: const Icon(Icons.computer, size: 18),
           label: Text(l10n.remoteSend),
-          style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(40),
-          ),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(40)),
         ),
         if (_error != null) ...[
           const SizedBox(height: 10),
@@ -1016,7 +1018,10 @@ class _TranscribePageState extends State<TranscribePage> {
         infoRow(
           l10n.transcribeModel,
           state == null
-              ? Text(l10n.transcribeModelNone, style: theme.textTheme.bodyMedium)
+              ? Text(
+                  l10n.transcribeModelNone,
+                  style: theme.textTheme.bodyMedium,
+                )
               : SelectedModelName(
                   library: widget.modelLibrary,
                   state: state,
@@ -1117,9 +1122,7 @@ class _TranscribePageState extends State<TranscribePage> {
               const SizedBox(width: 8),
               OutlinedButton(
                 onPressed: _cancelRequested ? null : _cancelRun,
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 40),
-                ),
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
                 child: Text(
                   _cancelRequested
                       ? l10n.transcribeCancelling
@@ -1173,6 +1176,11 @@ class _TranscribePageState extends State<TranscribePage> {
                           ),
                         ],
                       ),
+                      if (widget.queue case final queue?)
+                        QueueActivity(
+                          queue: queue,
+                          onOpenQueue: widget.onOpenQueue,
+                        ),
                       const SizedBox(height: 12),
                       TimelineStrip(
                         progress: running || hasResult ? _progress ?? 0 : null,
@@ -1683,7 +1691,12 @@ class _MetricsGrid extends StatelessWidget {
         rtf?.toStringAsFixed(2) ?? unknown,
         null,
       ),
-      (l10n.metricElapsed, Icons.schedule, _formatElapsed(elapsed) ?? unknown, null),
+      (
+        l10n.metricElapsed,
+        Icons.schedule,
+        _formatElapsed(elapsed) ?? unknown,
+        null,
+      ),
       (
         l10n.metricCpu,
         Icons.memory,

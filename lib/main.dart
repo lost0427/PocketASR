@@ -15,6 +15,7 @@ import 'features/models/models_page.dart';
 import 'features/models/model_library.dart';
 import 'features/history/history_page.dart';
 import 'features/queue/queue_page.dart';
+import 'features/queue/transcription_queue.dart';
 import 'features/settings/settings_page.dart';
 import 'features/transcribe/transcribe_page.dart';
 import 'features/update/update_dialog.dart';
@@ -96,9 +97,8 @@ class _PocketAsrAppState extends State<PocketAsrApp>
   Future<void> _checkForUpdates() async {
     if (!_state.updateCheckStartup) return;
     try {
-      final info = await ReleaseChecker(
-        currentVersion: settingsAppVersion,
-      ).check();
+      final info = await ReleaseChecker(currentVersion: settingsAppVersion)
+          .check();
       if (!_state.updateCheckStartup ||
           info == null ||
           info.version == _state.skippedUpdateVersion) {
@@ -205,10 +205,17 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
+  final _queue = TranscriptionQueue();
   late final ModelLibrary _modelLibrary =
       widget.modelLibrary ?? ModelLibrary.local();
 
   void _openModels() => setState(() => _index = 3);
+
+  @override
+  void dispose() {
+    _queue.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -230,6 +237,8 @@ class _HomeShellState extends State<HomeShell> {
           transcriptRepo: state.transcriptRepo,
           modelLibrary: _modelLibrary,
           onManageModels: _openModels,
+          queue: _queue,
+          onOpenQueue: () => setState(() => _index = 1),
         ),
       ),
       ShellDestination(
@@ -242,6 +251,7 @@ class _HomeShellState extends State<HomeShell> {
           transcriptRepo: state.transcriptRepo,
           modelLibrary: _modelLibrary,
           onManageModels: _openModels,
+          queue: _queue,
         ),
       ),
       ShellDestination(

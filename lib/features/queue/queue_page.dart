@@ -13,6 +13,7 @@ import '../models/model_library.dart';
 import '../models/model_picker.dart';
 import '../remote/remote_widgets.dart';
 import '../transcribe/transcription_service.dart';
+import 'queue_activity.dart';
 import 'queue_worker.dart';
 import 'transcription_queue.dart';
 
@@ -32,6 +33,7 @@ class QueuePage extends StatefulWidget {
     this.service,
     this.modelLibrary,
     this.onManageModels,
+    this.queue,
   });
 
   final AsrEngine engine;
@@ -44,13 +46,14 @@ class QueuePage extends StatefulWidget {
   final TranscriptionService? service;
   final ModelLibrary? modelLibrary;
   final VoidCallback? onManageModels;
+  final TranscriptionQueue? queue;
 
   @override
   State<QueuePage> createState() => _QueuePageState();
 }
 
 class _QueuePageState extends State<QueuePage> {
-  final _queue = TranscriptionQueue();
+  late final _queue = widget.queue ?? TranscriptionQueue();
   QueueWorker? _worker;
 
   /// Monotonic suffix so the same file added twice yields two distinct ids
@@ -82,7 +85,7 @@ class _QueuePageState extends State<QueuePage> {
 
   @override
   void dispose() {
-    _queue.dispose();
+    if (widget.queue == null) _queue.dispose();
     super.dispose();
   }
 
@@ -189,32 +192,13 @@ class _QueuePageState extends State<QueuePage> {
     );
   }
 
-  String _statusLabel(AppLocalizations l10n, TranscriptionJobStatus status) =>
-      switch (status) {
-        TranscriptionJobStatus.pending => l10n.queueStatusPending,
-        TranscriptionJobStatus.running => l10n.queueStatusRunning,
-        TranscriptionJobStatus.cancelling => l10n.queueStatusCancelling,
-        TranscriptionJobStatus.done => l10n.queueStatusDone,
-        TranscriptionJobStatus.failed => l10n.queueStatusFailed,
-        TranscriptionJobStatus.cancelled => l10n.queueStatusCancelled,
-      };
-
-  String _stageLabel(AppLocalizations l10n, TranscriptionStage stage) =>
-      switch (stage) {
-        TranscriptionStage.decoding => l10n.transcribeStageDecoding,
-        TranscriptionStage.analyzing => l10n.transcribeStageAnalyzing,
-        TranscriptionStage.segmenting => l10n.transcribeStageSegmenting,
-        TranscriptionStage.loadingModel => l10n.transcribeStageLoadingModel,
-        TranscriptionStage.transcribing => l10n.transcribeStageTranscribing,
-        TranscriptionStage.finalizing => l10n.transcribeStageFinalizing,
-      };
-
   String _jobStatusLabel(AppLocalizations l10n, TranscriptionJob job) {
-    final stage = job.stage;
-    if (job.status == TranscriptionJobStatus.running && stage != null) {
-      return _stageLabel(l10n, stage);
+    final label = queueJobLabel(l10n, job);
+    final progress = job.progress;
+    if (job.status != TranscriptionJobStatus.running || progress == null) {
+      return label;
     }
-    return _statusLabel(l10n, job.status);
+    return '$label · ${(progress * 100).round()}%';
   }
 
   @override
@@ -296,7 +280,8 @@ class _QueuePageState extends State<QueuePage> {
               color: scheme.error,
             ),
           )
-        else if (remote == null && (widget.state?.modelSelectionMissing ?? false))
+        else if (remote == null &&
+            (widget.state?.modelSelectionMissing ?? false))
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: _Note(
@@ -446,9 +431,7 @@ class _QueuePageState extends State<QueuePage> {
               const SizedBox(width: 12),
               OutlinedButton.icon(
                 onPressed:
-                    running ||
-                        busyElsewhere ||
-                        widget.modelLibrary == null
+                    running || busyElsewhere || widget.modelLibrary == null
                     ? null
                     : _pickModel,
                 icon: const Icon(Icons.model_training_outlined, size: 18),

@@ -269,6 +269,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get queueStatusPending => 'Pending';
 
   @override
+  String get queueChooseTask => 'Choose a queue task';
+
+  @override
+  String get queueFollowTask => 'Follow current task';
+
+  @override
+  String get queueOpen => 'Open queue';
+
+  @override
   String get queueStatusRunning => 'Running';
 
   @override

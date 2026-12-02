@@ -58,6 +58,7 @@ class QueueWorker {
             chunkSettings: chunkSettings,
             neuralVad: neuralVad,
             onStage: (stage) => queue.updateStage(id, stage),
+            onProgress: (progress) => queue.updateProgress(id, progress),
             isCancelled: () => queue.isCancelling(id),
           );
           // A cancel that landed after the engine returned: discard the text
@@ -79,7 +80,7 @@ class QueueWorker {
             rtf: result.rtf,
             totalMs: result.elapsed.inMilliseconds,
           );
-          queue.complete(id);
+          queue.complete(id, result);
         } on EngineCancelledException {
           // Requested cancellation, surfaced when the native call returned.
           queue.markCancelled(id);

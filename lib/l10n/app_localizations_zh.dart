@@ -259,6 +259,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get queueStatusPending => '排队中';
 
   @override
+  String get queueChooseTask => '选择队列任务';
+
+  @override
+  String get queueFollowTask => '跟随当前任务';
+
+  @override
+  String get queueOpen => '打开队列';
+
+  @override
   String get queueStatusRunning => '运行中';
 
   @override

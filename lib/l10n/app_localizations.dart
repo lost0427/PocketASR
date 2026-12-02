@@ -580,6 +580,24 @@ abstract class AppLocalizations {
   /// **'Pending'**
   String get queueStatusPending;
 
+  /// No description provided for @queueChooseTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a queue task'**
+  String get queueChooseTask;
+
+  /// No description provided for @queueFollowTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow current task'**
+  String get queueFollowTask;
+
+  /// No description provided for @queueOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open queue'**
+  String get queueOpen;
+
   /// No description provided for @queueStatusRunning.
   ///
   /// In en, this message translates to:

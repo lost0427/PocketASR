@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart';
 
+import '../../core/text/token_counter.dart';
+import '../../engine/asr_engine.dart';
+import '../transcribe/transcription_service.dart' show TranscriptionJobResult;
 import '../transcribe/transcription_stage.dart';
 
 /// Lifecycle of a queued transcription.
@@ -45,6 +48,11 @@ class TranscriptionJob {
 
   /// Current processing phase while [status] is running.
   TranscriptionStage? stage;
+
+  double? progress;
+  Duration? elapsed;
+  double? rtf;
+  double? charsPerSecond;
 
   bool get isFinished =>
       status == TranscriptionJobStatus.done ||
@@ -158,6 +166,10 @@ class TranscriptionQueue extends ChangeNotifier {
     job.status = TranscriptionJobStatus.pending;
     job.error = null;
     job.stage = null;
+    job.progress = null;
+    job.elapsed = null;
+    job.rtf = null;
+    job.charsPerSecond = null;
     notifyListeners();
     return true;
   }
@@ -178,13 +190,19 @@ class TranscriptionQueue extends ChangeNotifier {
   }
 
   /// Marks a running job done. Returns false when it isn't running.
-  bool complete(String id) {
+  bool complete(String id, [TranscriptionJobResult? result]) {
     final job = byId(id);
     if (job == null || job.status != TranscriptionJobStatus.running) {
       return false;
     }
     job.status = TranscriptionJobStatus.done;
     job.stage = null;
+    job.progress = 1;
+    if (result != null) {
+      job.elapsed = result.elapsed;
+      job.rtf = result.rtf;
+      job.charsPerSecond = graphemesPerSecond(result.text, result.elapsed);
+    }
     notifyListeners();
     return true;
   }
@@ -213,5 +231,18 @@ class TranscriptionQueue extends ChangeNotifier {
     job.stage = stage;
     notifyListeners();
     return true;
+  }
+
+  void updateProgress(String id, TranscribeProgress progress) {
+    final job = byId(id);
+    if (job == null || job.status != TranscriptionJobStatus.running) return;
+    if (progress.ratio >= 0) job.progress = progress.ratio.clamp(0.0, 1.0);
+    job.elapsed = progress.elapsed;
+    final text = progress.completedChunkText;
+    final elapsed = progress.completedChunkElapsed;
+    if (text != null && elapsed != null && elapsed.inMicroseconds > 0) {
+      job.charsPerSecond = graphemesPerSecond(text, elapsed);
+    }
+    notifyListeners();
   }
 }

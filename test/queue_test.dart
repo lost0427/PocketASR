@@ -50,6 +50,28 @@ class _RecordingService extends TranscriptionService {
 }
 
 void main() {
+  test('progress belongs to one queue entry and clears on retry', () {
+    final queue = TranscriptionQueue()..add(job('a'))..add(job('b'));
+    const update = TranscribeProgress(
+      ratio: .4,
+      elapsed: Duration(seconds: 2),
+      completedChunkText: 'yes',
+      completedChunkElapsed: Duration(seconds: 1),
+    );
+    queue.claimNext();
+    queue.updateProgress('a', update);
+    queue.updateProgress('b', update);
+    expect(queue.byId('a')?.progress, .4);
+    expect(queue.byId('a')?.elapsed, const Duration(seconds: 2));
+    expect(queue.byId('a')?.charsPerSecond, 3);
+    expect(queue.byId('b')?.progress, isNull);
+    queue.fail('a');
+    queue.retry('a');
+    expect(queue.byId('a')?.progress, isNull);
+    expect(queue.byId('a')?.elapsed, isNull);
+    queue.dispose();
+  });
+
   test('add appends in insertion order and remove drops by id', () {
     final queue = TranscriptionQueue();
     queue.add(job('a'));
