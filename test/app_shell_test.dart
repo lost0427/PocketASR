@@ -10,8 +10,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_asr/app/app_state.dart';
 import 'package:pocket_asr/app/appearance.dart';
 import 'package:pocket_asr/data/db.dart';
+import 'package:pocket_asr/engine/asr_engine.dart';
 import 'package:pocket_asr/engine/model_catalog.dart';
 import 'package:pocket_asr/features/models/model_library.dart';
+import 'package:pocket_asr/features/queue/queue_activity.dart';
+import 'package:pocket_asr/features/queue/transcription_queue.dart';
+import 'package:pocket_asr/l10n/app_delegates.dart';
+import 'package:pocket_asr/l10n/app_localizations.dart';
 import 'package:pocket_asr/main.dart';
 
 void main() {
@@ -105,6 +110,40 @@ void main() {
     await tester.tap(find.text('Queue'));
     await tester.pumpAndSettle();
     expect(find.text('SenseVoice Small'), findsOneWidget);
+  });
+
+  testWidgets('queue activity follows the running file', (tester) async {
+    final queue = TranscriptionQueue()
+      ..add(TranscriptionJob(id: 'first', audioPath: 'first.wav'))
+      ..add(TranscriptionJob(id: 'second', audioPath: 'second.wav'));
+    addTearDown(queue.dispose);
+    queue.claimNext();
+    queue.updateProgress(
+      'first',
+      const TranscribeProgress(ratio: .37, elapsed: Duration(seconds: 2)),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(body: QueueActivity(queue: queue)),
+      ),
+    );
+    expect(find.text('first.wav'), findsOneWidget);
+    expect(find.textContaining('37%'), findsOneWidget);
+    expect(find.text('Pending 1'), findsOneWidget);
+
+    queue.complete('first');
+    queue.claimNext();
+    queue.updateProgress(
+      'second',
+      const TranscribeProgress(ratio: .2, elapsed: Duration(seconds: 1)),
+    );
+    await tester.pump();
+    expect(find.text('second.wav'), findsOneWidget);
+    expect(find.textContaining('20%'), findsOneWidget);
+    expect(find.text('Done 1'), findsOneWidget);
   });
 
   testWidgets('Miuix switches in place and keeps the selected page', (
