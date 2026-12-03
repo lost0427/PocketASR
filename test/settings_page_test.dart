@@ -87,10 +87,14 @@ void main() {
     final state = AppState();
     await pumpSettings(tester, state);
 
+    await tester.tap(find.text('Appearance'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Dark'));
     await tester.pumpAndSettle();
     expect(state.themeMode, ThemeMode.dark);
 
+    await tester.tap(find.text('Language'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('中文'));
     await tester.pumpAndSettle();
     expect(state.locale, const Locale('zh'));
@@ -132,6 +136,8 @@ void main() {
 
     expect(find.byType(Slider), findsWidgets);
 
+    await tester.tap(find.text('Audio decoder'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Prefer hardware'));
     await tester.pumpAndSettle();
     expect(state.audioDecoderPreference, AudioDecoderPreference.preferHardware);
@@ -189,7 +195,10 @@ void main() {
     await pumpSettings(tester, state);
 
     // Switch to energy detection (a loudness gate, never called a neural VAD).
-    await tester.ensureVisible(find.text('Energy detection'));
+    final mode = find.text('Mode');
+    await tester.ensureVisible(mode);
+    await tester.pumpAndSettle();
+    await tester.tap(mode);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Energy detection'));
     await tester.pumpAndSettle();

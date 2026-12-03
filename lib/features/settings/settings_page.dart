@@ -25,6 +25,7 @@ import '../models/model_picker.dart';
 import '../remote/remote_widgets.dart';
 import '../update/update_dialog.dart';
 import 'appearance_settings.dart';
+import 'settings_choice.dart';
 
 /// Version shown in About. Keep in step with `pubspec.yaml` (`version:`).
 const String settingsAppVersion = '1.1.3';
@@ -80,7 +81,7 @@ class SettingsPage extends StatelessWidget {
             children: [
               _ThreadsControl(state: state),
               if (showDecoder) ...[
-                const SizedBox(height: 20),
+                const SizedBox(height: 12),
                 _DecoderPreferenceControl(state: state),
               ],
             ],
@@ -267,33 +268,16 @@ class _DownloadSourceControlState extends State<_DownloadSourceControl> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _SettingChoice(
-          title: Text(
-            l10n.downloadModelsSource,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-          control: AppSegments<ModelMirror>(
-            expandedInsets: EdgeInsets.zero,
-            segments: [
-              ButtonSegment(
-                value: ModelMirror.official,
-                label: Text(l10n.downloadOfficial),
-              ),
-              ButtonSegment(
-                value: ModelMirror.hfMirror,
-                label: Text(l10n.downloadHfMirror),
-              ),
-              ButtonSegment(
-                value: ModelMirror.custom,
-                label: Text(l10n.downloadCustom),
-              ),
-            ],
-            selected: {state.modelMirror},
-            onSelectionChanged: (selection) =>
-                state.modelMirror = selection.first,
-          ),
+        SettingsChoice<ModelMirror>(
+          title: l10n.downloadModelsSource,
+          horizontalPadding: 0,
+          value: state.modelMirror,
+          options: {
+            ModelMirror.official: l10n.downloadOfficial,
+            ModelMirror.hfMirror: l10n.downloadHfMirror,
+            ModelMirror.custom: l10n.downloadCustom,
+          },
+          onChanged: (value) => state.modelMirror = value,
         ),
         if (windows || state.modelMirror == ModelMirror.custom) ...[
           const SizedBox(height: 10),
@@ -580,57 +564,18 @@ class _DecoderPreferenceControl extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = AppViewTheme.of(context);
-    final scheme = theme.colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            AppIcon(
-              Icons.audio_file_outlined,
-              size: 18,
-              color: scheme.onSurfaceVariant,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                l10n.settingsDecoderPreference,
-                style: theme.textTheme.bodyMedium,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        AppSegments<AudioDecoderPreference>(
-          expandedInsets: EdgeInsets.zero,
-          segments: [
-            ButtonSegment(
-              value: AudioDecoderPreference.automatic,
-              label: Text(l10n.decoderPreferenceAutomatic),
-            ),
-            ButtonSegment(
-              value: AudioDecoderPreference.preferHardware,
-              label: Text(l10n.decoderPreferenceHardware),
-            ),
-            ButtonSegment(
-              value: AudioDecoderPreference.preferSoftware,
-              label: Text(l10n.decoderPreferenceSoftware),
-            ),
-          ],
-          selected: {state.audioDecoderPreference},
-          onSelectionChanged: (selection) =>
-              state.audioDecoderPreference = selection.first,
-        ),
-        const SizedBox(height: 8),
-        Text(
-          l10n.settingsDecoderPreferenceHint,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: scheme.onSurfaceVariant,
-            height: 1.45,
-          ),
-        ),
-      ],
+    return SettingsChoice<AudioDecoderPreference>(
+      title: l10n.settingsDecoderPreference,
+      summary: l10n.settingsDecoderPreferenceHint,
+      leading: const AppIcon(Icons.audio_file_outlined, size: 18),
+      horizontalPadding: 0,
+      value: state.audioDecoderPreference,
+      options: {
+        AudioDecoderPreference.automatic: l10n.decoderPreferenceAutomatic,
+        AudioDecoderPreference.preferHardware: l10n.decoderPreferenceHardware,
+        AudioDecoderPreference.preferSoftware: l10n.decoderPreferenceSoftware,
+      },
+      onChanged: (value) => state.audioDecoderPreference = value,
     );
   }
 }
@@ -655,28 +600,16 @@ class _ChunkControl extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _SettingChoice(
-          title: _ControlLabel(l10n.settingsChunkMode),
-          control: AppSegments<ChunkStrategy>(
-            expandedInsets: EdgeInsets.zero,
-            segments: [
-              ButtonSegment(
-                value: ChunkStrategy.fixed,
-                label: Text(l10n.settingsChunkFixed),
-              ),
-              ButtonSegment(
-                value: ChunkStrategy.energy,
-                label: Text(l10n.settingsChunkEnergy),
-              ),
-              ButtonSegment(
-                value: ChunkStrategy.neural,
-                label: Text(l10n.settingsChunkNeural),
-              ),
-            ],
-            selected: {strategy},
-            onSelectionChanged: (selection) =>
-                state.chunkStrategy = selection.first,
-          ),
+        SettingsChoice<ChunkStrategy>(
+          title: l10n.settingsChunkMode,
+          horizontalPadding: 0,
+          value: strategy,
+          options: {
+            ChunkStrategy.fixed: l10n.settingsChunkFixed,
+            ChunkStrategy.energy: l10n.settingsChunkEnergy,
+            ChunkStrategy.neural: l10n.settingsChunkNeural,
+          },
+          onChanged: (value) => state.chunkStrategy = value,
         ),
         if (windows)
           AppSettingRow(
@@ -687,7 +620,7 @@ class _ChunkControl extends StatelessWidget {
             ),
           )
         else ...[
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
           _parameters(context),
           Align(
             alignment: Alignment.centerRight,

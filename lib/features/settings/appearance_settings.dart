@@ -9,6 +9,7 @@ import '../../app/app_state.dart';
 import '../../app/appearance.dart';
 import '../../app/components.dart';
 import '../../l10n/app_localizations.dart';
+import 'settings_choice.dart';
 
 class AppearanceSettings extends StatelessWidget {
   const AppearanceSettings({super.key, required this.state});
@@ -36,12 +37,14 @@ class AppearanceSettings extends StatelessWidget {
     final palette = state.accentPalette(style);
     final zh = Localizations.localeOf(context).languageCode == 'zh';
     return AppSurface(
-      padding: EdgeInsets.all(android ? 12 : 16),
+      padding: android
+          ? const EdgeInsets.symmetric(vertical: 4)
+          : const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (android)
-            _Choice(
+            SettingsChoice(
               title: strings.settingsInterfaceStyle,
               value: style,
               options: const {
@@ -50,7 +53,7 @@ class AppearanceSettings extends StatelessWidget {
               },
               onChanged: (value) => state.androidStyle = value,
             ),
-          _Choice(
+          SettingsChoice(
             title: strings.settingsAppearance,
             value: state.themeMode,
             options: {
@@ -61,7 +64,7 @@ class AppearanceSettings extends StatelessWidget {
             onChanged: (value) => state.themeMode = value,
           ),
           if (windowsTheme != null) ...[
-            _Choice(
+            SettingsChoice(
               title: strings.settingsWindowsBackdrop,
               value: state.windowsBackdrop,
               options: {
@@ -76,7 +79,7 @@ class AppearanceSettings extends StatelessWidget {
                   : null,
               onChanged: (value) => state.windowsBackdrop = value,
             ),
-            _Choice(
+            SettingsChoice(
               title: strings.settingsAccent,
               value: state.windowsAccent,
               options: {
@@ -99,7 +102,7 @@ class AppearanceSettings extends StatelessWidget {
               onChanged: (value) => state.windowsAccent = value,
             ),
           ],
-          _Choice(
+          SettingsChoice(
             title: strings.settingsLanguage,
             value: state.locale?.languageCode ?? '',
             options: {
@@ -111,8 +114,8 @@ class AppearanceSettings extends StatelessWidget {
                 state.locale = value.isEmpty ? null : Locale(value),
           ),
           if (android) ...[
-            const AppDivider(height: 24),
-            _Choice(
+            const AppDivider(height: 8),
+            SettingsChoice(
               title: style == AndroidStyle.miuix
                   ? strings.settingsMonet
                   : strings.settingsAccent,
@@ -126,13 +129,16 @@ class AppearanceSettings extends StatelessWidget {
             ),
             if (source == AccentSource.system && systemAccent == null)
               Padding(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 child: Text(strings.themeWallpaperUnavailable),
               ),
             if (source == AccentSource.custom)
               Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
+                  horizontal: 16,
                   vertical: 8,
                 ),
                 child: Wrap(
@@ -141,13 +147,17 @@ class AppearanceSettings extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     for (final (color, en, cn) in _presets)
-                      AppTooltip(
-                        message: zh ? cn : en,
-                        child: IconButton(
-                          isSelected: state.accentColor(style) == color,
+                      Semantics(
+                        selected: state.accentColor(style) == color,
+                        child: AppIconButton(
+                          tooltip: zh ? cn : en,
                           onPressed: () => state.setAccentColor(style, color),
-                          icon: Icon(Icons.circle, color: color),
-                          selectedIcon: Icon(Icons.check_circle, color: color),
+                          icon: Icon(
+                            state.accentColor(style) == color
+                                ? Icons.check_circle
+                                : Icons.circle,
+                            color: color,
+                          ),
                         ),
                       ),
                     ActionButton.text(
@@ -157,9 +167,9 @@ class AppearanceSettings extends StatelessWidget {
                   ],
                 ),
               ),
-            if (source != AccentSource.defaultColor &&
-                (source != AccentSource.system || systemAccent != null))
-              _Choice(
+            if (source == AccentSource.custom ||
+                (source == AccentSource.system && systemAccent != null))
+              SettingsChoice(
                 title: strings.themePalette,
                 value: palette,
                 options: {
@@ -179,7 +189,7 @@ class AppearanceSettings extends StatelessWidget {
               ),
             const SizedBox(height: 12),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Row(
                 children: [
                   Text(strings.themePreview),
@@ -256,111 +266,5 @@ class AppearanceSettings extends StatelessWidget {
       ),
     );
     if (result != null && context.mounted) state.setAccentColor(style, result);
-  }
-}
-
-class _Choice<T> extends StatelessWidget {
-  const _Choice({
-    required this.title,
-    required this.value,
-    required this.options,
-    required this.onChanged,
-    this.tooltip,
-    this.swatches,
-  });
-
-  final String title;
-  final T value;
-  final Map<T, String> options;
-  final ValueChanged<T> onChanged;
-  final String? tooltip;
-  final Map<T, Color>? swatches;
-
-  Widget _optionLabel(T option, String label) {
-    final color = swatches?[option];
-    if (color == null) return Text(label);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        DecoratedBox(
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          child: const SizedBox.square(dimension: 12),
-        ),
-        const SizedBox(width: 8),
-        Flexible(child: Text(label)),
-      ],
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (miuix.MiuixTheme.maybeOf(context) != null) {
-      final values = options.keys.toList(growable: false);
-      return miuix.MiuixOverlayDropdownPreference(
-        title: title,
-        items: options.values.toList(growable: false),
-        selectedIndex: values.indexOf(value),
-        onSelectedIndexChange: (index) => onChanged(values[index]),
-      );
-    }
-    if (fluent.FluentTheme.maybeOf(context) != null) {
-      final control = fluent.ComboBox<T>(
-        isExpanded: true,
-        value: value,
-        items: [
-          for (final entry in options.entries)
-            fluent.ComboBoxItem(
-              value: entry.key,
-              child: _optionLabel(entry.key, entry.value),
-            ),
-        ],
-        onChanged: (next) {
-          if (next != null) onChanged(next);
-        },
-      );
-      return AppSettingRow(
-        title: Text(title),
-        control: SizedBox(
-          width: AppSettingRow.controlWidth,
-          child: tooltip == null
-              ? control
-              : AppTooltip(message: tooltip!, child: control),
-        ),
-      );
-    }
-    final titleStyle = AppViewTheme.of(context).textTheme.labelLarge;
-    return Padding(
-      padding: const EdgeInsets.all(8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(title, style: titleStyle),
-          const SizedBox(height: 8),
-          if (options.length <= 3)
-            SegmentedButton<T>(
-              expandedInsets: EdgeInsets.zero,
-              showSelectedIcon: false,
-              segments: [
-                for (final entry in options.entries)
-                  ButtonSegment(value: entry.key, label: Text(entry.value)),
-              ],
-              selected: {value},
-              onSelectionChanged: (values) => onChanged(values.first),
-            )
-          else
-            DropdownButton<T>(
-              value: value,
-              isExpanded: true,
-              items: [
-                for (final entry in options.entries)
-                  DropdownMenuItem(value: entry.key, child: Text(entry.value)),
-              ],
-              onChanged: (next) {
-                if (next != null) onChanged(next);
-              },
-            ),
-        ],
-      ),
-    );
   }
 }

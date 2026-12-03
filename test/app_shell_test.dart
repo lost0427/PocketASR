@@ -55,7 +55,11 @@ void main() {
   testWidgets('five tabs, and Settings overrides locale + theme', (
     tester,
   ) async {
-    await tester.pumpWidget(PocketAsrApp(modelLibrary: emptyLibrary()));
+    final database = AppDatabase.open()
+      ..setSetting('android_style', AndroidStyle.material.name);
+    await tester.pumpWidget(
+      PocketAsrApp(database: database, modelLibrary: emptyLibrary()),
+    );
 
     expect(find.byType(NavigationDestination), findsNWidgets(5));
     expect(find.text('Transcribe'), findsWidgets);
@@ -68,18 +72,26 @@ void main() {
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.text('Language'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('中文'));
     await tester.pumpAndSettle();
     expect(app().locale, const Locale('zh'));
     expect(find.text('设置'), findsWidgets);
 
+    await tester.tap(find.text('外观'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('深色'));
     await tester.pumpAndSettle();
     expect(app().themeMode, ThemeMode.dark);
   });
 
   testWidgets('empty model picker opens the Models tab', (tester) async {
-    await tester.pumpWidget(PocketAsrApp(modelLibrary: emptyLibrary()));
+    final database = AppDatabase.open()
+      ..setSetting('android_style', AndroidStyle.material.name);
+    await tester.pumpWidget(
+      PocketAsrApp(database: database, modelLibrary: emptyLibrary()),
+    );
 
     final chooseModel = find.text('Choose downloaded model');
     await tester.ensureVisible(chooseModel);
@@ -162,8 +174,6 @@ void main() {
     );
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Miuix'));
-    await tester.pumpAndSettle();
 
     expect(find.byType(miuix.MiuixNavigationBar), findsOneWidget);
     expect(find.byType(miuix.MiuixOverlayDropdownPreference), findsWidgets);
@@ -175,9 +185,10 @@ void main() {
     await tester.tap(find.text('Custom').last);
     await tester.pumpAndSettle();
     expect(state.accentSource(AndroidStyle.miuix), AccentSource.custom);
+    expect(state.accentSource(AndroidStyle.material), AccentSource.system);
     expect(
-      state.accentSource(AndroidStyle.material),
-      AccentSource.defaultColor,
+      state.accentPalette(AndroidStyle.material),
+      DynamicSchemeVariant.tonalSpot,
     );
 
     await tester.ensureVisible(find.text('Custom color'));
@@ -189,8 +200,13 @@ void main() {
     expect(find.byType(miuix.MiuixColorPicker), findsNothing);
     expect(database.getSetting('miuix_accent_color'), isNotNull);
 
-    state.androidStyle = AndroidStyle.material;
+    final style = find.text('Interface style');
+    await tester.ensureVisible(style);
+    await tester.tap(style);
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Material 3'));
+    await tester.pumpAndSettle();
+    expect(database.getSetting('android_style'), AndroidStyle.material.name);
     expect(
       tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
       4,

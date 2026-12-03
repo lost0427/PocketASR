@@ -136,7 +136,7 @@ class AppState extends ChangeNotifier implements RemoteHostBridge {
     _locale = language == null || language.isEmpty ? null : Locale(language);
     _androidStyle = AndroidStyle.values.bySavedName(
       database.getSetting('android_style'),
-      AndroidStyle.material,
+      AndroidStyle.miuix,
     );
     _modelFamily = database.getSetting('model_family') ?? _modelFamily;
     _modelQuant = database.getSetting('model_quant') ?? _modelQuant;
@@ -277,7 +277,7 @@ class AppState extends ChangeNotifier implements RemoteHostBridge {
     notifyListeners();
   }
 
-  AndroidStyle _androidStyle = AndroidStyle.material;
+  late AndroidStyle _androidStyle;
   AndroidStyle get androidStyle => _androidStyle;
   set androidStyle(AndroidStyle value) {
     if (value == _androidStyle) return;
@@ -289,7 +289,9 @@ class AppState extends ChangeNotifier implements RemoteHostBridge {
   AccentSource accentSource(AndroidStyle style) =>
       AccentSource.values.bySavedName(
         database.getSetting('${style.name}_accent_source'),
-        AccentSource.defaultColor,
+        style == AndroidStyle.material
+            ? AccentSource.system
+            : AccentSource.defaultColor,
       );
 
   Color accentColor(AndroidStyle style) {
