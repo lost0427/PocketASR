@@ -13,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'app/app_state.dart';
+import 'app/android_colors.dart';
 import 'app/appearance.dart';
 import 'app/components.dart';
 import 'app/desktop_shell.dart';
@@ -88,11 +89,17 @@ class _PocketAsrAppState extends State<PocketAsrApp>
 
   Timer? _updateTimer;
   Color? _systemAccent;
+  AndroidColors? _androidColors;
+  ({DynamicSchemeVariant palette, Color? seed, AndroidColorSpec spec})?
+  _androidColorRequest;
+  int _androidColorRead = 0;
+  bool _androidColorResolved = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _state.addListener(_onAppearanceChanged);
     _state.startRemoteOutbox();
     unawaited(_refreshAccent());
     WidgetsBinding.instance.addPostFrameCallback(
@@ -161,9 +168,65 @@ class _PocketAsrAppState extends State<PocketAsrApp>
   void didChangePlatformBrightness() => unawaited(_refreshAccent());
 
   Future<void> _refreshAccent() async {
-    final color = await SystemAccent.read();
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      await _refreshAndroidColors(reload: true);
+      return;
+    }
+    if (defaultTargetPlatform != TargetPlatform.windows) return;
+    final color = await SystemAccent.readWindows();
     if (mounted && color != _systemAccent) {
       setState(() => _systemAccent = color);
+    }
+  }
+
+  void _onAppearanceChanged() {
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      unawaited(_refreshAndroidColors());
+    }
+  }
+
+  Future<void> _refreshAndroidColors({bool reload = false}) async {
+    final style = _state.androidStyle;
+    final source = _state.accentSource(style);
+    final request =
+        style == AndroidStyle.miuix && source == AccentSource.defaultColor
+        ? null
+        : (
+            palette:
+                style == AndroidStyle.miuix && source == AccentSource.system
+                ? DynamicSchemeVariant.tonalSpot
+                : _state.accentPalette(style),
+            spec: style == AndroidStyle.miuix && source == AccentSource.system
+                ? AndroidColorSpec.spec2025
+                : _state.colorSpec(style),
+            seed: switch (source) {
+              AccentSource.custom => _state.accentColor(style),
+              AccentSource.defaultColor => defaultAccent,
+              AccentSource.system => null,
+            },
+          );
+    if (request == _androidColorRequest && !reload) return;
+    if (request != _androidColorRequest) {
+      _androidColorRequest = request;
+      if (_androidColorResolved) {
+        setState(() {
+          _androidColorResolved = false;
+          _androidColors = null;
+        });
+      }
+    }
+    final read = ++_androidColorRead;
+    if (request == null) return;
+    final colors = await AndroidColors.read(
+      request.palette,
+      request.seed,
+      request.spec,
+    );
+    if (mounted && read == _androidColorRead) {
+      setState(() {
+        _androidColors = colors;
+        _androidColorResolved = true;
+      });
     }
   }
 
@@ -171,6 +234,7 @@ class _PocketAsrAppState extends State<PocketAsrApp>
   void dispose() {
     _updateTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
+    _state.removeListener(_onAppearanceChanged);
     _state.dispose();
     super.dispose();
   }
@@ -181,7 +245,13 @@ class _PocketAsrAppState extends State<PocketAsrApp>
       notifier: _state,
       child: SystemAccent(
         color: _systemAccent,
-        child: _LocalizedApp(modelLibrary: widget.modelLibrary),
+        wallpaperAvailable: _androidColorResolved
+            ? _androidColors?.wallpaperAvailable ?? false
+            : null,
+        child: _LocalizedApp(
+          modelLibrary: widget.modelLibrary,
+          androidColors: _androidColors,
+        ),
       ),
     );
   }
@@ -189,9 +259,10 @@ class _PocketAsrAppState extends State<PocketAsrApp>
 
 /// Sits below [AppStateScope], so a theme or locale change rebuilds the app.
 class _LocalizedApp extends StatelessWidget {
-  const _LocalizedApp({this.modelLibrary});
+  const _LocalizedApp({this.modelLibrary, this.androidColors});
 
   final ModelLibrary? modelLibrary;
+  final AndroidColors? androidColors;
 
   @override
   Widget build(BuildContext context) {
@@ -235,19 +306,55 @@ class _LocalizedApp extends StatelessWidget {
     }
 
     final style = state.androidStyle;
+    final useMiuix = style == AndroidStyle.miuix;
     final source = state.accentSource(style);
     final seed = switch (source) {
-      AccentSource.defaultColor => null,
-      AccentSource.system => systemAccent,
+      AccentSource.defaultColor => useMiuix ? null : defaultAccent,
+      AccentSource.system => AndroidColors.wallpaperFallback,
       AccentSource.custom => state.accentColor(style),
     };
-    final palette = state.accentPalette(style);
-    final useMiuix = style == AndroidStyle.miuix;
+    final palette = useMiuix && source != AccentSource.custom
+        ? DynamicSchemeVariant.tonalSpot
+        : state.accentPalette(style);
+    ColorScheme schemeFor(Brightness brightness, Map<String, Color>? roles) {
+      final scheme = ColorScheme.fromSeed(
+        seedColor: seed ?? defaultAccent,
+        brightness: brightness,
+        dynamicSchemeVariant: palette,
+      );
+      return roles == null ? scheme : applyAndroidRoles(scheme, roles);
+    }
+
+    final lightScheme = schemeFor(Brightness.light, androidColors?.light);
+    var darkScheme = schemeFor(Brightness.dark, androidColors?.dark);
+    if (!useMiuix && state.materialAmoled) {
+      darkScheme = darkScheme.copyWith(
+        surface: Colors.black,
+        surfaceDim: Colors.black,
+        surfaceContainerLowest: Colors.black,
+        surfaceContainerLow: Colors.black,
+        surfaceContainer: Colors.black,
+        surfaceContainerHigh: Colors.black,
+        surfaceContainerHighest: Colors.black,
+      );
+    }
     final lightMiuix = useMiuix
-        ? miuixColorsFor(Brightness.light, seed, palette)
+        ? miuixColorsFor(
+            Brightness.light,
+            seed,
+            palette,
+            nativeScheme: lightScheme,
+            nativeRoles: androidColors?.light,
+          )
         : null;
     final darkMiuix = useMiuix
-        ? miuixColorsFor(Brightness.dark, seed, palette)
+        ? miuixColorsFor(
+            Brightness.dark,
+            seed,
+            palette,
+            nativeScheme: darkScheme,
+            nativeRoles: androidColors?.dark,
+          )
         : null;
 
     return MaterialApp(
@@ -272,18 +379,8 @@ class _LocalizedApp extends StatelessWidget {
           ),
         );
       },
-      theme: buildAppTheme(
-        Brightness.light,
-        seed: seed ?? defaultAccent,
-        palette: seed == null ? DynamicSchemeVariant.tonalSpot : palette,
-        miuixColors: lightMiuix,
-      ),
-      darkTheme: buildAppTheme(
-        Brightness.dark,
-        seed: seed ?? defaultAccent,
-        palette: seed == null ? DynamicSchemeVariant.tonalSpot : palette,
-        miuixColors: darkMiuix,
-      ),
+      theme: buildAppTheme(scheme: lightScheme, miuixColors: lightMiuix),
+      darkTheme: buildAppTheme(scheme: darkScheme, miuixColors: darkMiuix),
       themeMode: state.themeMode,
       locale: state.locale, // null = follow the system language
       navigatorKey: appNavigatorKey,

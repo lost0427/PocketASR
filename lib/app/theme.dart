@@ -4,17 +4,10 @@ import 'package:flutter_miuix/miuix.dart' as miuix;
 
 import 'appearance.dart';
 
-ThemeData buildAppTheme(
-  Brightness brightness, {
-  Color seed = defaultAccent,
-  DynamicSchemeVariant palette = DynamicSchemeVariant.tonalSpot,
+ThemeData buildAppTheme({
+  required ColorScheme scheme,
   miuix.MiuixColors? miuixColors,
 }) {
-  var scheme = ColorScheme.fromSeed(
-    seedColor: seed,
-    brightness: brightness,
-    dynamicSchemeVariant: palette,
-  );
   if (miuixColors != null) {
     scheme = scheme.copyWith(
       primary: miuixColors.primary,
@@ -27,6 +20,7 @@ ThemeData buildAppTheme(
       onSecondaryContainer: miuixColors.onSecondaryContainer,
       surface: miuixColors.background,
       onSurface: miuixColors.onBackground,
+      surfaceBright: miuixColors.surfaceContainerHigh,
       surfaceContainerLow: miuixColors.surface,
       surfaceContainer: miuixColors.surfaceContainer,
       surfaceContainerHigh: miuixColors.surfaceContainerHigh,
@@ -57,11 +51,49 @@ ThemeData buildAppTheme(
 miuix.MiuixColors miuixColorsFor(
   Brightness brightness,
   Color? seed,
-  DynamicSchemeVariant palette,
-) {
+  DynamicSchemeVariant palette, {
+  ColorScheme? nativeScheme,
+  Map<String, Color>? nativeRoles,
+}) {
   final dark = brightness == Brightness.dark;
   if (seed == null) {
     return dark ? miuix.darkColorScheme() : miuix.lightColorScheme();
+  }
+  if (nativeScheme != null && nativeRoles != null) {
+    final scheme = nativeScheme;
+    return miuix.mapMd3RolesToMiuixColors(
+      miuix.MiuixMonetRoles(
+        primary: scheme.primary,
+        onPrimary: scheme.onPrimary,
+        primaryFixed: scheme.primaryFixed,
+        onPrimaryFixed: scheme.onPrimaryFixed,
+        error: scheme.error,
+        onError: scheme.onError,
+        errorContainer: scheme.errorContainer,
+        onErrorContainer: scheme.onErrorContainer,
+        primaryContainer: scheme.primaryContainer,
+        onPrimaryContainer: scheme.onPrimaryContainer,
+        secondary: scheme.secondary,
+        onSecondary: scheme.onSecondary,
+        secondaryContainer: scheme.secondaryContainer,
+        onSecondaryContainer: scheme.onSecondaryContainer,
+        tertiaryContainer: scheme.tertiaryContainer,
+        onTertiaryContainer: scheme.onTertiaryContainer,
+        background: nativeRoles['background'] ?? scheme.surface,
+        onBackground: nativeRoles['onBackground'] ?? scheme.onSurface,
+        surface: scheme.surface,
+        onSurface: scheme.onSurface,
+        surfaceVariant:
+            nativeRoles['surfaceVariant'] ?? scheme.surfaceContainerHighest,
+        surfaceContainer: scheme.surfaceContainer,
+        surfaceContainerHigh: scheme.surfaceContainerHigh,
+        surfaceContainerHighest: scheme.surfaceContainerHighest,
+        outline: scheme.outline,
+        outlineVariant: scheme.outlineVariant,
+        onSurfaceVariant: scheme.onSurfaceVariant,
+      ),
+      dark: dark,
+    );
   }
   return miuix.miuixColorsFromSeed(
     seed: seed,

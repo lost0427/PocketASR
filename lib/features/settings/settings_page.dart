@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:fluent_ui/fluent_ui.dart' as fluent;
+import 'package:flutter_miuix/miuix.dart' as miuix;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
@@ -175,7 +176,7 @@ class SettingsPage extends StatelessWidget {
       ]),
     ];
 
-    return SingleChildScrollView(
+    final content = SingleChildScrollView(
       key: const PageStorageKey('settings'),
       padding: windows
           ? const EdgeInsets.fromLTRB(16, 8, 16, 32)
@@ -199,6 +200,11 @@ class SettingsPage extends StatelessWidget {
           ),
         ),
       ),
+    );
+    if (windows || miuix.MiuixTheme.maybeOf(context) != null) return content;
+    return CardTheme(
+      data: CardTheme.of(context).copyWith(color: scheme.surfaceBright),
+      child: content,
     );
   }
 
@@ -272,6 +278,7 @@ class _DownloadSourceControlState extends State<_DownloadSourceControl> {
       children: [
         SettingsChoice<ModelMirror>(
           title: l10n.downloadModelsSource,
+          materialIcon: Icons.download_outlined,
           desktopTitle: Text(
             l10n.downloadModelsSource,
             style: theme.textTheme.bodySmall?.copyWith(
@@ -623,6 +630,7 @@ class _ChunkControl extends StatelessWidget {
       children: [
         SettingsChoice<ChunkStrategy>(
           title: l10n.settingsChunkMode,
+          materialIcon: Icons.tune,
           desktopTitle: _ControlLabel(l10n.settingsChunkMode),
           horizontalPadding: 0,
           value: strategy,

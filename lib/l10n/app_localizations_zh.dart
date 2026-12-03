@@ -15,7 +15,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsInterfaceStyle => '界面风格';
 
   @override
-  String get settingsMonet => 'Monet 配色';
+  String get settingsMonet => '启用 Monet 颜色';
+
+  @override
+  String get settingsColors => '颜色';
+
+  @override
+  String get settingsColorsSummary => 'Monet、强调色与配色';
+
+  @override
+  String get themeColorSpec => '色彩标准';
+
+  @override
+  String get themeAmoled => 'AMOLED 深色';
 
   @override
   String get settingsAccent => '强调色';
@@ -54,7 +66,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get themeCustomColor => '自定义';
 
   @override
-  String get themeWallpaperUnavailable => '此设备无法提供壁纸配色，当前使用默认调色板。';
+  String get themeWallpaperUnavailable => '此设备使用备用颜色生成壁纸配色。';
 
   @override
   String get themeEditColor => '自定义颜色';
@@ -69,7 +81,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get themeInvalidColor => '请输入六位十六进制数字。';
 
   @override
-  String get themePalette => '调色板风格';
+  String get themePalette => '色彩风格';
 
   @override
   String get themePaletteTonal => '柔和色调';

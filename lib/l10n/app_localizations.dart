@@ -109,8 +109,32 @@ abstract class AppLocalizations {
   /// No description provided for @settingsMonet.
   ///
   /// In en, this message translates to:
-  /// **'Monet colors'**
+  /// **'Enable Monet colors'**
   String get settingsMonet;
+
+  /// No description provided for @settingsColors.
+  ///
+  /// In en, this message translates to:
+  /// **'Colors'**
+  String get settingsColors;
+
+  /// No description provided for @settingsColorsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Monet, accent color and palette'**
+  String get settingsColorsSummary;
+
+  /// No description provided for @themeColorSpec.
+  ///
+  /// In en, this message translates to:
+  /// **'Color standard'**
+  String get themeColorSpec;
+
+  /// No description provided for @themeAmoled.
+  ///
+  /// In en, this message translates to:
+  /// **'AMOLED dark'**
+  String get themeAmoled;
 
   /// No description provided for @settingsAccent.
   ///
@@ -187,7 +211,7 @@ abstract class AppLocalizations {
   /// No description provided for @themeWallpaperUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'Wallpaper colors are unavailable on this device. The default palette is in use.'**
+  /// **'This device uses a fallback color in place of the wallpaper color.'**
   String get themeWallpaperUnavailable;
 
   /// No description provided for @themeEditColor.

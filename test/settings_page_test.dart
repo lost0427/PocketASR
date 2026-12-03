@@ -87,9 +87,7 @@ void main() {
     final state = AppState();
     await pumpSettings(tester, state);
 
-    await tester.tap(find.text('Appearance'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Dark'));
+    await tester.tap(find.byTooltip('Dark'));
     await tester.pumpAndSettle();
     expect(state.themeMode, ThemeMode.dark);
 
@@ -98,7 +96,7 @@ void main() {
     await tester.tap(find.text('中文'));
     await tester.pumpAndSettle();
     expect(state.locale, const Locale('zh'));
-    expect(find.text('外观'), findsOneWidget);
+    expect(find.text('颜色'), findsOneWidget);
   });
 
   testWidgets('downloaded model, threads and decoder write to AppState', (
@@ -228,7 +226,10 @@ void main() {
     await pumpSettings(tester, state);
 
     expect(state.autoCorrectPeriods, isFalse);
-    final toggle = find.byType(Switch).first;
+    final toggle = find.widgetWithText(
+      SwitchListTile,
+      'Merge consecutive periods',
+    );
     await tester.ensureVisible(toggle);
     await tester.pumpAndSettle();
     await tester.tap(toggle);

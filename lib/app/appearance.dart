@@ -1,12 +1,13 @@
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:fluent_ui/fluent_ui.dart' as fluent;
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum AndroidStyle { material, miuix }
 
 enum AccentSource { defaultColor, system, custom }
+
+enum AndroidColorSpec { spec2025, spec2021 }
 
 enum WindowsBackdrop { solid, mica, acrylic }
 
@@ -52,28 +53,33 @@ extension SavedNames<T extends Enum> on List<T> {
 }
 
 class SystemAccent extends InheritedWidget {
-  const SystemAccent({super.key, required this.color, required super.child});
+  const SystemAccent({
+    super.key,
+    required this.color,
+    required this.wallpaperAvailable,
+    required super.child,
+  });
 
   final Color? color;
+  final bool? wallpaperAvailable;
 
   static Color? of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<SystemAccent>()?.color;
 
-  static Future<Color?> read() async {
+  static bool? hasWallpaper(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<SystemAccent>()
+      ?.wallpaperAvailable;
+
+  static Future<Color?> readWindows() async {
     try {
-      if (defaultTargetPlatform == TargetPlatform.windows) {
-        return await DynamicColorPlugin.getAccentColor();
-      }
-      if (defaultTargetPlatform == TargetPlatform.android) {
-        final palette = await DynamicColorPlugin.getCorePalette();
-        return palette == null ? null : Color(palette.primary.get(50));
-      }
+      return await DynamicColorPlugin.getAccentColor();
     } on PlatformException {
       return null;
     }
-    return null;
   }
 
   @override
-  bool updateShouldNotify(SystemAccent oldWidget) => oldWidget.color != color;
+  bool updateShouldNotify(SystemAccent oldWidget) =>
+      oldWidget.color != color ||
+      oldWidget.wallpaperAvailable != wallpaperAvailable;
 }

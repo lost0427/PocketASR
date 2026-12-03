@@ -12,6 +12,7 @@ class SettingsChoice<T> extends StatelessWidget {
     required this.options,
     required this.onChanged,
     this.leading,
+    this.materialIcon,
     this.desktopTitle,
     this.horizontalPadding = 16,
     this.tooltip,
@@ -23,6 +24,7 @@ class SettingsChoice<T> extends StatelessWidget {
   final Map<T, String> options;
   final ValueChanged<T> onChanged;
   final Widget? leading;
+  final IconData? materialIcon;
   final Widget? desktopTitle;
   final double horizontalPadding;
   final String? tooltip;
@@ -90,6 +92,7 @@ class SettingsChoice<T> extends StatelessWidget {
       );
     }
     final scheme = Theme.of(context).colorScheme;
+    final icon = materialIcon == null ? leading : Icon(materialIcon, size: 20);
     return MenuAnchor(
       style: const MenuStyle(alignment: AlignmentDirectional.bottomEnd),
       menuChildren: [
@@ -107,7 +110,23 @@ class SettingsChoice<T> extends StatelessWidget {
         builder: (context, constraints) => ListTile(
           minTileHeight: 56,
           contentPadding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-          leading: leading,
+          leading: icon == null
+              ? null
+              : DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: scheme.secondaryContainer,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: SizedBox.square(
+                    dimension: 36,
+                    child: Center(
+                      child: IconTheme.merge(
+                        data: IconThemeData(color: scheme.onSecondaryContainer),
+                        child: icon,
+                      ),
+                    ),
+                  ),
+                ),
           title: Text(title),
           trailing: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: constraints.maxWidth * .42),
@@ -121,7 +140,7 @@ class SettingsChoice<T> extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.end,
                     style: Theme.of(context).textTheme.bodyMedium
-                        ?.copyWith(color: scheme.onSurfaceVariant),
+                        ?.copyWith(color: scheme.primary),
                   ),
                 ),
                 const SizedBox(width: 4),

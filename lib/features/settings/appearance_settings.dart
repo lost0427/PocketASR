@@ -3,27 +3,17 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_miuix/miuix.dart' as miuix;
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/theme.dart';
-
 import '../../app/app_state.dart';
 import '../../app/appearance.dart';
 import '../../app/components.dart';
 import '../../l10n/app_localizations.dart';
+import 'color_settings.dart';
 import 'settings_choice.dart';
 
 class AppearanceSettings extends StatelessWidget {
   const AppearanceSettings({super.key, required this.state});
 
   final AppState state;
-
-  static const _presets = [
-    (Color(0xFF286966), 'Teal', '青绿'),
-    (Color(0xFF3366AA), 'Blue', '蓝色'),
-    (Color(0xFF705392), 'Violet', '紫色'),
-    (Color(0xFFAC5D36), 'Terracotta', '赭红'),
-    (Color(0xFF557545), 'Green', '绿色'),
-    (Color(0xFF606873), 'Slate', '灰蓝'),
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -33,10 +23,8 @@ class AppearanceSettings extends StatelessWidget {
     final style = state.androidStyle;
     final source = state.accentSource(style);
     final systemAccent = SystemAccent.of(context);
-    final scheme = AppViewTheme.of(context).colorScheme;
-    final palette = state.accentPalette(style);
-    final zh = Localizations.localeOf(context).languageCode == 'zh';
-    return AppSurface(
+    final useMiuix = miuix.MiuixTheme.maybeOf(context) != null;
+    final general = AppSurface(
       padding: android
           ? const EdgeInsets.symmetric(vertical: 4)
           : const EdgeInsets.all(16),
@@ -46,6 +34,7 @@ class AppearanceSettings extends StatelessWidget {
           if (android)
             SettingsChoice(
               title: strings.settingsInterfaceStyle,
+              materialIcon: Icons.dashboard_outlined,
               value: style,
               options: const {
                 AndroidStyle.material: 'Material 3',
@@ -53,16 +42,18 @@ class AppearanceSettings extends StatelessWidget {
               },
               onChanged: (value) => state.androidStyle = value,
             ),
-          SettingsChoice(
-            title: strings.settingsAppearance,
-            value: state.themeMode,
-            options: {
-              ThemeMode.system: strings.themeSystem,
-              ThemeMode.light: strings.themeLight,
-              ThemeMode.dark: strings.themeDark,
-            },
-            onChanged: (value) => state.themeMode = value,
-          ),
+          if (!android)
+            SettingsChoice(
+              title: strings.settingsAppearance,
+              materialIcon: Icons.brightness_6_outlined,
+              value: state.themeMode,
+              options: {
+                ThemeMode.system: strings.themeSystem,
+                ThemeMode.light: strings.themeLight,
+                ThemeMode.dark: strings.themeDark,
+              },
+              onChanged: (value) => state.themeMode = value,
+            ),
           if (windowsTheme != null) ...[
             SettingsChoice(
               title: strings.settingsWindowsBackdrop,
@@ -104,6 +95,7 @@ class AppearanceSettings extends StatelessWidget {
           ],
           SettingsChoice(
             title: strings.settingsLanguage,
+            materialIcon: Icons.language,
             value: state.locale?.languageCode ?? '',
             options: {
               '': strings.languageSystem,
@@ -113,104 +105,66 @@ class AppearanceSettings extends StatelessWidget {
             onChanged: (value) =>
                 state.locale = value.isEmpty ? null : Locale(value),
           ),
-          if (android) ...[
-            const AppDivider(height: 8),
-            SettingsChoice(
-              title: style == AndroidStyle.miuix
-                  ? strings.settingsMonet
-                  : strings.settingsAccent,
-              value: source,
-              options: {
-                AccentSource.defaultColor: strings.themeDefaultColor,
-                AccentSource.system: strings.themeWallpaperColor,
-                AccentSource.custom: strings.themeCustomColor,
-              },
-              onChanged: (value) => state.setAccentSource(style, value),
-            ),
-            if (source == AccentSource.system && systemAccent == null)
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                child: Text(strings.themeWallpaperUnavailable),
-              ),
-            if (source == AccentSource.custom)
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    for (final (color, en, cn) in _presets)
-                      Semantics(
-                        selected: state.accentColor(style) == color,
-                        child: AppIconButton(
-                          tooltip: zh ? cn : en,
-                          onPressed: () => state.setAccentColor(style, color),
-                          icon: Icon(
-                            state.accentColor(style) == color
-                                ? Icons.check_circle
-                                : Icons.circle,
-                            color: color,
-                          ),
-                        ),
-                      ),
-                    ActionButton.text(
-                      onPressed: () => _chooseColor(context, style),
-                      child: Text(strings.themeEditColor),
-                    ),
-                  ],
-                ),
-              ),
-            if (source == AccentSource.custom ||
-                (source == AccentSource.system && systemAccent != null))
-              SettingsChoice(
-                title: strings.themePalette,
-                value: palette,
-                options: {
-                  DynamicSchemeVariant.tonalSpot: strings.themePaletteTonal,
-                  DynamicSchemeVariant.neutral: strings.themePaletteNeutral,
-                  DynamicSchemeVariant.vibrant: strings.themePaletteVibrant,
-                  DynamicSchemeVariant.expressive:
-                      strings.themePaletteExpressive,
-                  DynamicSchemeVariant.rainbow: strings.themePaletteRainbow,
-                  DynamicSchemeVariant.fruitSalad: strings.themePaletteFruit,
-                  DynamicSchemeVariant.monochrome:
-                      strings.themePaletteMonochrome,
-                  DynamicSchemeVariant.fidelity: strings.themePaletteFidelity,
-                  DynamicSchemeVariant.content: strings.themePaletteContent,
-                },
-                onChanged: (value) => state.setAccentPalette(style, value),
-              ),
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Row(
-                children: [
-                  Text(strings.themePreview),
-                  const SizedBox(width: 16),
-                  for (final color in [
-                    scheme.primary,
-                    scheme.primaryContainer,
-                    scheme.secondaryContainer,
-                    scheme.surfaceContainerHighest,
-                  ]) ...[
-                    Flexible(
-                      child: Container(height: 24, width: 40, color: color),
-                    ),
-                    const SizedBox(width: 4),
-                  ],
-                ],
-              ),
-            ),
-          ],
         ],
       ),
+    );
+    if (!android) return general;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        general,
+        const SizedBox(height: 8),
+        if (useMiuix)
+          MiuixColorSettings(
+            state: state,
+            accentChoice: _accentChoice(context, source),
+          )
+        else
+          MaterialColorSettings(
+            state: state,
+            onCustom: () => _chooseColor(context, AndroidStyle.material),
+          ),
+      ],
+    );
+  }
+
+  Widget _accentChoice(BuildContext context, AccentSource source) {
+    const style = AndroidStyle.miuix;
+    final strings = AppLocalizations.of(context);
+    final zh = Localizations.localeOf(context).languageCode == 'zh';
+    final color = state.accentColor(style);
+    final selectedPreset =
+        source == AccentSource.custom &&
+            androidAccentPresets.any((preset) => preset.$1 == color)
+        ? color
+        : null;
+    return SettingsChoice<(AccentSource, Color?)>(
+      title: strings.settingsAccent,
+      leading: Padding(
+        padding: const EdgeInsetsDirectional.only(end: 4),
+        child: Icon(
+          Icons.colorize,
+          size: 24,
+          color: miuix.MiuixTheme.of(context).colors.onBackground,
+        ),
+      ),
+      value: (source, selectedPreset),
+      options: {
+        (AccentSource.system, null): strings.themeDefaultColor,
+        for (final (color, en, cn) in androidAccentPresets)
+          (AccentSource.custom, color): zh ? cn : en,
+        (AccentSource.custom, null): strings.themeEditColor,
+      },
+      onChanged: (choice) {
+        final (source, color) = choice;
+        if (color != null) {
+          state.setAccentColor(style, color);
+        } else if (source == AccentSource.custom) {
+          _chooseColor(context, style);
+        } else {
+          state.setAccentSource(style, source);
+        }
+      },
     );
   }
 

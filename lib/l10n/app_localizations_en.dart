@@ -15,7 +15,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsInterfaceStyle => 'Interface style';
 
   @override
-  String get settingsMonet => 'Monet colors';
+  String get settingsMonet => 'Enable Monet colors';
+
+  @override
+  String get settingsColors => 'Colors';
+
+  @override
+  String get settingsColorsSummary => 'Monet, accent color and palette';
+
+  @override
+  String get themeColorSpec => 'Color standard';
+
+  @override
+  String get themeAmoled => 'AMOLED dark';
 
   @override
   String get settingsAccent => 'Accent color';
@@ -55,7 +67,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get themeWallpaperUnavailable =>
-      'Wallpaper colors are unavailable on this device. The default palette is in use.';
+      'This device uses a fallback color in place of the wallpaper color.';
 
   @override
   String get themeEditColor => 'Custom color';

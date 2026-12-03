@@ -79,9 +79,7 @@ void main() {
     expect(app().locale, const Locale('zh'));
     expect(find.text('设置'), findsWidgets);
 
-    await tester.tap(find.text('外观'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('深色'));
+    await tester.tap(find.byTooltip('深色'));
     await tester.pumpAndSettle();
     expect(app().themeMode, ThemeMode.dark);
   });
@@ -163,6 +161,96 @@ void main() {
     expect(find.text('Done 1'), findsOneWidget);
   });
 
+  testWidgets('Android uses native light and dark colors and setting roles', (
+    tester,
+  ) async {
+    const channel = MethodChannel('pocket_asr/android_colors');
+    const lightPrimary = Color(0xFF345678);
+    const darkPrimary = Color(0xFFABCDEF);
+    const lightCard = Color(0xFFF8F7FD);
+    final requests = <Map<String, Object?>>[];
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      final arguments = Map<String, Object?>.from(call.arguments as Map);
+      if (call.method == 'swatches') {
+        return [
+          for (final _ in arguments['seeds']! as List)
+            {'primary': lightPrimary.toARGB32().toSigned(32)},
+        ];
+      }
+      expect(call.method, 'palette');
+      requests.add(arguments);
+      return {
+        'wallpaperAvailable': arguments['seed'] == null,
+        'light': {
+          'primary': lightPrimary.toARGB32().toSigned(32),
+          'surfaceBright': lightCard.toARGB32().toSigned(32),
+        },
+        'dark': {'primary': darkPrimary.toARGB32().toSigned(32)},
+      };
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final database = AppDatabase.open()
+      ..setSetting('android_style', AndroidStyle.material.name);
+    await tester.pumpWidget(
+      PocketAsrApp(database: database, modelLibrary: emptyLibrary()),
+    );
+    await tester.pumpAndSettle();
+    MaterialApp app() => tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(requests.single, {'variant': 'tonalSpot'});
+    expect(app().theme!.colorScheme.primary, lightPrimary);
+    expect(app().darkTheme!.colorScheme.primary, darkPrimary);
+
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Wallpaper'), findsOneWidget);
+    final variant = find.text('Tonal spot');
+    expect(tester.widget<Text>(variant).style!.color, lightPrimary);
+    expect(CardTheme.of(tester.element(variant)).color, lightCard);
+    expect(find.text('Preview'), findsNothing);
+
+    final state = AppStateScope.of(tester.element(find.byType(HomeShell)));
+    await tester.tap(find.byTooltip('#F44336'));
+    await tester.pumpAndSettle();
+    expect(state.accentColor(AndroidStyle.material), const Color(0xFFF44336));
+    state.setAccentPalette(AndroidStyle.material, DynamicSchemeVariant.neutral);
+    await tester.pumpAndSettle();
+    expect(requests.last, {'variant': 'neutral', 'seed': 0xFFF44336});
+    final standard = find.text('Color standard');
+    await tester.ensureVisible(standard);
+    await tester.tap(standard);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('SPEC_2021'));
+    await tester.pumpAndSettle();
+    expect(requests.last, {
+      'variant': 'neutral',
+      'seed': 0xFFF44336,
+      'spec2021': true,
+    });
+
+    final amoled = find.byTooltip('AMOLED dark');
+    await tester.ensureVisible(amoled);
+    await tester.tap(amoled);
+    await tester.pumpAndSettle();
+    expect(app().darkTheme!.colorScheme.surface, Colors.black);
+    expect(database.getSetting('material_amoled'), 'true');
+    state.themeMode = ThemeMode.light;
+    state.androidStyle = AndroidStyle.miuix;
+    await tester.pumpAndSettle();
+    final prefs = find.byType(miuix.MiuixOverlayDropdownPreference).first;
+    expect(
+      miuix.MiuixTheme.of(tester.element(prefs)).colors.primary,
+      miuix.lightColorScheme().primary,
+    );
+    state.setAccentSource(AndroidStyle.miuix, AccentSource.system);
+    await tester.pumpAndSettle();
+    expect(requests.last, {'variant': 'tonalSpot'});
+    expect(
+      miuix.MiuixTheme.of(tester.element(prefs)).colors.primary,
+      lightPrimary,
+    );
+  });
+
   testWidgets('Miuix switches in place and keeps the selected page', (
     tester,
   ) async {
@@ -177,20 +265,30 @@ void main() {
 
     expect(find.byType(miuix.MiuixNavigationBar), findsOneWidget);
     expect(find.byType(miuix.MiuixOverlayDropdownPreference), findsWidgets);
-    expect(find.text('Monet colors'), findsOneWidget);
+    final monet = find.text('Enable Monet colors');
+    final accent = find.text('Accent color');
+    final colors = find.text('Colors');
+    expect(find.byType(miuix.MiuixTabRowWithContour), findsOneWidget);
+    await tester.tap(colors);
+    await tester.pumpAndSettle();
+    expect(monet, findsNothing);
+    await tester.tap(colors);
+    await tester.pumpAndSettle();
+    expect(monet, findsOneWidget);
+    expect(accent, findsNothing);
     final state = AppStateScope.of(tester.element(find.byType(HomeShell)));
     expect(state.androidStyle, AndroidStyle.miuix);
-    await tester.tap(find.text('Monet colors'));
+    await tester.tap(monet);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Custom').last);
+    expect(state.accentSource(AndroidStyle.miuix), AccentSource.system);
+    await tester.tap(accent);
     await tester.pumpAndSettle();
-    expect(state.accentSource(AndroidStyle.miuix), AccentSource.custom);
-    expect(state.accentSource(AndroidStyle.material), AccentSource.system);
-    expect(
-      state.accentPalette(AndroidStyle.material),
-      DynamicSchemeVariant.tonalSpot,
-    );
-
+    await tester.tap(find.text('Red'));
+    await tester.pumpAndSettle();
+    expect(state.accentColor(AndroidStyle.miuix), const Color(0xFFF44336));
+    expect(find.text('Color standard'), findsOneWidget);
+    await tester.tap(accent);
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Custom color'));
     await tester.tap(find.text('Custom color'));
     await tester.pumpAndSettle();
@@ -199,6 +297,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(miuix.MiuixColorPicker), findsNothing);
     expect(database.getSetting('miuix_accent_color'), isNotNull);
+    expect(state.accentSource(AndroidStyle.miuix), AccentSource.custom);
+
+    await tester.tap(monet);
+    await tester.pumpAndSettle();
+    expect(accent, findsNothing);
+    expect(state.accentSource(AndroidStyle.miuix), AccentSource.defaultColor);
+    await tester.tap(monet);
+    await tester.pumpAndSettle();
+    expect(accent, findsOneWidget);
+    expect(state.accentSource(AndroidStyle.miuix), AccentSource.custom);
+    expect(state.accentSource(AndroidStyle.material), AccentSource.system);
 
     final style = find.text('Interface style');
     await tester.ensureVisible(style);

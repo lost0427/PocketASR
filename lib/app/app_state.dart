@@ -241,10 +241,17 @@ class AppState extends ChangeNotifier implements RemoteHostBridge {
   void _save(String key, String value) => database.setSetting(key, value);
   ThemeMode _themeMode = ThemeMode.system;
   ThemeMode get themeMode => _themeMode;
-  set themeMode(ThemeMode value) {
-    if (value == _themeMode) return;
+  set themeMode(ThemeMode value) => setThemeMode(value);
+
+  bool get materialAmoled =>
+      _themeMode == ThemeMode.dark &&
+      database.getSetting('material_amoled') == 'true';
+
+  void setThemeMode(ThemeMode value, {bool amoled = false}) {
+    if (value == _themeMode && amoled == materialAmoled) return;
     _themeMode = value;
     _save('theme_mode', value.name);
+    _save('material_amoled', (value == ThemeMode.dark && amoled).toString());
     notifyListeners();
   }
 
@@ -286,13 +293,25 @@ class AppState extends ChangeNotifier implements RemoteHostBridge {
     notifyListeners();
   }
 
-  AccentSource accentSource(AndroidStyle style) =>
-      AccentSource.values.bySavedName(
-        database.getSetting('${style.name}_accent_source'),
-        style == AndroidStyle.material
-            ? AccentSource.system
-            : AccentSource.defaultColor,
-      );
+  AccentSource accentSource(AndroidStyle style) {
+    final source = AccentSource.values.bySavedName(
+      database.getSetting('${style.name}_accent_source'),
+      style == AndroidStyle.material
+          ? AccentSource.system
+          : AccentSource.defaultColor,
+    );
+    if (style == AndroidStyle.material) return source;
+    return switch (database.getSetting('miuix_monet_enabled')) {
+      'false' => AccentSource.defaultColor,
+      'true' when source == AccentSource.defaultColor => AccentSource.system,
+      _ => source,
+    };
+  }
+
+  void setMiuixMonetEnabled(bool enabled) {
+    _save('miuix_monet_enabled', enabled.toString());
+    notifyListeners();
+  }
 
   Color accentColor(AndroidStyle style) {
     final value = int.tryParse(
@@ -308,6 +327,17 @@ class AppState extends ChangeNotifier implements RemoteHostBridge {
         database.getSetting('${style.name}_accent_palette'),
         DynamicSchemeVariant.tonalSpot,
       );
+
+  AndroidColorSpec colorSpec(AndroidStyle style) =>
+      AndroidColorSpec.values.bySavedName(
+        database.getSetting('${style.name}_color_spec'),
+        AndroidColorSpec.spec2025,
+      );
+
+  void setColorSpec(AndroidStyle style, AndroidColorSpec spec) {
+    _save('${style.name}_color_spec', spec.name);
+    notifyListeners();
+  }
 
   void setAccentSource(AndroidStyle style, AccentSource value) {
     _save('${style.name}_accent_source', value.name);
