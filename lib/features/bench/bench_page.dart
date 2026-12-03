@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
+import 'package:fluent_ui/fluent_ui.dart' as fluent;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
@@ -623,7 +624,9 @@ class _BenchPageState extends State<BenchPage> {
         widget.embedProbe != null || (state?.embeddingReady ?? false);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      padding: fluent.FluentTheme.maybeOf(context) == null
+          ? mobilePagePadding
+          : const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
         _Muted(l10n.benchIntro, height: 1.5),
         if (!setup.engineAvailable) ...[

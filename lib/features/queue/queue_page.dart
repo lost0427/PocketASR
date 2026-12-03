@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fluent_ui/fluent_ui.dart' as fluent;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -228,6 +229,7 @@ class _QueuePageState extends State<QueuePage> {
     final scheme = AppViewTheme.of(context).colorScheme;
     final state = widget.state;
     final remote = state?.remoteHost;
+    final desktop = fluent.FluentTheme.maybeOf(context) != null;
     final jobs = _queue.jobs;
     final running = _running;
     final problem = _selectionProblem;
@@ -253,7 +255,9 @@ class _QueuePageState extends State<QueuePage> {
       key: const PageStorageKey('queue'),
       slivers: [
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          padding: desktop
+              ? const EdgeInsets.fromLTRB(16, 12, 16, 12)
+              : mobilePagePadding.copyWith(bottom: 12),
           sliver: SliverToBoxAdapter(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -357,13 +361,23 @@ class _QueuePageState extends State<QueuePage> {
           ),
         ),
         if (jobs.isEmpty)
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: Center(child: Text(strings.queueEmpty)),
-          )
+          if (desktop)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(child: Text(strings.queueEmpty)),
+            )
+          else
+            SliverPadding(
+              padding: mobilePagePadding,
+              sliver: SliverToBoxAdapter(
+                child: Text(strings.queueEmpty, textAlign: TextAlign.center),
+              ),
+            )
         else
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            padding: desktop
+                ? const EdgeInsets.fromLTRB(16, 0, 16, 24)
+                : mobilePagePadding.copyWith(top: 0),
             sliver: SliverList.separated(
               itemCount: jobs.length,
               separatorBuilder: (_, _) => const AppDivider(),

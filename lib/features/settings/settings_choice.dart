@@ -13,6 +13,7 @@ class SettingsChoice<T> extends StatelessWidget {
     required this.onChanged,
     this.summary,
     this.leading,
+    this.desktopTitle,
     this.horizontalPadding = 16,
     this.tooltip,
     this.swatches,
@@ -24,6 +25,7 @@ class SettingsChoice<T> extends StatelessWidget {
   final ValueChanged<T> onChanged;
   final String? summary;
   final Widget? leading;
+  final Widget? desktopTitle;
   final double horizontalPadding;
   final String? tooltip;
   final Map<T, Color>? swatches;
@@ -80,7 +82,7 @@ class SettingsChoice<T> extends StatelessWidget {
         },
       );
       return AppSettingRow(
-        title: Text(title),
+        title: desktopTitle ?? Text(title),
         subtitle: summary == null ? null : Text(summary!),
         leading: leading,
         control: SizedBox(

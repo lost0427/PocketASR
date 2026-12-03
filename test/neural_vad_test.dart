@@ -366,7 +366,10 @@ void main() {
       addTearDown(state.dispose);
       await pumpSettings(tester, state);
 
-      await tester.ensureVisible(find.text('Neural VAD'));
+      final mode = find.text('Mode');
+      await tester.ensureVisible(mode);
+      await tester.pumpAndSettle();
+      await tester.tap(mode);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Neural VAD'));
       await tester.pumpAndSettle();

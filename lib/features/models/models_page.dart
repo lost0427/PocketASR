@@ -263,10 +263,14 @@ class _ModelsPageState extends State<ModelsPage> {
           return const Center(child: AppSpinner());
         }
         if (entries.isEmpty) {
-          return Center(
-            child: Text(
-              l10n.modelsNoModels,
-              style: AppViewTheme.of(context).textTheme.bodyMedium,
+          return Padding(
+            padding: mobilePagePadding,
+            child: Center(
+              child: Text(
+                l10n.modelsNoModels,
+                style: AppViewTheme.of(context).textTheme.bodyMedium,
+                textAlign: TextAlign.center,
+              ),
             ),
           );
         }
@@ -357,7 +361,7 @@ class _ModelsPageState extends State<ModelsPage> {
       for (final group in groups.values) {
         if (!firstGroup) {
           yield AppDivider(
-            height: 24,
+            height: windows ? 24 : 12,
             thickness: 0.6,
             color: scheme.outlineVariant,
           );
@@ -410,40 +414,42 @@ class _ModelsPageState extends State<ModelsPage> {
             : _formatBytes(store.diskUsageBytes(entries)),
       ),
       if (asr.isNotEmpty) ...[
-        const SizedBox(height: 24),
+        SizedBox(height: windows ? 24 : 16),
         _SectionLabel(l10n.modelsAsrSection),
-        const SizedBox(height: 12),
+        SizedBox(height: windows ? 12 : 8),
         ...frameworkTiles(asr, _ModelKind.asr),
       ],
       if (vad.isNotEmpty) ...[
         const SizedBox(height: 12),
         _SectionLabel(l10n.modelsVadSection),
-        const SizedBox(height: 6),
+        SizedBox(height: windows ? 6 : 8),
         Text(
           l10n.modelsVadNote,
           style: AppViewTheme.of(context).textTheme.bodySmall
               ?.copyWith(color: scheme.onSurfaceVariant, height: 1.45),
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: windows ? 12 : 8),
         ...frameworkTiles(vad, _ModelKind.vad),
       ],
       if (embedding.isNotEmpty) ...[
         const SizedBox(height: 12),
         _SectionLabel(l10n.modelsEmbeddingSection),
-        const SizedBox(height: 6),
+        SizedBox(height: windows ? 6 : 8),
         Text(
           l10n.modelsEmbeddingNote,
           style: AppViewTheme.of(context).textTheme.bodySmall
               ?.copyWith(color: scheme.onSurfaceVariant, height: 1.45),
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: windows ? 12 : 8),
         ...frameworkTiles(embedding, _ModelKind.embedding),
       ],
     ];
 
     return ListView(
       key: const PageStorageKey('model-library'),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+      padding: windows
+          ? const EdgeInsets.fromLTRB(16, 12, 16, 32)
+          : mobilePagePadding.copyWith(bottom: 8),
       children: [
         for (final child in children)
           Align(
@@ -661,7 +667,7 @@ class _ModelTile extends StatelessWidget {
                 size: 20,
                 color: selected ? scheme.primary : scheme.onSurfaceVariant,
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: windows ? 12 : 8),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -731,7 +737,7 @@ class _ModelTile extends StatelessWidget {
               Wrap(
                 alignment: WrapAlignment.end,
                 spacing: 8,
-                runSpacing: 4,
+                runSpacing: windows ? 4 : 8,
                 children: actions,
               ),
             ],

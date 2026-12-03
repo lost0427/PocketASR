@@ -560,6 +560,15 @@ class _TranscribePageState extends State<TranscribePage> {
       (_, _, null) => l10n.transcribeModelRequired,
       _ => null,
     };
+    final chooseAudio = ActionButton.secondary(
+      onPressed: running || _previewing || _recordingBusy ? null : _pickFile,
+      icon: const AppIcon(Icons.folder_open_outlined, size: 18),
+      label: Text(
+        _fileName == null
+            ? l10n.transcribeChooseFile
+            : l10n.transcribeChangeFile,
+      ),
+    );
 
     final inputs = [
       if (state != null && state.remoteHosts.isNotEmpty) ...[
@@ -573,16 +582,13 @@ class _TranscribePageState extends State<TranscribePage> {
             _SourceCard(
               fileName: _fileName,
               hint: l10n.transcribeFileHint,
-              actionLabel: _fileName == null
-                  ? l10n.transcribeChooseFile
-                  : l10n.transcribeChangeFile,
-              enabled: !running && !_previewing && !_recordingBusy,
-              onPick: _pickFile,
+              action: desktop ? chooseAudio : null,
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: desktop ? 8 : 12),
             RecordingControls(
               key: _recordingKey,
               enabled: !running && !_previewing && !busyElsewhere,
+              leadingAction: desktop ? null : chooseAudio,
               onRecordingChanged: widget.onRecordingChanged,
               onBusy: (busy) => setState(() => _recordingBusy = busy),
               onRecorded: (path) => setState(() {
@@ -836,7 +842,9 @@ class _TranscribePageState extends State<TranscribePage> {
 
     Widget column(List<Widget> children, String key) => SingleChildScrollView(
       key: PageStorageKey(key),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      padding: desktop
+          ? const EdgeInsets.fromLTRB(16, 12, 16, 24)
+          : mobilePagePadding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: children,
@@ -869,7 +877,7 @@ class _TranscribePageState extends State<TranscribePage> {
       return withDesktopMetrics(
         column([
           ...inputs,
-          const SizedBox(height: 24),
+          SizedBox(height: desktop ? 24 : 16),
           ...results,
         ], 'transcribe'),
       );
@@ -1011,19 +1019,11 @@ class _TranscribePageState extends State<TranscribePage> {
 }
 
 class _SourceCard extends StatelessWidget {
-  const _SourceCard({
-    required this.fileName,
-    required this.hint,
-    required this.actionLabel,
-    required this.enabled,
-    required this.onPick,
-  });
+  const _SourceCard({required this.fileName, required this.hint, this.action});
 
   final String? fileName;
   final String hint;
-  final String actionLabel;
-  final bool enabled;
-  final VoidCallback onPick;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -1062,12 +1062,7 @@ class _SourceCard extends StatelessWidget {
             ),
           ),
         ],
-        const SizedBox(height: 12),
-        ActionButton.secondary(
-          onPressed: enabled ? onPick : null,
-          icon: const AppIcon(Icons.folder_open_outlined, size: 18),
-          label: Text(actionLabel),
-        ),
+        if (action case final button?) ...[const SizedBox(height: 12), button],
       ],
     );
   }
@@ -1170,14 +1165,16 @@ class _StatusTile extends StatelessWidget {
     final theme = AppViewTheme.of(context);
     final scheme = theme.colorScheme;
     return AppSurface(
-      padding: const EdgeInsets.all(14),
+      padding: EdgeInsets.all(
+        fluent.FluentTheme.maybeOf(context) == null ? 12 : 14,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               AppIcon(icon, size: 16, color: scheme.onSurfaceVariant),
-              const SizedBox(width: 6),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   label,
@@ -1309,13 +1306,25 @@ class _MetricsGrid extends StatelessWidget {
       ),
     ];
 
-    return Wrap(
-      spacing: 24,
-      runSpacing: 12,
-      children: [
-        for (final (label, value, tooltip) in metrics)
-          _MetricTile(label: label, value: value, tooltip: tooltip),
-      ],
+    final tiles = [
+      for (final (label, value, tooltip) in metrics)
+        _MetricTile(label: label, value: value, tooltip: tooltip),
+    ];
+    if (fluent.FluentTheme.maybeOf(context) != null) {
+      return Wrap(spacing: 24, runSpacing: 12, children: tiles);
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 320 ? 3 : 2;
+        final width = (constraints.maxWidth - 12 * (columns - 1)) / columns;
+        return Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            for (final tile in tiles) SizedBox(width: width, child: tile),
+          ],
+        );
+      },
     );
   }
 }

@@ -94,7 +94,7 @@ class _DownloadedModelDialog extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return AppDialog(
       title: Text(l10n.modelPickerTitle),
-      contentPadding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
+      contentPadding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       content: SizedBox(
         width: 480,
         child: FutureBuilder<ModelLibraryData>(
@@ -102,7 +102,7 @@ class _DownloadedModelDialog extends StatelessWidget {
           builder: (context, snapshot) {
             if (snapshot.hasError) {
               return Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Text(
                   snapshot.error.toString(),
                   style: AppViewTheme.of(context).textTheme.bodySmall,
@@ -146,7 +146,7 @@ class _DownloadedModelDialog extends StatelessWidget {
     final models = data.downloadedAsrModels;
     if (models.isEmpty) {
       return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+        padding: const EdgeInsets.symmetric(vertical: 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -175,7 +175,7 @@ class _DownloadedModelDialog extends StatelessWidget {
           children: [
             if (state.engineBusy)
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

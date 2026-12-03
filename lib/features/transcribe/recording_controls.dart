@@ -20,6 +20,7 @@ class RecordingControls extends StatefulWidget {
     required this.onBusy,
     required this.onRecorded,
     this.onRecordingChanged,
+    this.leadingAction,
     this.recorderFactory = AudioRecorder.new,
     this.directoryProvider = getApplicationDocumentsDirectory,
   });
@@ -28,6 +29,7 @@ class RecordingControls extends StatefulWidget {
   final ValueChanged<bool> onBusy;
   final ValueChanged<String> onRecorded;
   final ValueChanged<VoidCallback?>? onRecordingChanged;
+  final Widget? leadingAction;
   final AudioRecorder Function() recorderFactory;
   final Future<Directory> Function() directoryProvider;
 
@@ -207,8 +209,11 @@ class _RecordingControlsState extends State<RecordingControls> {
           const SizedBox(height: 8),
         ],
         Wrap(
-          spacing: 12,
+          spacing: widget.leadingAction == null ? 12 : 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
+            ?widget.leadingAction,
             ActionButton.secondary(
               onPressed: _changing || (!_recording && !widget.enabled)
                   ? null

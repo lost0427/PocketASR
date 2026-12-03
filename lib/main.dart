@@ -415,10 +415,12 @@ class _HomeShellState extends State<HomeShell> {
     }
     final stopRecording = _stopRecording;
     final mobileBody = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (stopRecording != null && _index != 0)
           AppSurface(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            margin: mobilePagePadding.copyWith(bottom: 0),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Wrap(
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
@@ -485,7 +487,7 @@ class _HomeShellState extends State<HomeShell> {
     }
     return Scaffold(
       appBar: AppBar(title: Text(sections[_index].label)),
-      body: mobileBody,
+      body: SafeArea(top: false, bottom: false, child: mobileBody),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: select,

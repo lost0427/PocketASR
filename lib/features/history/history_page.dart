@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fluent_ui/fluent_ui.dart' as fluent;
+import 'package:flutter_miuix/miuix.dart' as miuix;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
@@ -54,7 +55,9 @@ class HistoryPage extends StatefulWidget {
 
 class _HistoryPageState extends State<HistoryPage> {
   final _query = TextEditingController();
+  final _searchFocus = FocusNode();
   final _menu = fluent.FlyoutController();
+  bool _searchExpanded = false;
   bool _trash = false;
   SearchMode _mode = SearchMode.literal;
   List<Transcript> _rows = const [];
@@ -85,6 +88,7 @@ class _HistoryPageState extends State<HistoryPage> {
   void initState() {
     super.initState();
     widget.repo.addListener(_onRepoChanged);
+    _searchFocus.addListener(_onSearchFocusChanged);
     _reload();
   }
 
@@ -112,6 +116,7 @@ class _HistoryPageState extends State<HistoryPage> {
   void dispose() {
     widget.repo.removeListener(_onRepoChanged);
     _query.dispose();
+    _searchFocus.dispose();
     _menu.dispose();
     super.dispose();
   }
@@ -119,6 +124,12 @@ class _HistoryPageState extends State<HistoryPage> {
   /// Repo mutations (a new transcript, a trash move) refresh the list.
   void _onRepoChanged() {
     if (mounted) _reload();
+  }
+
+  void _onSearchFocusChanged() {
+    if (_searchExpanded && !_searchFocus.hasFocus && _query.text.isEmpty) {
+      setState(() => _searchExpanded = false);
+    }
   }
 
   /// Guards the async semantic/hybrid reloads: only the newest request may
@@ -569,199 +580,282 @@ class _HistoryPageState extends State<HistoryPage> {
     final mark = _markStyle(theme.colorScheme);
     final windows = fluent.FluentTheme.maybeOf(context) != null;
     final wide = width >= (windows ? 760 : 1000);
-    final queryField = AppTextField(
-      controller: _query,
-      onChanged: (_) => _reload(),
-      label: l10n.historySearchHint,
-      leading: const AppIcon(Icons.search, size: 18),
-      trailing: _query.text.isEmpty
-          ? null
-          : AppIconButton(
-              onPressed: () {
-                _query.clear();
+    final miuixTheme = miuix.MiuixTheme.maybeOf(context);
+    final clear = _query.text.isEmpty
+        ? null
+        : AppIconButton(
+            onPressed: () {
+              _query.clear();
+              _reload();
+            },
+            tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
+            icon: const AppIcon(Icons.clear, size: 16),
+          );
+    final searchIcon = AppIcon(
+      Icons.search,
+      size: 18,
+      color: windows ? null : theme.colorScheme.onSurfaceVariant,
+    );
+    final queryField = windows
+        ? AppTextField(
+            controller: _query,
+            onChanged: (_) => _reload(),
+            label: l10n.historySearchHint,
+            leading: searchIcon,
+            trailing: clear,
+          )
+        : miuixTheme != null
+        ? DefaultTextStyle.merge(
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            child: miuix.MiuixInputField(
+              label: l10n.historySearchHint,
+              query: _query.text,
+              focusNode: _searchFocus,
+              expanded: _searchExpanded,
+              onExpandedChange: (expanded) {
+                if (expanded != _searchExpanded) {
+                  setState(() => _searchExpanded = expanded);
+                }
+              },
+              onQueryChange: (value) {
+                _query.text = value;
                 _reload();
               },
-              tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
-              icon: const AppIcon(Icons.clear, size: 16),
+              onSearch: (_) => _searchFocus.unfocus(),
+              leadingIcon: searchIcon,
+              trailingIcon: SizedBox.square(dimension: 48, child: clear),
             ),
-    );
-
-    final list = Column(
-      children: [
-        if (_selecting) _selectionBar(l10n),
-        if (!_selecting)
-          Padding(
-            padding: EdgeInsets.fromLTRB(16, wide ? 20 : 8, 16, wide ? 24 : 4),
-            child: windows && _rows.isNotEmpty
-                ? Row(
+          )
+        : SearchBar(
+            controller: _query,
+            onChanged: (_) => _reload(),
+            hintText: l10n.historySearchHint,
+            leading: searchIcon,
+            trailing: [?clear],
+            elevation: const WidgetStatePropertyAll(0),
+            padding: const WidgetStatePropertyAll(
+              EdgeInsets.symmetric(horizontal: 16),
+            ),
+            constraints: const BoxConstraints(minHeight: 56),
+            textInputAction: TextInputAction.search,
+          );
+    final toolbar = _selecting
+        ? [_selectionBar(l10n)]
+        : [
+            Padding(
+              padding: windows
+                  ? EdgeInsets.fromLTRB(16, wide ? 20 : 8, 16, wide ? 24 : 4)
+                  : const EdgeInsets.only(bottom: 8),
+              child: windows && _rows.isNotEmpty
+                  ? Row(
+                      children: [
+                        Expanded(child: queryField),
+                        const SizedBox(width: 8),
+                        ActionButton.secondary(
+                          onPressed: () => setState(() => _selectMode = true),
+                          child: Text(l10n.historySelectMultiple),
+                        ),
+                      ],
+                    )
+                  : queryField,
+            ),
+            Padding(
+              padding: windows
+                  ? const EdgeInsets.symmetric(horizontal: 16)
+                  : EdgeInsets.zero,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Expanded(child: queryField),
-                      const SizedBox(width: 8),
-                      ActionButton.secondary(
-                        onPressed: () => setState(() => _selectMode = true),
-                        child: Text(l10n.historySelectMultiple),
+                      Expanded(
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: AppSegments<bool>(
+                            segments: [
+                              ButtonSegment(
+                                value: false,
+                                label: Text(l10n.historyScopeHistory),
+                              ),
+                              ButtonSegment(
+                                value: true,
+                                label: Text(l10n.historyScopeTrash),
+                              ),
+                            ],
+                            selected: {_trash},
+                            onSelectionChanged: (selection) {
+                              setState(() => _trash = selection.first);
+                              _reload();
+                            },
+                          ),
+                        ),
                       ),
+                      const SizedBox(width: 12),
+                      if (!windows || _rows.isNotEmpty)
+                        Text(
+                          '${_rows.length}',
+                          style: theme.textTheme.labelMedium,
+                        ),
                     ],
-                  )
-                : queryField,
-          ),
-        if (!_selecting)
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: AppSegments<bool>(
+                  ),
+                  SizedBox(height: wide ? 16 : (windows ? 6 : 8)),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: AppSegments<SearchMode>(
+                          expandedInsets: EdgeInsets.zero,
                           segments: [
                             ButtonSegment(
-                              value: false,
-                              label: Text(l10n.historyScopeHistory),
+                              value: SearchMode.literal,
+                              label: Text(l10n.historySearchLiteral),
                             ),
                             ButtonSegment(
-                              value: true,
-                              label: Text(l10n.historyScopeTrash),
+                              value: SearchMode.semantic,
+                              enabled: _hasEmbedder,
+                              label: Text(l10n.historySearchSemantic),
+                            ),
+                            ButtonSegment(
+                              value: SearchMode.hybrid,
+                              enabled: _hasEmbedder,
+                              label: Text(l10n.historySearchHybrid),
                             ),
                           ],
-                          selected: {_trash},
+                          selected: {_mode},
                           onSelectionChanged: (selection) {
-                            setState(() => _trash = selection.first);
+                            setState(() => _mode = selection.first);
                             _reload();
                           },
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    if (!windows || _rows.isNotEmpty)
-                      Text(
-                        '${_rows.length}',
-                        style: theme.textTheme.labelMedium,
-                      ),
-                  ],
-                ),
-                SizedBox(height: wide ? 16 : 6),
-                Row(
-                  children: [
-                    Expanded(
-                      child: AppSegments<SearchMode>(
-                        expandedInsets: EdgeInsets.zero,
-                        segments: [
-                          ButtonSegment(
-                            value: SearchMode.literal,
-                            label: Text(l10n.historySearchLiteral),
-                          ),
-                          ButtonSegment(
-                            value: SearchMode.semantic,
-                            enabled: _hasEmbedder,
-                            label: Text(l10n.historySearchSemantic),
-                          ),
-                          ButtonSegment(
-                            value: SearchMode.hybrid,
-                            enabled: _hasEmbedder,
-                            label: Text(l10n.historySearchHybrid),
-                          ),
-                        ],
-                        selected: {_mode},
-                        onSelectionChanged: (selection) {
-                          setState(() => _mode = selection.first);
-                          _reload();
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-                if (!_hasEmbedder)
-                  Padding(
-                    padding: EdgeInsets.only(top: wide ? 12 : 4),
-                    child: Text(
-                      l10n.historySearchSemanticOff,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
+                    ],
                   ),
-                if (widget.indexer != null) _indexStatus(l10n),
+                  if (!_hasEmbedder)
+                    Padding(
+                      padding: EdgeInsets.only(
+                        top: wide ? 12 : (windows ? 4 : 8),
+                      ),
+                      child: Text(
+                        l10n.historySearchSemanticOff,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  if (widget.indexer != null) _indexStatus(l10n),
+                ],
+              ),
+            ),
+            SizedBox(height: windows ? (wide ? 12 : 6) : 8),
+          ];
+
+    final results = SliverPadding(
+      padding: windows
+          ? wide
+                ? const EdgeInsets.fromLTRB(16, 12, 16, 28)
+                : const EdgeInsets.fromLTRB(12, 4, 12, 24)
+          : mobilePagePadding.copyWith(top: 0),
+      sliver: SliverList.separated(
+        itemCount: _rows.length,
+        separatorBuilder: (_, _) => const AppDivider(),
+        itemBuilder: (context, index) {
+          final row = _rows[index];
+          final selected = _selectedIds.contains(row.id);
+          return AppListRow(
+            key: ValueKey(row.id),
+            selected: _selecting ? selected : row.id == _selectedId,
+            leading: _selecting
+                ? AppCheckbox(
+                    value: selected,
+                    onChanged: (_) => _toggleSelection(row),
+                  )
+                : null,
+            title: Text.rich(
+              TextSpan(children: _highlight(row.title, terms, mark)),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text.rich(
+                  TextSpan(children: _highlight(row.text, terms, mark)),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  MaterialLocalizations.of(context)
+                      .formatShortDate(row.createdAt.toLocal()),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ],
             ),
-          ),
-        if (!_selecting) SizedBox(height: wide ? 12 : 6),
-        Expanded(
-          child: _rows.isEmpty
-              ? Center(
-                  child: Text(
-                    _trash ? l10n.historyTrashEmpty : l10n.historyEmpty,
+            onTap: () => _selecting
+                ? _toggleSelection(row)
+                : wide
+                ? setState(() => _selectedId = row.id)
+                : _openDetail(row),
+            onLongPress: () => _startSelection(row),
+            onSecondaryTapDown: windows && !_selecting
+                ? (details) => _openRowMenu(l10n, row, details.globalPosition)
+                : null,
+            trailing: _selecting
+                ? null
+                : AppMenu<VoidCallback>(
+                    onSelected: (action) => action(),
+                    itemBuilder: (_) => _rowActions(l10n, row),
+                  ),
+          );
+        },
+      ),
+    );
+    final empty = Text(
+      _trash ? l10n.historyTrashEmpty : l10n.historyEmpty,
+      textAlign: TextAlign.center,
+    );
+    final list = windows
+        ? Column(
+            children: [
+              ...toolbar,
+              Expanded(
+                child: _rows.isEmpty
+                    ? Center(child: empty)
+                    : CustomScrollView(
+                        key: const PageStorageKey('history-results'),
+                        slivers: [results],
+                      ),
+              ),
+            ],
+          )
+        : CustomScrollView(
+            key: const PageStorageKey('history-results'),
+            slivers: [
+              SliverPadding(
+                padding: mobilePagePadding.copyWith(bottom: 0),
+                sliver: SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: toolbar,
+                  ),
+                ),
+              ),
+              if (_rows.isEmpty)
+                SliverPadding(
+                  padding: mobilePagePadding,
+                  sliver: SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      child: empty,
+                    ),
                   ),
                 )
-              : ListView.separated(
-                  padding: wide
-                      ? const EdgeInsets.fromLTRB(16, 12, 16, 28)
-                      : const EdgeInsets.fromLTRB(12, 4, 12, 24),
-                  key: const PageStorageKey('history-results'),
-                  itemCount: _rows.length,
-                  separatorBuilder: (_, _) => const AppDivider(),
-                  itemBuilder: (context, index) {
-                    final row = _rows[index];
-                    final selected = _selectedIds.contains(row.id);
-                    return AppListRow(
-                      key: ValueKey(row.id),
-                      selected: _selecting ? selected : row.id == _selectedId,
-                      leading: _selecting
-                          ? AppCheckbox(
-                              value: selected,
-                              onChanged: (_) => _toggleSelection(row),
-                            )
-                          : null,
-                      title: Text.rich(
-                        TextSpan(children: _highlight(row.title, terms, mark)),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      subtitle: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text.rich(
-                            TextSpan(
-                              children: _highlight(row.text, terms, mark),
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            MaterialLocalizations.of(context)
-                                .formatShortDate(row.createdAt.toLocal()),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                      onTap: () => _selecting
-                          ? _toggleSelection(row)
-                          : wide
-                          ? setState(() => _selectedId = row.id)
-                          : _openDetail(row),
-                      onLongPress: () => _startSelection(row),
-                      onSecondaryTapDown: windows && !_selecting
-                          ? (details) =>
-                                _openRowMenu(l10n, row, details.globalPosition)
-                          : null,
-                      trailing: _selecting
-                          ? null
-                          : AppMenu<VoidCallback>(
-                              onSelected: (action) => action(),
-                              itemBuilder: (_) => _rowActions(l10n, row),
-                            ),
-                    );
-                  },
-                ),
-        ),
-      ],
-    );
+              else
+                results,
+            ],
+          );
     final body = windows
         ? CallbackShortcuts(
             bindings: {
@@ -872,7 +966,7 @@ class _TranscriptDetailBody extends StatelessWidget {
     required this.actionLabel,
     required this.onAction,
     this.highlightTerms = const [],
-    this.padding = const EdgeInsets.fromLTRB(16, 8, 16, 32),
+    this.padding,
   });
 
   final Transcript row;
@@ -880,7 +974,7 @@ class _TranscriptDetailBody extends StatelessWidget {
   final String actionLabel;
   final VoidCallback onAction;
   final List<String> highlightTerms;
-  final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry? padding;
 
   @override
   Widget build(BuildContext context) {
@@ -913,7 +1007,11 @@ class _TranscriptDetailBody extends StatelessWidget {
     ];
 
     return ListView(
-      padding: padding,
+      padding:
+          padding ??
+          (fluent.FluentTheme.maybeOf(context) == null
+              ? mobilePagePadding
+              : const EdgeInsets.fromLTRB(16, 8, 16, 32)),
       children: [
         Row(
           children: [
@@ -928,17 +1026,17 @@ class _TranscriptDetailBody extends StatelessWidget {
             ActionButton.text(onPressed: onAction, child: Text(actionLabel)),
           ],
         ),
-        const SizedBox(height: 16),
-        if (row.audioPath != null)
+        if (row.audioPath != null) ...[
+          const SizedBox(height: 8),
           Text(
             row.audioPath!,
             style: theme.textTheme.bodySmall?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
           ),
-        const SizedBox(height: 16),
+        ],
+        const SizedBox(height: 12),
         AppSurface(
-          padding: const EdgeInsets.all(20),
           child: AppSelectableText.rich(
             TextSpan(
               children: _highlight(

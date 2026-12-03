@@ -515,6 +515,68 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  for (final style in AndroidStyle.values) {
+    testWidgets('${style.name} history search stays aligned while editing', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = 1.4;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final database = AppDatabase.open()
+        ..setSetting('android_style', style.name)
+        ..setSetting('locale', 'en');
+      await tester.pumpWidget(
+        PocketAsrApp(database: database, modelLibrary: emptyLibrary()),
+      );
+      await tester.pumpAndSettle();
+      final shell = tester.element(find.byType(HomeShell));
+      AppStateScope.of(shell).transcriptRepo
+          .insert(title: 'Meeting notes', text: 'Planning discussion');
+      final miuixStyle = style == AndroidStyle.miuix;
+      await tester.tap(
+        find.descendant(
+          of: find.byType(
+            miuixStyle ? miuix.MiuixNavigationBar : NavigationBar,
+          ),
+          matching: find.text('History'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final search = find.byType(
+        miuixStyle ? miuix.MiuixInputField : SearchBar,
+      );
+      final icon = find.descendant(
+        of: search,
+        matching: find.byIcon(Icons.search),
+      );
+      final field = find.descendant(
+        of: search,
+        matching: find.byType(EditableText),
+      );
+      final before = tester.getRect(search);
+      expect(before.left, 16);
+      expect(tester.getTopLeft(icon).dx - before.left, 16);
+      expect(tester.getCenter(icon).dy, closeTo(tester.getCenter(field).dy, 1));
+
+      tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+      await tester.enterText(field, 'no matching transcript');
+      await tester.pumpAndSettle();
+      expect(tester.getRect(search).size, before.size);
+      expect(tester.takeException(), isNull);
+      await tester.tap(
+        find.descendant(of: search, matching: find.byIcon(Icons.clear)),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.widget<EditableText>(field).controller.text, isEmpty);
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      expect(find.text('Meeting notes'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('Miuix history preserves back navigation and shows recording', (
     tester,
   ) async {

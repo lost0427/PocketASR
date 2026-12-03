@@ -6,6 +6,14 @@ import 'theme.dart';
 
 export 'app_icon.dart';
 
+const mobilePageGutter = 16.0;
+const mobilePagePadding = EdgeInsets.fromLTRB(
+  mobilePageGutter,
+  12,
+  mobilePageGutter,
+  16,
+);
+
 enum _ActionKind { primary, secondary, tonal, text }
 
 class ActionButton extends StatelessWidget {
@@ -276,7 +284,7 @@ class AppDialog extends StatelessWidget {
                       child: Wrap(
                         alignment: WrapAlignment.end,
                         spacing: 8,
-                        runSpacing: 4,
+                        runSpacing: 8,
                         children: buttons,
                       ),
                     ),
@@ -293,6 +301,8 @@ class AppDialog extends StatelessWidget {
       content: content,
       actions: actions,
       contentPadding: contentPadding,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      actionsOverflowButtonSpacing: 8,
     );
   }
 }
@@ -511,7 +521,7 @@ class AppSubpage extends StatelessWidget {
     }
     return Scaffold(
       appBar: AppBar(title: heading),
-      body: body,
+      body: SafeArea(top: false, child: body),
     );
   }
 }

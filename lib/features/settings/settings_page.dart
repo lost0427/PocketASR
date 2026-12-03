@@ -177,7 +177,9 @@ class SettingsPage extends StatelessWidget {
 
     return SingleChildScrollView(
       key: const PageStorageKey('settings'),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      padding: windows
+          ? const EdgeInsets.fromLTRB(16, 8, 16, 32)
+          : mobilePagePadding,
       child: Align(
         alignment: AlignmentDirectional.centerStart,
         child: ConstrainedBox(
@@ -188,7 +190,7 @@ class SettingsPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (final (index, group) in groups.indexed) ...[
-                if (index > 0) const SizedBox(height: 20),
+                if (index > 0) SizedBox(height: windows ? 20 : 16),
                 _SectionLabel(group.label),
                 const SizedBox(height: 8),
                 ...group.children,
@@ -270,6 +272,12 @@ class _DownloadSourceControlState extends State<_DownloadSourceControl> {
       children: [
         SettingsChoice<ModelMirror>(
           title: l10n.downloadModelsSource,
+          desktopTitle: Text(
+            l10n.downloadModelsSource,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
           horizontalPadding: 0,
           value: state.modelMirror,
           options: {
@@ -602,6 +610,7 @@ class _ChunkControl extends StatelessWidget {
       children: [
         SettingsChoice<ChunkStrategy>(
           title: l10n.settingsChunkMode,
+          desktopTitle: _ControlLabel(l10n.settingsChunkMode),
           horizontalPadding: 0,
           value: strategy,
           options: {
