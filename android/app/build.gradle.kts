@@ -72,6 +72,10 @@ kotlin {
     }
 }
 
+dependencies {
+    implementation("com.materialkolor:material-color-utilities-jvm:5.0.1")
+}
+
 flutter {
     source = "../.."
 }

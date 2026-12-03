@@ -14,6 +14,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        AndroidColorsChannel.install(flutterEngine.dartExecutor.binaryMessenger, applicationContext)
         audioDecodeChannel = AudioDecodeChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             applicationContext,
