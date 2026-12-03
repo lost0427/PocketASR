@@ -306,6 +306,7 @@ class AppListRow extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.onLongPress,
+    this.onSecondaryTapDown,
     this.selected = false,
     this.enabled = true,
     this.contentPadding = const EdgeInsets.symmetric(
@@ -321,6 +322,7 @@ class AppListRow extends StatelessWidget {
   final Widget? trailing;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
+  final GestureTapDownCallback? onSecondaryTapDown;
   final bool selected;
   final bool enabled;
   final EdgeInsetsGeometry contentPadding;
@@ -332,7 +334,7 @@ class AppListRow extends StatelessWidget {
     if (fluent.FluentTheme.maybeOf(context) != null) {
       return GestureDetector(
         onLongPress: enabled ? onLongPress : null,
-        onSecondaryTap: enabled ? onLongPress : null,
+        onSecondaryTapDown: enabled ? onSecondaryTapDown : null,
         child: fluent.ListTile.selectable(
           selected: selected,
           onPressed: enabled ? onTap : null,
@@ -896,10 +898,20 @@ class AppTooltip extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) =>
-      fluent.FluentTheme.maybeOf(context) != null
-      ? fluent.Tooltip(message: message, child: child)
-      : Tooltip(message: message, child: child);
+  Widget build(BuildContext context) {
+    if (fluent.FluentTheme.maybeOf(context) != null) {
+      return fluent.Tooltip(message: message, child: child);
+    }
+    if (miuix.MiuixTheme.maybeOf(context) != null) {
+      return miuix.MiuixTooltipBox(
+        semanticLabel: message,
+        tooltip: (_, scope) =>
+            miuix.MiuixPlainTooltip(scope: scope, child: Text(message)),
+        child: child,
+      );
+    }
+    return Tooltip(message: message, child: child);
+  }
 }
 
 class AppIconButton extends StatelessWidget {
@@ -934,6 +946,22 @@ class AppIconButton extends StatelessWidget {
           ? control
           : fluent.Tooltip(message: tooltip!, child: control);
     }
+    if (miuix.MiuixTheme.maybeOf(context) case final theme?) {
+      final control = miuix.MiuixIconButton(
+        onPressed: onPressed,
+        child: IconTheme.merge(
+          data: IconThemeData(
+            color: onPressed == null
+                ? theme.colors.onSurfaceVariantSummary.withValues(alpha: 0.45)
+                : color ?? theme.colors.onSurface,
+          ),
+          child: icon,
+        ),
+      );
+      return tooltip == null
+          ? control
+          : AppTooltip(message: tooltip!, child: control);
+    }
     return IconButton(
       onPressed: onPressed,
       icon: icon,
@@ -945,9 +973,9 @@ class AppIconButton extends StatelessWidget {
 }
 
 class AppMenuItem<T> {
-  const AppMenuItem({required this.value, required this.child});
+  const AppMenuItem({required this.value, required this.label});
   final T value;
-  final Widget child;
+  final String label;
 }
 
 class AppMenu<T> extends StatelessWidget {
@@ -964,6 +992,7 @@ class AppMenu<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final options = itemBuilder(context);
     if (fluent.FluentTheme.maybeOf(context) != null) {
       return fluent.DropDownButton(
         buttonBuilder: (context, onOpen) => AppIconButton(
@@ -972,20 +1001,40 @@ class AppMenu<T> extends StatelessWidget {
           onPressed: onOpen,
         ),
         items: [
-          for (final option in itemBuilder(context))
+          for (final option in options)
             fluent.MenuFlyoutItem(
-              text: option.child,
+              text: Text(option.label, overflow: TextOverflow.ellipsis),
               onPressed: () => onSelected(option.value),
             ),
         ],
+      );
+    }
+    if (miuix.MiuixTheme.maybeOf(context) != null) {
+      return AppTooltip(
+        message: tooltip ?? MaterialLocalizations.of(context).moreButtonTooltip,
+        child: miuix.MiuixWindowIconDropdownMenu(
+          entry: miuix.MiuixDropdownEntry(
+            items: [
+              for (final option in options)
+                miuix.MiuixDropdownItem(
+                  text: option.label,
+                  onClick: () => onSelected(option.value),
+                ),
+            ],
+          ),
+          child: const Icon(Icons.more_vert),
+        ),
       );
     }
     return PopupMenuButton<T>(
       tooltip: tooltip,
       onSelected: onSelected,
       itemBuilder: (context) => [
-        for (final option in itemBuilder(context))
-          PopupMenuItem(value: option.value, child: option.child),
+        for (final option in options)
+          PopupMenuItem(
+            value: option.value,
+            child: Text(option.label, overflow: TextOverflow.ellipsis),
+          ),
       ],
     );
   }
@@ -1001,6 +1050,8 @@ class AppCheckbox extends StatelessWidget {
   Widget build(BuildContext context) =>
       fluent.FluentTheme.maybeOf(context) != null
       ? fluent.Checkbox(checked: value, onChanged: onChanged)
+      : miuix.MiuixTheme.maybeOf(context) != null
+      ? miuix.MiuixCheckbox(value: value, onChanged: onChanged)
       : Checkbox(value: value, onChanged: onChanged);
 }
 

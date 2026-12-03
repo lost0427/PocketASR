@@ -61,10 +61,16 @@ String remoteStageText(AppLocalizations l10n, String? stage) => switch (stage) {
 };
 
 class RemoteOutboxCard extends StatelessWidget {
-  const RemoteOutboxCard({super.key, required this.state, this.hostId});
+  const RemoteOutboxCard({
+    super.key,
+    required this.state,
+    this.hostId,
+    this.onViewAll,
+  });
 
   final AppState state;
   final String? hostId;
+  final VoidCallback? onViewAll;
 
   @override
   Widget build(BuildContext context) {
@@ -78,12 +84,14 @@ class RemoteOutboxCard extends StatelessWidget {
             if (hostId == null || item.hostId == hostId) item,
         ];
         if (items.isEmpty) return const SizedBox.shrink();
-        final shown = items.take(3).toList();
+        final shown = onViewAll == null ? items : items.take(3).toList();
         return AppSurface(
           padding: EdgeInsets.zero,
           margin: EdgeInsets.zero,
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              _RemoteListHeading(l10n.remoteOutbox),
               for (final item in shown)
                 AppListRow(
                   dense: true,
@@ -94,7 +102,11 @@ class RemoteOutboxCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   subtitle: Text(
-                    _line(l10n, item),
+                    item.withdrawing
+                        ? l10n.transcribeCancelling
+                        : item.withdrawFailed
+                        ? '${l10n.remoteWithdrawFailed}\n${_line(l10n, item)}'
+                        : _line(l10n, item),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -127,7 +139,9 @@ class RemoteOutboxCard extends StatelessWidget {
                           visualDensity: VisualDensity.compact,
                           tooltip: l10n.remoteWithdraw,
                           icon: const AppIcon(Icons.cancel_outlined, size: 18),
-                          onPressed: () => state.remoteOutbox.withdraw(item),
+                          onPressed: item.withdrawing
+                              ? null
+                              : () => state.remoteOutbox.withdraw(item),
                         ),
                       if (item.status == OutboxStatus.done ||
                           item.status == OutboxStatus.cancelled ||
@@ -142,13 +156,7 @@ class RemoteOutboxCard extends StatelessWidget {
                   ),
                 ),
               if (items.length > shown.length)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                  child: Text(
-                    l10n.remoteMore(items.length - shown.length),
-                    style: AppViewTheme.of(context).textTheme.bodySmall,
-                  ),
-                ),
+                _RemoteViewAll(onPressed: onViewAll!),
             ],
           ),
         );
@@ -184,10 +192,12 @@ class RemoteInboxSection extends StatelessWidget {
     super.key,
     required this.state,
     this.margin = const EdgeInsets.fromLTRB(16, 0, 16, 12),
+    this.onViewAll,
   });
 
   final AppState state;
   final EdgeInsetsGeometry margin;
+  final VoidCallback? onViewAll;
 
   @override
   Widget build(BuildContext context) {
@@ -198,28 +208,17 @@ class RemoteInboxSection extends StatelessWidget {
       builder: (context, _) {
         final jobs = state.remoteJobs.listAll();
         if (jobs.isEmpty) return const SizedBox.shrink();
+        final shown = onViewAll == null ? jobs : jobs.take(3);
         return AppSurface(
           padding: EdgeInsets.zero,
           margin: margin,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-                child: Text(
-                  l10n.remoteInbox,
-                  style: AppViewTheme.of(context).textTheme.titleSmall,
-                ),
-              ),
-              for (final job in jobs.take(3)) _row(context, l10n, scheme, job),
-              if (jobs.length > 3)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                  child: Text(
-                    l10n.remoteMore(jobs.length - 3),
-                    style: AppViewTheme.of(context).textTheme.bodySmall,
-                  ),
-                ),
+              _RemoteListHeading(l10n.remoteInbox),
+              for (final job in shown) _row(context, l10n, scheme, job),
+              if (onViewAll != null && jobs.length > 3)
+                _RemoteViewAll(onPressed: onViewAll!),
             ],
           ),
         );
@@ -286,6 +285,7 @@ class RemoteInboxSection extends StatelessWidget {
   }
 
   String _line(AppLocalizations l10n, RemoteJob job) {
+    if (job.status == RemoteJobStatus.pending) return l10n.remoteStatusPending;
     if (job.status == RemoteJobStatus.failed) {
       return job.error ?? l10n.remoteStatusFailed;
     }
@@ -335,6 +335,33 @@ class RemoteInboxSection extends StatelessWidget {
           child: Text(MaterialLocalizations.of(context).okButtonLabel),
         ),
       ],
+    ),
+  );
+}
+
+class _RemoteListHeading extends StatelessWidget {
+  const _RemoteListHeading(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+    child: Text(label, style: AppViewTheme.of(context).textTheme.titleMedium),
+  );
+}
+
+class _RemoteViewAll extends StatelessWidget {
+  const _RemoteViewAll({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+    child: ActionButton.text(
+      onPressed: onPressed,
+      child: Text(AppLocalizations.of(context).remoteViewAll),
     ),
   );
 }
@@ -422,12 +449,14 @@ class _HostServerSectionState extends State<HostServerSection> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  if (code.isEmpty)
+                  if (code.isEmpty) ...[
+                    Text(l10n.remoteCodeInactive),
+                    const SizedBox(height: 8),
                     ActionButton.secondary(
                       onPressed: state.remoteServer.startPairing,
                       child: Text(l10n.remoteShowCode),
-                    )
-                  else ...[
+                    ),
+                  ] else ...[
                     Wrap(
                       spacing: 16,
                       crossAxisAlignment: WrapCrossAlignment.center,

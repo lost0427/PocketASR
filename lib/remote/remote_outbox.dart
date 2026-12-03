@@ -32,6 +32,8 @@ class OutboxItem {
   int uploadedBytes = 0;
   int totalBytes;
   String? error;
+  bool withdrawing = false;
+  bool withdrawFailed = false;
   String? text;
   bool imported = false;
 }
@@ -153,20 +155,25 @@ class RemoteOutbox extends ChangeNotifier {
   }
 
   Future<void> withdraw(OutboxItem item) async {
-    if (item.remoteId.isEmpty) return;
+    if (item.remoteId.isEmpty || item.withdrawing) return;
     final host = _host(item.hostId);
     if (host == null) return;
+    item.withdrawing = true;
+    item.withdrawFailed = false;
+    notifyListeners();
     try {
       await RemoteClient(
         host: host.host,
         port: host.port,
         token: host.token,
       ).cancel(item.remoteId);
-    } on Object catch (error) {
-      item.error = '$error';
+    } on Object {
+      if (item.withdrawing) item.withdrawFailed = true;
+      item.withdrawing = false;
+      notifyListeners();
+      return;
     }
-    item.status = OutboxStatus.cancelled;
-    notifyListeners();
+    await tick();
   }
 
   RemoteHost? _host(String id) {
@@ -189,9 +196,7 @@ class RemoteOutbox extends ChangeNotifier {
     for (final json in jobs) {
       final id = json['id'] as String?;
       if (id == null || id.isEmpty) continue;
-      final item =
-          _find(host.id, id) ??
-          _adopt(host, id, json);
+      final item = _find(host.id, id) ?? _adopt(host, id, json);
       item.title = json['title'] as String? ?? item.title;
       item.stage = json['stage'] as String?;
       item.ratio = (json['ratio'] as num?)?.toDouble();
@@ -202,10 +207,16 @@ class RemoteOutbox extends ChangeNotifier {
         case 'running':
           item.status = OutboxStatus.running;
         case 'cancelled':
+          item.withdrawing = false;
+          item.withdrawFailed = false;
           item.status = OutboxStatus.cancelled;
         case 'failed':
+          item.withdrawing = false;
+          item.withdrawFailed = false;
           item.status = OutboxStatus.failed;
         case 'done':
+          item.withdrawing = false;
+          item.withdrawFailed = false;
           item.status = OutboxStatus.done;
           await _import(host, client, id, item);
       }
@@ -220,11 +231,7 @@ class RemoteOutbox extends ChangeNotifier {
     return null;
   }
 
-  OutboxItem _adopt(
-    RemoteHost host,
-    String id,
-    Map<String, dynamic> json,
-  ) {
+  OutboxItem _adopt(RemoteHost host, String id, Map<String, dynamic> json) {
     final item = OutboxItem(
       hostId: host.id,
       title: json['title'] as String? ?? id,
@@ -285,10 +292,9 @@ class RemoteOutbox extends ChangeNotifier {
 
   static Future<String> _stage(String source) async {
     if (!source.startsWith('content://')) return source;
-    final path = await _pickerChannel.invokeMethod<String>(
-      'copyToCache',
-      {'uri': source},
-    );
+    final path = await _pickerChannel.invokeMethod<String>('copyToCache', {
+      'uri': source,
+    });
     if (path == null || path.isEmpty) {
       throw const RemoteClientException(
         'stage_failed',

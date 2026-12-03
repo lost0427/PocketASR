@@ -32,10 +32,12 @@ class HistoryPage extends StatefulWidget {
     required this.search,
     this.indexer,
     this.exportFiles,
+    this.active = true,
   });
 
   final TranscriptRepo repo;
   final SearchRepo search;
+  final bool active;
 
   /// The semantic indexer, when an embedding model is loaded. Drives the
   /// indexing status row and its retry/rebuild actions.
@@ -52,15 +54,17 @@ class HistoryPage extends StatefulWidget {
 
 class _HistoryPageState extends State<HistoryPage> {
   final _query = TextEditingController();
+  final _menu = fluent.FlyoutController();
   bool _trash = false;
   SearchMode _mode = SearchMode.literal;
   List<Transcript> _rows = const [];
   final Set<int> _selectedIds = {};
+  bool _selectMode = false;
   bool _exporting = false;
   int? _selectedId;
 
   bool get _hasEmbedder => widget.search.embedder != null;
-  bool get _selecting => _selectedIds.isNotEmpty;
+  bool get _selecting => _selectMode || _selectedIds.isNotEmpty;
 
   List<Transcript> get _selectedRows => [
     for (final row in _rows)
@@ -93,6 +97,7 @@ class _HistoryPageState extends State<HistoryPage> {
       oldWidget.repo.removeListener(_onRepoChanged);
       widget.repo.addListener(_onRepoChanged);
       _selectedIds.clear();
+      _selectMode = false;
       _reload();
     } else if (!identical(widget.search, oldWidget.search)) {
       // The embedder changed: a semantic/hybrid mode may no longer be valid.
@@ -107,6 +112,7 @@ class _HistoryPageState extends State<HistoryPage> {
   void dispose() {
     widget.repo.removeListener(_onRepoChanged);
     _query.dispose();
+    _menu.dispose();
     super.dispose();
   }
 
@@ -276,7 +282,10 @@ class _HistoryPageState extends State<HistoryPage> {
 
   void _clearSelection() {
     if (!_selecting) return;
-    setState(_selectedIds.clear);
+    setState(() {
+      _selectedIds.clear();
+      _selectMode = false;
+    });
   }
 
   void _toggleSelectAll() {
@@ -421,6 +430,7 @@ class _HistoryPageState extends State<HistoryPage> {
 
   Widget _selectionBar(AppLocalizations l10n) {
     final scheme = AppViewTheme.of(context).colorScheme;
+    final hasSelection = _selectedIds.isNotEmpty;
     final allSelected =
         _rows.isNotEmpty && _rows.every((row) => _selectedIds.contains(row.id));
     return Container(
@@ -455,31 +465,68 @@ class _HistoryPageState extends State<HistoryPage> {
           ),
           AppIconButton(
             tooltip: l10n.historyExportTxt,
-            onPressed: _exporting ? null : _exportSelectedTxt,
+            onPressed: _exporting || !hasSelection ? null : _exportSelectedTxt,
             icon: const AppIcon(Icons.download_outlined),
           ),
           AppIconButton(
             tooltip: l10n.historyCopy,
-            onPressed: _copySelected,
+            onPressed: hasSelection ? _copySelected : null,
             icon: const AppIcon(Icons.copy_all_outlined),
           ),
           if (_trash) ...[
             AppIconButton(
               tooltip: l10n.historyRestore,
-              onPressed: _restoreSelected,
+              onPressed: hasSelection ? _restoreSelected : null,
               icon: const AppIcon(Icons.restore_from_trash_outlined),
             ),
             AppIconButton(
               tooltip: l10n.historyDeletePermanently,
-              onPressed: _confirmPurgeSelected,
+              onPressed: hasSelection ? _confirmPurgeSelected : null,
               color: scheme.error,
               icon: const AppIcon(Icons.delete_forever_outlined),
             ),
           ] else
             AppIconButton(
               tooltip: l10n.historyMoveToTrash,
-              onPressed: _moveSelectedToTrash,
+              onPressed: hasSelection ? _moveSelectedToTrash : null,
               icon: const AppIcon(Icons.delete_outline),
+            ),
+        ],
+      ),
+    );
+  }
+
+  List<AppMenuItem<VoidCallback>> _rowActions(
+    AppLocalizations l10n,
+    Transcript row,
+  ) => [
+    AppMenuItem(value: () => _copy(row), label: l10n.historyCopy),
+    if (_trash) ...[
+      AppMenuItem(value: () => _restore(row), label: l10n.historyRestore),
+      AppMenuItem(
+        value: () => _confirmPurge(row),
+        label: l10n.historyDeletePermanently,
+      ),
+    ] else
+      AppMenuItem(
+        value: () => _moveToTrash(row),
+        label: l10n.historyMoveToTrash,
+      ),
+  ];
+
+  void _openRowMenu(AppLocalizations l10n, Transcript row, Offset position) {
+    if (_menu.isOpen) return;
+    _menu.showFlyout<void>(
+      position: position,
+      builder: (context) => fluent.MenuFlyout(
+        items: [
+          for (final action in _rowActions(l10n, row))
+            fluent.MenuFlyoutItem(
+              text: Text(action.label),
+              onPressed: () {
+                Navigator.of(context).pop();
+                action.value();
+              },
             ),
         ],
       ),
@@ -522,30 +569,41 @@ class _HistoryPageState extends State<HistoryPage> {
     final mark = _markStyle(theme.colorScheme);
     final windows = fluent.FluentTheme.maybeOf(context) != null;
     final wide = width >= (windows ? 760 : 1000);
+    final queryField = AppTextField(
+      controller: _query,
+      onChanged: (_) => _reload(),
+      label: l10n.historySearchHint,
+      leading: const AppIcon(Icons.search, size: 18),
+      trailing: _query.text.isEmpty
+          ? null
+          : AppIconButton(
+              onPressed: () {
+                _query.clear();
+                _reload();
+              },
+              tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
+              icon: const AppIcon(Icons.clear, size: 16),
+            ),
+    );
 
-    final body = Column(
+    final list = Column(
       children: [
         if (_selecting) _selectionBar(l10n),
         if (!_selecting)
           Padding(
             padding: EdgeInsets.fromLTRB(16, wide ? 20 : 8, 16, wide ? 24 : 4),
-            child: AppTextField(
-              controller: _query,
-              onChanged: (_) => _reload(),
-              label: l10n.historySearchHint,
-              leading: const AppIcon(Icons.search, size: 18),
-              trailing: _query.text.isEmpty
-                  ? null
-                  : AppIconButton(
-                      onPressed: () {
-                        _query.clear();
-                        _reload();
-                      },
-                      tooltip: MaterialLocalizations.of(context)
-                          .deleteButtonTooltip,
-                      icon: const AppIcon(Icons.clear, size: 16),
-                    ),
-            ),
+            child: windows && _rows.isNotEmpty
+                ? Row(
+                    children: [
+                      Expanded(child: queryField),
+                      const SizedBox(width: 8),
+                      ActionButton.secondary(
+                        onPressed: () => setState(() => _selectMode = true),
+                        child: Text(l10n.historySelectMultiple),
+                      ),
+                    ],
+                  )
+                : queryField,
           ),
         if (!_selecting)
           Padding(
@@ -650,7 +708,7 @@ class _HistoryPageState extends State<HistoryPage> {
                     final selected = _selectedIds.contains(row.id);
                     return AppListRow(
                       key: ValueKey(row.id),
-                      selected: selected || row.id == _selectedId,
+                      selected: _selecting ? selected : row.id == _selectedId,
                       leading: _selecting
                           ? AppCheckbox(
                               value: selected,
@@ -688,41 +746,15 @@ class _HistoryPageState extends State<HistoryPage> {
                           ? setState(() => _selectedId = row.id)
                           : _openDetail(row),
                       onLongPress: () => _startSelection(row),
+                      onSecondaryTapDown: windows && !_selecting
+                          ? (details) =>
+                                _openRowMenu(l10n, row, details.globalPosition)
+                          : null,
                       trailing: _selecting
                           ? null
-                          : AppMenu<String>(
-                              onSelected: (action) {
-                                switch (action) {
-                                  case 'copy':
-                                    _copy(row);
-                                  case 'trash':
-                                    _moveToTrash(row);
-                                  case 'restore':
-                                    _restore(row);
-                                  case 'purge':
-                                    _confirmPurge(row);
-                                }
-                              },
-                              itemBuilder: (_) => [
-                                AppMenuItem(
-                                  value: 'copy',
-                                  child: Text(l10n.historyCopy),
-                                ),
-                                if (_trash) ...[
-                                  AppMenuItem(
-                                    value: 'restore',
-                                    child: Text(l10n.historyRestore),
-                                  ),
-                                  AppMenuItem(
-                                    value: 'purge',
-                                    child: Text(l10n.historyDeletePermanently),
-                                  ),
-                                ] else
-                                  AppMenuItem(
-                                    value: 'trash',
-                                    child: Text(l10n.historyMoveToTrash),
-                                  ),
-                              ],
+                          : AppMenu<VoidCallback>(
+                              onSelected: (action) => action(),
+                              itemBuilder: (_) => _rowActions(l10n, row),
                             ),
                     );
                   },
@@ -730,6 +762,17 @@ class _HistoryPageState extends State<HistoryPage> {
         ),
       ],
     );
+    final body = windows
+        ? CallbackShortcuts(
+            bindings: {
+              if (_selecting)
+                const SingleActivator(LogicalKeyboardKey.escape):
+                    _clearSelection,
+            },
+            child: fluent.FlyoutTarget(controller: _menu, child: list),
+          )
+        : list;
+    Widget content = body;
     if (wide) {
       Transcript? current;
       for (final row in _rows) {
@@ -738,7 +781,7 @@ class _HistoryPageState extends State<HistoryPage> {
           break;
         }
       }
-      return Row(
+      content = Row(
         children: [
           SizedBox(width: (width * .36).clamp(280.0, 440.0), child: body),
           const AppDivider.vertical(width: 1, thickness: 1),
@@ -778,11 +821,11 @@ class _HistoryPageState extends State<HistoryPage> {
     }
 
     return PopScope<void>(
-      canPop: !_selecting,
+      canPop: !widget.active || !_selecting,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _clearSelection();
+        if (widget.active && !didPop) _clearSelection();
       },
-      child: body,
+      child: content,
     );
   }
 }

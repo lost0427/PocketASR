@@ -311,6 +311,7 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
+  VoidCallback? _stopRecording;
   final _bodyKey = GlobalKey();
   final _queue = TranscriptionQueue();
   late final ModelLibrary _modelLibrary =
@@ -346,6 +347,9 @@ class _HomeShellState extends State<HomeShell> {
           onManageModels: _openModels,
           queue: _queue,
           onOpenQueue: () => setState(() => _index = 1),
+          onRecordingChanged: defaultTargetPlatform == TargetPlatform.android
+              ? (stop) => setState(() => _stopRecording = stop)
+              : null,
         ),
       ),
       ShellDestination(
@@ -369,6 +373,7 @@ class _HomeShellState extends State<HomeShell> {
           repo: state.transcriptRepo,
           search: state.searchRepo,
           indexer: state.indexer,
+          active: _index == 2,
         ),
       ),
       ShellDestination(
@@ -408,6 +413,41 @@ class _HomeShellState extends State<HomeShell> {
         body: body,
       );
     }
+    final stopRecording = _stopRecording;
+    final mobileBody = Column(
+      children: [
+        if (stopRecording != null && _index != 0)
+          AppSurface(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              children: [
+                Semantics(
+                  liveRegion: true,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const AppIcon(Icons.mic),
+                      const SizedBox(width: 8),
+                      Flexible(child: Text(l10n.recordInProgress)),
+                    ],
+                  ),
+                ),
+                ActionButton.secondary(
+                  onPressed: () {
+                    stopRecording();
+                    select(0);
+                  },
+                  child: Text(l10n.recordStop),
+                ),
+              ],
+            ),
+          ),
+        Expanded(child: body),
+      ],
+    );
     if (state.androidStyle == AndroidStyle.miuix) {
       final colors = miuix.MiuixTheme.of(context).colors;
       return Scaffold(
@@ -439,13 +479,13 @@ class _HomeShellState extends State<HomeShell> {
                 ),
             ],
           ),
-          content: (padding) => Padding(padding: padding, child: body),
+          content: (padding) => Padding(padding: padding, child: mobileBody),
         ),
       );
     }
     return Scaffold(
       appBar: AppBar(title: Text(sections[_index].label)),
-      body: body,
+      body: mobileBody,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: select,

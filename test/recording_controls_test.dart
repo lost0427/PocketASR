@@ -71,9 +71,9 @@ void main() {
     ),
   );
 
-  Future<void> tap(WidgetTester tester, String label) async {
+  Future<void> tap(WidgetTester tester, String label, {Finder? target}) async {
     await tester.runAsync(() async {
-      await tester.tap(find.text(label));
+      await tester.tap(target ?? find.text(label));
       // Drain filesystem futures before asserting widget state.
       for (var i = 0; i < 100; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 2));
@@ -129,7 +129,18 @@ void main() {
       );
       await tester.pump();
       final discarded = recorder.path!;
-      await tap(tester, 'Discard recording');
+      await tester.tap(find.text('Discard recording'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(File(discarded).existsSync(), isTrue);
+      await tester.tap(find.text('Discard recording'));
+      await tester.pumpAndSettle();
+      await tap(
+        tester,
+        'Discard recording',
+        target: find.widgetWithText(FilledButton, 'Discard recording'),
+      );
       expect(File(discarded).existsSync(), isFalse);
       expect(File(saved).existsSync(), isTrue);
       expect(completed, [saved]);

@@ -87,18 +87,9 @@ class _QueueActivityState extends State<QueueActivity> {
                   onSelected: (id) =>
                       setState(() => _selectedId = id.isEmpty ? null : id),
                   itemBuilder: (context) => [
-                    AppMenuItem(
-                      value: '',
-                      child: Text(strings.queueFollowTask),
-                    ),
+                    AppMenuItem(value: '', label: strings.queueFollowTask),
                     for (final item in jobs)
-                      AppMenuItem(
-                        value: item.id,
-                        child: Text(
-                          item.displayName,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
+                      AppMenuItem(value: item.id, label: item.displayName),
                   ],
                 ),
                 if (widget.onOpenQueue != null)

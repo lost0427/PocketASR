@@ -28,6 +28,7 @@ class RemoteHostServer extends ChangeNotifier {
   bool _starting = false;
   String? _pairCode;
   DateTime? _pairExpiry;
+  Timer? _pairTimer;
   final Map<String, List<DateTime>> _pairAttempts = {};
 
   bool get running => _server != null;
@@ -55,22 +56,31 @@ class RemoteHostServer extends ChangeNotifier {
   Future<void> stop() async {
     final server = _server;
     _server = null;
-    _pairCode = null;
-    _pairExpiry = null;
-    notifyListeners();
+    clearPairing();
     await server?.close(force: true);
   }
 
   void startPairing() {
+    const lifetime = Duration(minutes: 2);
+    _pairTimer?.cancel();
     _pairCode = newPairCode();
-    _pairExpiry = DateTime.now().add(const Duration(minutes: 2));
+    _pairExpiry = DateTime.now().add(lifetime);
+    _pairTimer = Timer(lifetime, clearPairing);
     notifyListeners();
   }
 
   void clearPairing() {
+    _pairTimer?.cancel();
+    _pairTimer = null;
     _pairCode = null;
     _pairExpiry = null;
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _pairTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _handle(HttpRequest request) async {
@@ -138,14 +148,16 @@ class RemoteHostServer extends ChangeNotifier {
       return;
     }
     final body = await _readJson(request);
+    if (code != pairCode) {
+      await _json(request.response, 410, {'code': 'pairing_closed'});
+      return;
+    }
     final sent = '${body?['code'] ?? ''}';
     if (!constantTimeEquals(code, sent)) {
       await _json(request.response, 401, {'code': 'bad_code'});
       return;
     }
-    _pairCode = null;
-    _pairExpiry = null;
-    notifyListeners();
+    clearPairing();
     final token = newRemoteToken();
     final name = '${body?['deviceName'] ?? 'Android device'}';
     final device = bridge.remoteAuth.addDevice(name, token);
@@ -286,9 +298,7 @@ class RemoteHostServer extends ChangeNotifier {
   bool _pairAllowed(String ip) {
     final now = DateTime.now();
     final list = _pairAttempts.putIfAbsent(ip, () => []);
-    list.removeWhere(
-      (at) => now.difference(at) > const Duration(minutes: 1),
-    );
+    list.removeWhere((at) => now.difference(at) > const Duration(minutes: 1));
     if (list.length >= 5) return false;
     list.add(now);
     return true;

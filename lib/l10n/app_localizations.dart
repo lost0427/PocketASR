@@ -298,6 +298,18 @@ abstract class AppLocalizations {
   /// **'Discard recording'**
   String get recordDiscard;
 
+  /// No description provided for @recordDiscardConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'The current recording will be deleted.'**
+  String get recordDiscardConfirm;
+
+  /// No description provided for @recordInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording'**
+  String get recordInProgress;
+
   /// No description provided for @recordEmpty.
   ///
   /// In en, this message translates to:
@@ -921,6 +933,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Select all'**
   String get historySelectAll;
+
+  /// No description provided for @historySelectMultiple.
+  ///
+  /// In en, this message translates to:
+  /// **'Select multiple'**
+  String get historySelectMultiple;
 
   /// No description provided for @historyDeselectAll.
   ///
@@ -2062,6 +2080,12 @@ abstract class AppLocalizations {
   /// **'Send all to computer'**
   String get remoteSendAll;
 
+  /// No description provided for @remoteSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending…'**
+  String get remoteSending;
+
   /// No description provided for @remoteComputerHint.
   ///
   /// In en, this message translates to:
@@ -2212,6 +2236,12 @@ abstract class AppLocalizations {
   /// **'Valid for 2 minutes and one phone.'**
   String get remoteCodeHint;
 
+  /// No description provided for @remoteCodeInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'The pairing code is no longer valid.'**
+  String get remoteCodeInactive;
+
   /// No description provided for @remoteDevices.
   ///
   /// In en, this message translates to:
@@ -2235,6 +2265,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'From phone'**
   String get remoteInbox;
+
+  /// No description provided for @remoteOutbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to computer'**
+  String get remoteOutbox;
+
+  /// No description provided for @remoteViewAll.
+  ///
+  /// In en, this message translates to:
+  /// **'View all tasks'**
+  String get remoteViewAll;
 
   /// No description provided for @remoteStatusPending.
   ///
@@ -2319,6 +2361,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Withdraw'**
   String get remoteWithdraw;
+
+  /// No description provided for @remoteWithdrawFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal failed. Try again.'**
+  String get remoteWithdrawFailed;
 
   /// No description provided for @remoteRetry.
   ///

@@ -49,6 +49,7 @@ class TranscribePage extends StatefulWidget {
     this.onManageModels,
     this.queue,
     this.onOpenQueue,
+    this.onRecordingChanged,
   });
 
   /// The engine to report status for; resolved from `AppState.engine` in
@@ -66,6 +67,7 @@ class TranscribePage extends StatefulWidget {
   final VoidCallback? onManageModels;
   final TranscriptionQueue? queue;
   final VoidCallback? onOpenQueue;
+  final ValueChanged<VoidCallback?>? onRecordingChanged;
 
   /// Builds the process metrics sampler used only while a run is active.
   /// Tests inject a sampler with fixed readings; production uses the real
@@ -581,6 +583,7 @@ class _TranscribePageState extends State<TranscribePage> {
             RecordingControls(
               key: _recordingKey,
               enabled: !running && !_previewing && !busyElsewhere,
+              onRecordingChanged: widget.onRecordingChanged,
               onBusy: (busy) => setState(() => _recordingBusy = busy),
               onRecorded: (path) => setState(() {
                 _filePath = path;
@@ -752,14 +755,9 @@ class _TranscribePageState extends State<TranscribePage> {
       ),
     ];
 
-    final results = [
-      if (split) queueActivity,
-      if (state != null && state.remoteHosts.isNotEmpty)
-        RemoteOutboxCard(state: state, hostId: remote?.id),
-      if (desktop && state != null) RemoteInboxSection(state: state),
-      if (remote == null || hasResult) ...[
-        if (running || hasResult) ...[
-          _ProgressPanel(
+    final showLocalResult = remote == null || hasResult;
+    final progressPanel = running || hasResult
+        ? _ProgressPanel(
             label: _cancelRequested
                 ? l10n.transcribeCancelling
                 : hasResult
@@ -768,7 +766,33 @@ class _TranscribePageState extends State<TranscribePage> {
             value: running && _stage != TranscriptionStage.transcribing
                 ? null
                 : _progress,
-          ),
+          )
+        : null;
+    final metrics = [
+      _SectionLabel(l10n.transcribeMetrics),
+      const SizedBox(height: 8),
+      _MetricsGrid(
+        charsPerSec: _charsPerSec,
+        rtf: _rtf,
+        elapsed: _elapsed,
+        cpuPercent: _cpuPercent,
+        memoryBytes: _memoryBytes,
+        decoderInfo: _decoderInfo,
+      ),
+    ];
+    final results = [
+      if (split) queueActivity,
+      if (state != null && state.remoteHosts.isNotEmpty)
+        RemoteOutboxCard(
+          state: state,
+          hostId: remote?.id,
+          onViewAll: widget.onOpenQueue,
+        ),
+      if (desktop && state != null)
+        RemoteInboxSection(state: state, onViewAll: widget.onOpenQueue),
+      if (showLocalResult) ...[
+        if (!desktop && progressPanel != null) ...[
+          progressPanel,
           const SizedBox(height: 12),
         ],
         AppSurface(
@@ -806,17 +830,7 @@ class _TranscribePageState extends State<TranscribePage> {
             ],
           ),
         ),
-        const SizedBox(height: 16),
-        _SectionLabel(l10n.transcribeMetrics),
-        const SizedBox(height: 8),
-        _MetricsGrid(
-          charsPerSec: _charsPerSec,
-          rtf: _rtf,
-          elapsed: _elapsed,
-          cpuPercent: _cpuPercent,
-          memoryBytes: _memoryBytes,
-          decoderInfo: _decoderInfo,
-        ),
+        if (!desktop) ...[const SizedBox(height: 16), ...metrics],
       ],
     ];
 
@@ -828,12 +842,37 @@ class _TranscribePageState extends State<TranscribePage> {
         children: children,
       ),
     );
+    Widget withDesktopMetrics(Widget content) {
+      if (!desktop || !showLocalResult) return content;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (running && progressPanel != null) ...[
+                  progressPanel,
+                  const SizedBox(height: 12),
+                ],
+                ...metrics,
+              ],
+            ),
+          ),
+          Expanded(child: content),
+        ],
+      );
+    }
+
     if (!split) {
-      return column([
-        ...inputs,
-        const SizedBox(height: 24),
-        ...results,
-      ], 'transcribe');
+      return withDesktopMetrics(
+        column([
+          ...inputs,
+          const SizedBox(height: 24),
+          ...results,
+        ], 'transcribe'),
+      );
     }
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -843,7 +882,9 @@ class _TranscribePageState extends State<TranscribePage> {
           child: column(inputs, 'transcribe-inputs'),
         ),
         const AppDivider.vertical(),
-        Expanded(child: column(results, 'transcribe-results')),
+        Expanded(
+          child: withDesktopMetrics(column(results, 'transcribe-results')),
+        ),
       ],
     );
   }

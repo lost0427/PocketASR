@@ -3,6 +3,7 @@ import 'dart:ui' show PointerDeviceKind;
 
 import 'package:fluent_ui/fluent_ui.dart' as fluent;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show kSecondaryMouseButton;
 import 'package:flutter/services.dart';
 import 'package:flutter_miuix/miuix.dart' as miuix;
 import 'package:material_ui/material_ui.dart';
@@ -17,9 +18,11 @@ import 'package:pocket_asr/engine/model_catalog.dart';
 import 'package:pocket_asr/features/models/model_library.dart';
 import 'package:pocket_asr/features/queue/queue_activity.dart';
 import 'package:pocket_asr/features/queue/transcription_queue.dart';
+import 'package:pocket_asr/features/transcribe/transcribe_page.dart';
 import 'package:pocket_asr/l10n/app_delegates.dart';
 import 'package:pocket_asr/l10n/app_localizations.dart';
 import 'package:pocket_asr/main.dart';
+import 'package:pocket_asr/remote/remote_job_repo.dart';
 
 void main() {
   ModelLibrary emptyLibrary() {
@@ -418,6 +421,130 @@ void main() {
     await tester.pumpAndSettle();
     expect(state.windowsAccent, WindowsAccent.system);
     expect(database.getSetting('windows_accent'), 'system');
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('pairing expiry invalidates and notifies an open view', (
+    tester,
+  ) async {
+    final state = AppState();
+    final server = state.remoteServer;
+    var changes = 0;
+    server.addListener(() => changes++);
+    server.startPairing();
+    expect(server.pairCode, isNotEmpty);
+    await tester.pump(const Duration(minutes: 2));
+    expect(server.pairCode, isEmpty);
+    expect(changes, 2);
+    server.startPairing();
+    expect(server.pairCode, isNotEmpty);
+    state.dispose();
+  });
+
+  testWidgets('Windows can reveal all phone jobs and open history actions', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    await tester.binding.setSurfaceSize(const Size(1200, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final database = AppDatabase.open()..setSetting('locale', 'en');
+    await tester.pumpWidget(
+      PocketAsrApp(database: database, modelLibrary: emptyLibrary()),
+    );
+    await tester.pumpAndSettle();
+    final state = AppStateScope.of(tester.element(find.byType(HomeShell)));
+    expect(
+      find.ancestor(
+        of: find.text('Live metrics'),
+        matching: find.byType(SingleChildScrollView),
+      ),
+      findsNothing,
+    );
+    final device = state.remoteAuth.addDevice('Phone', 'test-token');
+    for (var index = 1; index <= 4; index++) {
+      state.remoteJobs.insert(
+        RemoteJob(
+          id: 'job-$index',
+          deviceId: device.id,
+          deviceName: device.name,
+          title: 'Phone job $index',
+          createdAt: DateTime(2026, 12, 3, 0, index),
+        ),
+      );
+    }
+    state.transcriptRepo.insert(title: 'Meeting notes', text: 'Transcript');
+    await tester.pumpAndSettle();
+    expect(find.text('Phone job 4'), findsNothing);
+    final all = find.text('View all tasks');
+    await tester.ensureVisible(all);
+    await tester.tap(all);
+    await tester.pumpAndSettle();
+    expect(find.text('Phone job 4'), findsOneWidget);
+
+    await tester.tap(find.text('History').hitTestable());
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.text('Meeting notes'),
+      buttons: kSecondaryMouseButton,
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(fluent.MenuFlyout), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select multiple'));
+    await tester.pumpAndSettle();
+    expect(find.byType(fluent.Checkbox), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('Miuix history preserves back navigation and shows recording', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    await tester.binding.setSurfaceSize(const Size(400, 840));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final database = AppDatabase.open()
+      ..setSetting('locale', 'en')
+      ..setSetting('android_style', 'miuix');
+    await tester.pumpWidget(
+      PocketAsrApp(database: database, modelLibrary: emptyLibrary()),
+    );
+    await tester.pumpAndSettle();
+    final shell = tester.element(find.byType(HomeShell));
+    AppStateScope.of(shell).transcriptRepo
+        .insert(title: 'Meeting notes', text: 'Transcript');
+    Finder tab(String label) => find.descendant(
+      of: find.byType(miuix.MiuixNavigationBar),
+      matching: find.text(label),
+    );
+
+    await tester.tap(tab('History'));
+    await tester.pumpAndSettle();
+    expect(find.byType(miuix.MiuixWindowIconDropdownMenu), findsOneWidget);
+    await tester.longPress(find.text('Meeting notes'));
+    await tester.pumpAndSettle();
+    expect(find.byType(miuix.MiuixCheckbox), findsOneWidget);
+    final route = ModalRoute.of(shell)!;
+    expect(route.popDisposition, RoutePopDisposition.doNotPop);
+    await tester.tap(tab('Queue'));
+    await tester.pumpAndSettle();
+    expect(route.popDisposition, RoutePopDisposition.bubble);
+
+    var stopped = false;
+    tester
+        .widget<TranscribePage>(
+          find.byType(TranscribePage, skipOffstage: false),
+        )
+        .onRecordingChanged!(() => stopped = true);
+    await tester.pumpAndSettle();
+    expect(find.text('Recording'), findsOneWidget);
+    await tester.tap(find.text('Stop and use recording'));
+    await tester.pumpAndSettle();
+    expect(stopped, isTrue);
+    expect(find.text('Recording'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

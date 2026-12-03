@@ -9,9 +9,11 @@ import 'package:pocket_asr/data/db.dart';
 import 'package:pocket_asr/data/transcript_repo.dart';
 import 'package:pocket_asr/engine/asr_engine.dart';
 import 'package:pocket_asr/features/queue/queue_page.dart';
+import 'package:pocket_asr/features/queue/transcription_queue.dart';
 import 'package:pocket_asr/features/transcribe/transcription_service.dart';
 import 'package:pocket_asr/l10n/app_delegates.dart';
 import 'package:pocket_asr/l10n/app_localizations.dart';
+import 'package:pocket_asr/remote/remote_protocol.dart';
 
 /// Records what the queue actually sent; the engine is never touched because
 /// [transcribe] is overridden.
@@ -249,6 +251,71 @@ void main() {
     expect(run.onPressed, isNull);
   });
 
+  testWidgets('a second send cannot submit overlapping queue jobs', (
+    tester,
+  ) async {
+    final state = AppState()
+      ..addRemoteHost(
+        const RemoteHost(
+          id: 'desktop',
+          name: 'Desktop',
+          host: '127.0.0.1',
+          port: 1,
+          token: 'test-token',
+        ),
+      )
+      ..remoteTarget = 'desktop';
+    addTearDown(state.dispose);
+    final queue = TranscriptionQueue();
+    addTearDown(queue.dispose);
+    for (var index = 1; index <= 2; index++) {
+      queue.add(
+        TranscriptionJob(id: '$index', audioPath: 'content://audio/$index'),
+      );
+    }
+    final staged = <Object?>[];
+    final releaseFirst = Completer<void>();
+    final messenger = tester.binding.defaultBinaryMessenger;
+    const picker = MethodChannel('pocket_asr/audio_picker');
+    messenger.setMockMethodCallHandler(picker, (call) async {
+      expect(call.method, 'copyToCache');
+      staged.add((call.arguments as Map)['uri']);
+      if (staged.length == 1) {
+        await releaseFirst.future;
+      }
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(picker, null));
+
+    await tester.pumpWidget(_host(state: state, queue: queue));
+    await tester.pumpAndSettle();
+    final send = find.widgetWithText(FilledButton, 'Send all to computer');
+    final press =
+        tester.widget<FilledButton>(send).onPressed! as Future<void> Function();
+    late Future<void> batch;
+    await tester.runAsync(() async {
+      batch = press();
+      await press();
+    });
+    await tester.pumpAndSettle();
+    expect(staged, ['content://audio/1']);
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Sending…'))
+          .onPressed,
+      isNull,
+    );
+    await tester.runAsync(() async {
+      releaseFirst.complete();
+      await batch.timeout(const Duration(seconds: 5));
+    });
+    await tester.pumpAndSettle();
+    expect(staged, ['content://audio/1', 'content://audio/2']);
+    expect(queue.jobs, isEmpty);
+    expect(state.remoteOutbox.items, hasLength(2));
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('explains that a hand-picked MNN file is not verified', (
     tester,
   ) async {
@@ -273,6 +340,7 @@ Widget _host({
   required AppState state,
   AsrEngine engine = const UnavailableAsrEngine(),
   TranscriptionService? service,
+  TranscriptionQueue? queue,
 }) => MaterialApp(
   localizationsDelegates: appLocalizationsDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
@@ -282,6 +350,7 @@ Widget _host({
       transcriptRepo: TranscriptRepo(AppDatabase.open()),
       state: state,
       service: service,
+      queue: queue,
     ),
   ),
 );

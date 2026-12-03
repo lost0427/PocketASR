@@ -60,6 +60,7 @@ class QueuePage extends StatefulWidget {
 class _QueuePageState extends State<QueuePage> {
   late final _queue = widget.queue ?? TranscriptionQueue();
   QueueWorker? _worker;
+  bool _sending = false;
 
   /// Monotonic suffix so the same file added twice yields two distinct ids
   /// instead of one job shadowing the other.
@@ -95,7 +96,7 @@ class _QueuePageState extends State<QueuePage> {
   }
 
   Future<void> _add() async {
-    if (_running) return; // a run owns the current queue
+    if (_running || _sending) return;
     final l10n = AppLocalizations.of(context);
     final files = await const AudioPicker().pickMany(
       typeLabel: l10n.fileTypeAudio,
@@ -116,7 +117,7 @@ class _QueuePageState extends State<QueuePage> {
   }
 
   Future<void> _run() async {
-    if (_running) return; // one worker at a time
+    if (_running || _sending) return;
     if (widget.state?.engineBusy ?? false) return; // another page is running
     final model = _modelSpec;
     if (model == null || _selectionProblem != null || _needsVadModel) return;
@@ -170,6 +171,7 @@ class _QueuePageState extends State<QueuePage> {
   }
 
   Future<void> _sendAll() async {
+    if (_running || _sending) return;
     final state = widget.state;
     final host = state?.remoteHost;
     if (state == null || host == null) return;
@@ -177,15 +179,19 @@ class _QueuePageState extends State<QueuePage> {
       for (final job in _queue.jobs)
         if (job.status == TranscriptionJobStatus.pending) job,
     ];
-    for (final job in pending) {
-      _queue.remove(job.id);
-      await state.remoteOutbox.submit(host, job.audioPath, job.displayName);
+    setState(() => _sending = true);
+    try {
+      for (final job in pending) {
+        if (!mounted || !_queue.remove(job.id)) continue;
+        await state.remoteOutbox.submit(host, job.audioPath, job.displayName);
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
     }
-    if (mounted) setState(() {});
   }
 
   Future<void> _pickModel() async {
-    if (_running) return; // a run owns the current model
+    if (_running || _sending) return;
     final state = widget.state;
     final library = widget.modelLibrary;
     if (state == null || library == null) return;
@@ -230,6 +236,7 @@ class _QueuePageState extends State<QueuePage> {
     final canRun =
         _queue.hasPending &&
         !running &&
+        !_sending &&
         (remote != null ||
             (_modelPath != null && problem == null && !needsVad && !busy));
     final modelNote = switch ((
@@ -265,7 +272,7 @@ class _QueuePageState extends State<QueuePage> {
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           ActionButton.secondary(
-                            onPressed: running ? null : _add,
+                            onPressed: running || _sending ? null : _add,
                             icon: const AppIcon(Icons.add),
                             label: Text(strings.queueAddAudio),
                           ),
@@ -273,6 +280,7 @@ class _QueuePageState extends State<QueuePage> {
                             ActionButton.secondary(
                               onPressed:
                                   running ||
+                                      _sending ||
                                       busy ||
                                       state == null ||
                                       widget.modelLibrary == null
@@ -298,7 +306,9 @@ class _QueuePageState extends State<QueuePage> {
                                   : Icons.computer,
                             ),
                             label: Text(
-                              remote == null
+                              _sending
+                                  ? strings.remoteSending
+                                  : remote == null
                                   ? strings.queueRun
                                   : strings.remoteSendAll,
                             ),
@@ -338,9 +348,9 @@ class _QueuePageState extends State<QueuePage> {
                 ),
                 if (state != null && !Platform.isAndroid)
                   RemoteInboxSection(state: state),
-                if (remote != null && state != null) ...[
+                if (state != null && state.remoteHosts.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  RemoteOutboxCard(state: state, hostId: remote.id),
+                  RemoteOutboxCard(state: state),
                 ],
               ],
             ),
@@ -443,7 +453,7 @@ class _QueuePageState extends State<QueuePage> {
             visualDensity: VisualDensity.compact,
             tooltip: l10n.queueMoveUp,
             icon: const AppIcon(Icons.arrow_upward, size: 18),
-            onPressed: index == 0
+            onPressed: _sending || index == 0
                 ? null
                 : () => setState(() => _queue.reorder(index, index - 1)),
           ),
@@ -451,7 +461,7 @@ class _QueuePageState extends State<QueuePage> {
             visualDensity: VisualDensity.compact,
             tooltip: l10n.queueMoveDown,
             icon: const AppIcon(Icons.arrow_downward, size: 18),
-            onPressed: index >= count - 1
+            onPressed: _sending || index >= count - 1
                 ? null
                 : () => setState(() => _queue.reorder(index, index + 1)),
           ),

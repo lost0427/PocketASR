@@ -111,6 +111,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get recordDiscard => '放弃录音';
 
   @override
+  String get recordDiscardConfirm => '当前录音将被删除。';
+
+  @override
+  String get recordInProgress => '正在录音';
+
+  @override
   String get recordEmpty => '未录到音频，请放弃本次录音后重试。';
 
   @override
@@ -430,6 +436,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get historySelectAll => '全选';
+
+  @override
+  String get historySelectMultiple => '多选';
 
   @override
   String get historyDeselectAll => '取消全选';
@@ -1043,6 +1052,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get remoteSendAll => '全部发送到电脑';
 
   @override
+  String get remoteSending => '正在发送…';
+
+  @override
   String get remoteComputerHint => '电脑用它上面选好的模型转写这个文件，完成后文本自动回到手机。';
 
   @override
@@ -1124,6 +1136,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get remoteCodeHint => '2 分钟内有效，仅限一台手机。';
 
   @override
+  String get remoteCodeInactive => '配对码已失效。';
+
+  @override
   String get remoteDevices => '已配对设备';
 
   @override
@@ -1134,6 +1149,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get remoteInbox => '来自手机';
+
+  @override
+  String get remoteOutbox => '发送到电脑的任务';
+
+  @override
+  String get remoteViewAll => '查看全部任务';
 
   @override
   String get remoteStatusPending => '等待运行';
@@ -1178,6 +1199,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get remoteWithdraw => '撤回';
+
+  @override
+  String get remoteWithdrawFailed => '撤回失败。请重试。';
 
   @override
   String get remoteRetry => '重试';

@@ -19,6 +19,7 @@ class RecordingControls extends StatefulWidget {
     required this.enabled,
     required this.onBusy,
     required this.onRecorded,
+    this.onRecordingChanged,
     this.recorderFactory = AudioRecorder.new,
     this.directoryProvider = getApplicationDocumentsDirectory,
   });
@@ -26,6 +27,7 @@ class RecordingControls extends StatefulWidget {
   final bool enabled;
   final ValueChanged<bool> onBusy;
   final ValueChanged<String> onRecorded;
+  final ValueChanged<VoidCallback?>? onRecordingChanged;
   final AudioRecorder Function() recorderFactory;
   final Future<Directory> Function() directoryProvider;
 
@@ -54,6 +56,7 @@ class _RecordingControlsState extends State<RecordingControls> {
   }
 
   Future<void> _perform(Future<void> Function() action) async {
+    final wasRecording = _recording;
     try {
       await action();
     } catch (error) {
@@ -63,7 +66,38 @@ class _RecordingControlsState extends State<RecordingControls> {
       if (mounted) {
         setState(() => _changing = false);
         widget.onBusy(_recording);
+        if (wasRecording != _recording) {
+          widget.onRecordingChanged?.call(_recording ? _stop : null);
+        }
       }
+    }
+  }
+
+  void _stop() {
+    if (_recording) _run(() => _finish(discard: false));
+  }
+
+  Future<void> _confirmDiscard() async {
+    final l10n = AppLocalizations.of(context);
+    final discard = await showAppDialog<bool>(
+      context: context,
+      builder: (context) => AppDialog(
+        title: Text(l10n.recordDiscard),
+        content: Text(l10n.recordDiscardConfirm),
+        actions: [
+          ActionButton.secondary(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.transcribeCancel),
+          ),
+          ActionButton.primary(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.recordDiscard),
+          ),
+        ],
+      ),
+    );
+    if (mounted && _recording && discard == true) {
+      _run(() => _finish(discard: true));
     }
   }
 
@@ -106,21 +140,25 @@ class _RecordingControlsState extends State<RecordingControls> {
 
   Future<void> _finish({required bool discard}) async {
     final emptyMessage = AppLocalizations.of(context).recordEmpty;
+    String? path;
     if (discard) {
       await _recorder!.cancel();
     } else {
-      final path = await _recorder!.stop();
+      path = await _recorder!.stop();
+    }
+    _recording = false;
+    _clock.stop();
+    _timer?.cancel();
+    if (!discard) {
       if (path == null ||
           !await File(path).exists() ||
           await File(path).length() <= 44) {
+        await _deletePending();
         throw StateError(emptyMessage);
       }
       _pendingDirectory = null;
       if (mounted) widget.onRecorded(path);
     }
-    _recording = false;
-    _clock.stop();
-    _timer?.cancel();
     await _deletePending();
   }
 
@@ -174,17 +212,15 @@ class _RecordingControlsState extends State<RecordingControls> {
             ActionButton.secondary(
               onPressed: _changing || (!_recording && !widget.enabled)
                   ? null
-                  : () => _run(
-                      _recording ? () => _finish(discard: false) : _start,
-                    ),
+                  : _recording
+                  ? _stop
+                  : () => _run(_start),
               icon: AppIcon(_recording ? Icons.stop : Icons.mic),
               label: Text(_recording ? l10n.recordStop : l10n.recordStart),
             ),
             if (_recording)
               ActionButton.text(
-                onPressed: _changing
-                    ? null
-                    : () => _run(() => _finish(discard: true)),
+                onPressed: _changing ? null : _confirmDiscard,
                 child: Text(l10n.recordDiscard),
               ),
           ],

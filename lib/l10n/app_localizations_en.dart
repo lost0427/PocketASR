@@ -112,6 +112,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recordDiscard => 'Discard recording';
 
   @override
+  String get recordDiscardConfirm => 'The current recording will be deleted.';
+
+  @override
+  String get recordInProgress => 'Recording';
+
+  @override
   String get recordEmpty => 'No audio was recorded. Cancel and try again.';
 
   @override
@@ -449,6 +455,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get historySelectAll => 'Select all';
+
+  @override
+  String get historySelectMultiple => 'Select multiple';
 
   @override
   String get historyDeselectAll => 'Deselect all';
@@ -1106,6 +1115,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get remoteSendAll => 'Send all to computer';
 
   @override
+  String get remoteSending => 'Sending…';
+
+  @override
   String get remoteComputerHint =>
       'The computer transcribes this file with the model you pick there. The text comes back to this phone.';
 
@@ -1192,6 +1204,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get remoteCodeHint => 'Valid for 2 minutes and one phone.';
 
   @override
+  String get remoteCodeInactive => 'The pairing code is no longer valid.';
+
+  @override
   String get remoteDevices => 'Paired phones';
 
   @override
@@ -1203,6 +1218,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remoteInbox => 'From phone';
+
+  @override
+  String get remoteOutbox => 'Sent to computer';
+
+  @override
+  String get remoteViewAll => 'View all tasks';
 
   @override
   String get remoteStatusPending => 'Waiting to run';
@@ -1247,6 +1268,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remoteWithdraw => 'Withdraw';
+
+  @override
+  String get remoteWithdrawFailed => 'Withdrawal failed. Try again.';
 
   @override
   String get remoteRetry => 'Retry';
