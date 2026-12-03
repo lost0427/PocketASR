@@ -572,18 +572,31 @@ class _DecoderPreferenceControl extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return SettingsChoice<AudioDecoderPreference>(
-      title: l10n.settingsDecoderPreference,
-      summary: l10n.settingsDecoderPreferenceHint,
-      leading: const AppIcon(Icons.audio_file_outlined, size: 18),
-      horizontalPadding: 0,
-      value: state.audioDecoderPreference,
-      options: {
-        AudioDecoderPreference.automatic: l10n.decoderPreferenceAutomatic,
-        AudioDecoderPreference.preferHardware: l10n.decoderPreferenceHardware,
-        AudioDecoderPreference.preferSoftware: l10n.decoderPreferenceSoftware,
-      },
-      onChanged: (value) => state.audioDecoderPreference = value,
+    final theme = AppViewTheme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SettingsChoice<AudioDecoderPreference>(
+          title: l10n.settingsDecoderPreference,
+          leading: const AppIcon(Icons.audio_file_outlined, size: 18),
+          horizontalPadding: 0,
+          value: state.audioDecoderPreference,
+          options: {
+            AudioDecoderPreference.automatic: l10n.decoderPreferenceAutomatic,
+            AudioDecoderPreference.preferHardware:
+                l10n.decoderPreferenceHardware,
+            AudioDecoderPreference.preferSoftware:
+                l10n.decoderPreferenceSoftware,
+          },
+          onChanged: (value) => state.audioDecoderPreference = value,
+        ),
+        Text(
+          l10n.settingsDecoderPreferenceHint,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
     );
   }
 }

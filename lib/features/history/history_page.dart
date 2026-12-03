@@ -673,6 +673,7 @@ class _HistoryPageState extends State<HistoryPage> {
                         child: Align(
                           alignment: AlignmentDirectional.centerStart,
                           child: AppSegments<bool>(
+                          expandedInsets: windows ? null : EdgeInsets.zero,
                             segments: [
                               ButtonSegment(
                                 value: false,
@@ -691,8 +692,8 @@ class _HistoryPageState extends State<HistoryPage> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      if (!windows || _rows.isNotEmpty)
+                    if (windows || _rows.isNotEmpty) const SizedBox(width: 12),
+                    if (_rows.isNotEmpty)
                         Text(
                           '${_rows.length}',
                           style: theme.textTheme.labelMedium,

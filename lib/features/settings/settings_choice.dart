@@ -11,7 +11,6 @@ class SettingsChoice<T> extends StatelessWidget {
     required this.value,
     required this.options,
     required this.onChanged,
-    this.summary,
     this.leading,
     this.desktopTitle,
     this.horizontalPadding = 16,
@@ -23,7 +22,6 @@ class SettingsChoice<T> extends StatelessWidget {
   final T value;
   final Map<T, String> options;
   final ValueChanged<T> onChanged;
-  final String? summary;
   final Widget? leading;
   final Widget? desktopTitle;
   final double horizontalPadding;
@@ -54,7 +52,6 @@ class SettingsChoice<T> extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 56),
         child: miuix.MiuixOverlayDropdownPreference(
           title: title,
-          summary: summary,
           startAction: leading,
           insideMargin: EdgeInsets.symmetric(
             horizontal: horizontalPadding,
@@ -83,7 +80,6 @@ class SettingsChoice<T> extends StatelessWidget {
       );
       return AppSettingRow(
         title: desktopTitle ?? Text(title),
-        subtitle: summary == null ? null : Text(summary!),
         leading: leading,
         control: SizedBox(
           width: AppSettingRow.controlWidth,
@@ -113,7 +109,6 @@ class SettingsChoice<T> extends StatelessWidget {
           contentPadding: EdgeInsets.symmetric(horizontal: horizontalPadding),
           leading: leading,
           title: Text(title),
-          subtitle: summary == null ? null : Text(summary!),
           trailing: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: constraints.maxWidth * .42),
             child: Row(
