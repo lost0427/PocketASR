@@ -602,25 +602,24 @@ class _ModelTile extends StatelessWidget {
 
     final downloaded = store?.isDownloaded(entry) ?? false;
     final active = job != null && job!.isActive;
+    final windows = fluent.FluentTheme.maybeOf(context) != null;
 
     // Downloaded entries show what is really on disk; the rest show the
     // catalog's declared size when it has one, and omit it otherwise. Engine,
     // languages and license come straight from the allowlist.
     final size = downloaded ? store!.diskUsageBytes([entry]) : entry.sizeBytes;
-    final specRows = <(String, String)>[
-      (l10n.modelsEngine, entry.engine ?? l10n.metricUnavailable),
-      (l10n.modelsFamily, entry.family ?? l10n.metricUnavailable),
-      (l10n.modelsQuant, entry.quant ?? l10n.metricUnavailable),
-      (
-        l10n.modelsLanguages,
-        entry.languages.isEmpty
-            ? l10n.metricUnavailable
-            : entry.languages.join(' / '),
-      ),
-      (
-        l10n.modelsSize,
-        size == null ? l10n.metricUnavailable : _formatBytes(size),
-      ),
+    final sizeSpec = (
+      l10n.modelsSize,
+      size == null ? null : _formatBytes(size),
+    );
+    final specRows = [
+      (l10n.modelsEngine, entry.engine),
+      (l10n.modelsFamily, entry.family),
+      (l10n.modelsQuant, entry.quant),
+      if (!windows) sizeSpec,
+      if (entry.languages.isNotEmpty)
+        (l10n.modelsLanguages, entry.languages.join(' / ')),
+      if (windows) sizeSpec,
     ];
 
     final status = active
@@ -633,7 +632,29 @@ class _ModelTile extends StatelessWidget {
     final detailStyle = theme.textTheme.bodySmall?.copyWith(
       color: scheme.onSurfaceVariant,
     );
-    final windows = fluent.FluentTheme.maybeOf(context) != null;
+    final specs = [
+      for (final (label, value) in specRows)
+        if (value != null && value != l10n.metricUnavailable)
+          (
+            label,
+            Semantics(
+              label: '$label $value',
+              excludeSemantics: true,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: detailStyle),
+                  Text(value),
+                ],
+              ),
+            ),
+          ),
+    ];
+    const specGap = 16.0;
+    Widget specLayout(List<Widget> children) =>
+        Wrap(spacing: specGap, runSpacing: 8, children: children);
+
     final download = !downloaded && downloadable && onDownload != null
         ? (windows ? ActionButton.secondary : ActionButton.primary)(
             onPressed: onDownload,
@@ -685,26 +706,31 @@ class _ModelTile extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Wrap(
-            spacing: 16,
-            runSpacing: 8,
-            children: [
-              for (final (label, value) in specRows)
-                if (value != l10n.metricUnavailable)
-                  Semantics(
-                    label: '$label $value',
-                    excludeSemantics: true,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(label, style: detailStyle),
-                        Text(value),
-                      ],
+          if (windows)
+            specLayout([for (final (_, widget) in specs) widget])
+          else
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final textScale =
+                    MediaQuery.textScalerOf(context).scale(14) / 14;
+                final columns = constraints.maxWidth >= 320 * textScale ? 3 : 2;
+                final width =
+                    ((constraints.maxWidth - specGap * (columns - 1)) / columns)
+                        .floorToDouble();
+                final usedColumns = (specs.length - 1) % columns;
+                final languageWidth =
+                    constraints.maxWidth - usedColumns * (width + specGap);
+                return specLayout([
+                  for (final (label, widget) in specs)
+                    SizedBox(
+                      width: label == l10n.modelsLanguages
+                          ? languageWidth
+                          : width,
+                      child: widget,
                     ),
-                  ),
-            ],
-          ),
+                ]);
+              },
+            ),
           if (entry.license case final license?) ...[
             const SizedBox(height: 8),
             Text(license, style: detailStyle),

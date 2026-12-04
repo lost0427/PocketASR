@@ -195,6 +195,48 @@ class _GatedPreviewService extends TranscriptionService {
 }
 
 void main() {
+  testWidgets('mobile metrics and model controls share card insets', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(412, 850));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(_app(engine: const _FakeEngine(_availableCaps)));
+    await tester.pumpAndSettle();
+
+    final result = find.text('Result');
+    final metrics = find.text('Live metrics');
+    final rate = find.text('chars/s');
+    final rtf = find.text('RTF');
+    final elapsed = find.text('Elapsed');
+    final hint = find.text('Select a downloaded speech model before starting.');
+    final modelCard = find.ancestor(of: hint, matching: find.byType(Card));
+    expect(modelCard, findsOneWidget);
+    expect(
+      find.descendant(
+        of: modelCard,
+        matching: find.text('Choose downloaded model'),
+      ),
+      findsOneWidget,
+    );
+    expect(tester.getTopLeft(metrics).dx, tester.getTopLeft(result).dx);
+    expect(tester.getTopLeft(rate).dx, tester.getTopLeft(metrics).dx);
+    expect(tester.getTopLeft(elapsed).dy, tester.getTopLeft(rtf).dy);
+    expect(
+      tester.getTopLeft(hint).dx,
+      greaterThan(tester.getTopLeft(result).dx),
+    );
+
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(rtf).dy, tester.getTopLeft(rate).dy);
+    expect(
+      tester.getTopLeft(elapsed).dy,
+      greaterThan(tester.getTopLeft(rtf).dy),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('reports the engine as unavailable instead of faking a result', (
     tester,
   ) async {

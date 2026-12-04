@@ -569,6 +569,44 @@ class _TranscribePageState extends State<TranscribePage> {
             : l10n.transcribeChangeFile,
       ),
     );
+    final modelControls = [
+      ActionButton.secondary(
+        onPressed:
+            running ||
+                busyElsewhere ||
+                state == null ||
+                widget.modelLibrary == null
+            ? null
+            : _pickModel,
+        icon: const AppIcon(Icons.model_training_outlined, size: 18),
+        label: Text(
+          modelPath == null
+              ? l10n.transcribeChooseModel
+              : l10n.transcribeChangeModel,
+        ),
+      ),
+      if (modelMessage != null || busyElsewhere || needsVad) ...[
+        const SizedBox(height: 12),
+        if (modelMessage != null)
+          _Hint(
+            icon: Icons.info_outline,
+            text: modelMessage,
+            color: problem == null ? scheme.onSurfaceVariant : scheme.error,
+          ),
+        if (busyElsewhere)
+          _Hint(
+            icon: Icons.sync,
+            text: l10n.engineBusyNote,
+            color: scheme.onSurfaceVariant,
+          ),
+        if (needsVad)
+          _Hint(
+            icon: Icons.warning_amber_rounded,
+            text: l10n.vadModelRequired,
+            color: scheme.error,
+          ),
+      ],
+    ];
 
     final inputs = [
       if (state != null && state.remoteHosts.isNotEmpty) ...[
@@ -683,43 +721,16 @@ class _TranscribePageState extends State<TranscribePage> {
           },
         ),
 
-        const SizedBox(height: 8),
-        ActionButton.secondary(
-          onPressed:
-              running ||
-                  busyElsewhere ||
-                  state == null ||
-                  widget.modelLibrary == null
-              ? null
-              : _pickModel,
-          icon: const AppIcon(Icons.model_training_outlined, size: 18),
-          label: Text(
-            modelPath == null
-                ? l10n.transcribeChooseModel
-                : l10n.transcribeChangeModel,
+        SizedBox(height: desktop ? 8 : 12),
+        if (desktop)
+          ...modelControls
+        else
+          AppSurface(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: modelControls,
+            ),
           ),
-        ),
-        if (modelMessage != null || busyElsewhere || needsVad) ...[
-          const SizedBox(height: 12),
-          if (modelMessage != null)
-            _Hint(
-              icon: Icons.info_outline,
-              text: modelMessage,
-              color: problem == null ? scheme.onSurfaceVariant : scheme.error,
-            ),
-          if (busyElsewhere)
-            _Hint(
-              icon: Icons.sync,
-              text: l10n.engineBusyNote,
-              color: scheme.onSurfaceVariant,
-            ),
-          if (needsVad)
-            _Hint(
-              icon: Icons.warning_amber_rounded,
-              text: l10n.vadModelRequired,
-              color: scheme.error,
-            ),
-        ],
         if (neuralSelected) ...[
           const SizedBox(height: 12),
           _buildVadPreview(context),
@@ -836,7 +847,15 @@ class _TranscribePageState extends State<TranscribePage> {
             ],
           ),
         ),
-        if (!desktop) ...[const SizedBox(height: 16), ...metrics],
+        if (!desktop) ...[
+          const SizedBox(height: 16),
+          AppSurface(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: metrics,
+            ),
+          ),
+        ],
       ],
     ];
 
@@ -1315,8 +1334,10 @@ class _MetricsGrid extends StatelessWidget {
     }
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 320 ? 3 : 2;
-        final width = (constraints.maxWidth - 12 * (columns - 1)) / columns;
+        final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+        final columns = constraints.maxWidth >= 320 * textScale ? 3 : 2;
+        final width = ((constraints.maxWidth - 12 * (columns - 1)) / columns)
+            .floorToDouble();
         return Wrap(
           spacing: 12,
           runSpacing: 12,

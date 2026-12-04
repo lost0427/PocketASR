@@ -76,6 +76,44 @@ void main() {
     ],
   );
 
+  testWidgets('mobile specs keep size aligned with long language lists', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(412, 850));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    const entry = ModelEntry(
+      id: 'multilingual',
+      displayName: 'Multilingual model',
+      fileName: 'model.onnx',
+      engine: 'sherpa',
+      family: 'sensevoice',
+      quant: 'int8',
+      sizeBytes: 230686720,
+      languages: ['zh', 'en', 'yue', 'ja', 'ko', 'de', 'fr', 'es'],
+    );
+    await tester.pumpWidget(host(entries: const [entry]));
+    await tester.pumpAndSettle();
+
+    final size = find.text('Size');
+    final languages = find.text('Languages');
+    final quant = find.text('Quant');
+    expect(tester.getTopLeft(size).dy, tester.getTopLeft(languages).dy);
+    expect(
+      tester.getTopLeft(size).dx,
+      lessThan(tester.getTopLeft(languages).dx),
+    );
+
+    await tester.binding.setSurfaceSize(const Size(350, 850));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(size).dy, tester.getTopLeft(quant).dy);
+    expect(tester.getTopLeft(languages).dx, tester.getTopLeft(quant).dx);
+    expect(
+      tester.getTopLeft(languages).dy,
+      greaterThan(tester.getTopLeft(size).dy),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('offers download only when the entry carries a URL', (
     tester,
   ) async {
