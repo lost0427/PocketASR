@@ -251,6 +251,61 @@ void main() {
     );
   });
 
+  testWidgets('Material colors restore expansion and swatch scrolling', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(412, 850));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final database = AppDatabase.open()
+      ..setSetting('android_style', AndroidStyle.material.name);
+    await tester.pumpWidget(
+      PocketAsrApp(database: database, modelLibrary: emptyLibrary()),
+    );
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+
+    final colors = find.byType(ExpansionTile);
+    final header = find.text('Colors');
+    final model = find.text('Model');
+    final swatches = find.descendant(
+      of: colors,
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is SingleChildScrollView &&
+            widget.scrollDirection == Axis.horizontal,
+      ),
+    );
+    final scrollable = find.descendant(
+      of: swatches,
+      matching: find.byType(Scrollable),
+    );
+    double offset() =>
+        tester.state<ScrollableState>(scrollable).position.pixels;
+
+    final expandedModelTop = tester.getTopLeft(model).dy;
+    await tester.drag(swatches, const Offset(-200, 0));
+    await tester.pumpAndSettle();
+    final swatchOffset = offset();
+    expect(swatchOffset, greaterThan(0));
+
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(header);
+      await tester.pumpAndSettle();
+      expect(swatches, findsNothing);
+      expect(
+        tester.getTopLeft(model).dy - tester.getBottomLeft(colors).dy,
+        closeTo(16, 1),
+      );
+      await tester.tap(header);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(swatches, findsOneWidget);
+      expect(offset(), closeTo(swatchOffset, 1));
+      expect(tester.getTopLeft(model).dy, closeTo(expandedModelTop, 1));
+      expect(find.text('Color standard').hitTestable(), findsOneWidget);
+    }
+  });
+
   testWidgets('Miuix switches in place and keeps the selected page', (
     tester,
   ) async {

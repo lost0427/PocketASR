@@ -420,6 +420,7 @@ class _AccentSwatchesState extends State<_AccentSwatches> {
     return FutureBuilder<List<Map<String, Color>>?>(
       future: _swatches,
       builder: (context, snapshot) => SingleChildScrollView(
+        key: const PageStorageKey('material-color-swatches'),
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
