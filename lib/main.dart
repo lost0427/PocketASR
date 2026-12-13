@@ -551,7 +551,7 @@ class _HomeShellState extends State<HomeShell> {
       ],
     );
     if (_index == 2 && _historySelecting) {
-      return Scaffold(body: SafeArea(child: mobileBody));
+      return Scaffold(body: SafeArea(bottom: false, child: mobileBody));
     }
     final useMiuix = state.androidStyle == AndroidStyle.miuix;
     return Scaffold(

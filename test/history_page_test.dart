@@ -444,9 +444,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(target.hitTestable(), findsOneWidget);
       expect(tester.getTopLeft(target).dx, origin.dx);
+      expect(tester.getTopRight(find.text('Select all')).dx, closeTo(344, 1));
       await tester.tap(find.byTooltip('Select all'));
       await tester.pumpAndSettle();
       expect(find.text('24 selected'), findsOneWidget);
+      expect(tester.getTopRight(find.text('Deselect all')).dx, closeTo(344, 1));
       await tester.tap(find.byTooltip('Deselect all'));
       await tester.pumpAndSettle();
       expect(find.text('0 selected'), findsOneWidget);

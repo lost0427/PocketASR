@@ -476,6 +476,27 @@ class _HistoryPageState extends State<HistoryPage> {
   Widget _mobileSelectionHeader(AppLocalizations l10n) {
     final all = _rows.isNotEmpty && _selectedIds.length == _rows.length;
     final label = all ? l10n.historyDeselectAll : l10n.historySelectAll;
+    final onTap = _rows.isEmpty ? null : _toggleSelectAll;
+    final theme = AppViewTheme.of(context);
+    final mx = miuix.MiuixTheme.maybeOf(context);
+    final text = Container(
+      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      alignment: AlignmentDirectional.centerEnd,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          label,
+          maxLines: 1,
+          style: theme.textTheme.labelLarge?.copyWith(
+            color: onTap == null
+                ? theme.disabledColor
+                : mx?.colors.primary ?? theme.colorScheme.primary,
+            letterSpacing: 0,
+          ),
+        ),
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       child: Row(
@@ -498,14 +519,15 @@ class _HistoryPageState extends State<HistoryPage> {
               ),
             ),
           ),
-          Flexible(
-            child: AppTooltip(
-              message: label,
-              child: ActionButton.text(
-                onPressed: _rows.isEmpty ? null : _toggleSelectAll,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(label, maxLines: 1),
+          Expanded(
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: IntrinsicWidth(
+                child: AppTooltip(
+                  message: label,
+                  child: mx == null
+                      ? InkWell(onTap: onTap, child: text)
+                      : miuix.MiuixPressable(onPressed: onTap, child: text),
                 ),
               ),
             ),
@@ -532,7 +554,6 @@ class _HistoryPageState extends State<HistoryPage> {
           ? scheme.error
           : scheme.onSurface;
       final content = SizedBox(
-        height: 64,
         width: double.infinity,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -568,9 +589,9 @@ class _HistoryPageState extends State<HistoryPage> {
       );
     }
 
-    return Material(
-      color: miuixTheme?.colors.surface ?? scheme.surfaceContainer,
+    return MobileBottomBar(
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (_trash) ...[
             action(
@@ -922,7 +943,7 @@ class _HistoryPageState extends State<HistoryPage> {
       sliver: SliverList.separated(
         itemCount: _rows.length,
         separatorBuilder: (_, _) =>
-            windows ? const AppDivider() : const SizedBox(height: 8),
+            windows ? const AppDivider() : const SizedBox(height: 12),
         itemBuilder: (context, index) {
           final row = _rows[index];
           final selected = _selectedIds.contains(row.id);

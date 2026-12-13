@@ -95,6 +95,26 @@ class AppNavigationBar extends StatelessWidget {
       );
     }
 
+    return MobileBottomBar(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (index, destination) in destinations.indexed)
+            item(index, destination),
+        ],
+      ),
+    );
+  }
+}
+
+class MobileBottomBar extends StatelessWidget {
+  const MobileBottomBar({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = AppViewTheme.of(context).colorScheme;
+    final miuixColors = miuix.MiuixTheme.maybeOf(context)?.colors;
     return Material(
       color: miuixColors?.surface ?? scheme.surfaceContainer,
       child: DecoratedBox(
@@ -110,16 +130,7 @@ class AppNavigationBar extends StatelessWidget {
         child: SafeArea(
           top: false,
           maintainBottomViewPadding: true,
-          child: SizedBox(
-            height: 64,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (index, destination) in destinations.indexed)
-                  item(index, destination),
-              ],
-            ),
-          ),
+          child: SizedBox(height: 64, child: child),
         ),
       ),
     );
@@ -414,18 +425,22 @@ class AppPanel extends StatelessWidget {
       // The overlay lays its content out unbounded inside a Column. Reserve
       // the native 12 dp outer margin and 24 dp on each side of the panel.
       final screen = MediaQuery.sizeOf(context);
-      final visible =
-          screen.height - MediaQuery.paddingOf(context).vertical - keyboard;
       final limit = screen.shortestSide >= 600
           ? screen.height * 2 / 3
           : screen.height;
-      return AppDialog(
-        content: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: (visible.clamp(0.0, limit) - 60).clamp(0.0, limit),
-          ),
-          child: panel,
-        ),
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          // The dialog route has already removed the system safe area.
+          final visible = constraints.maxHeight - keyboard;
+          return AppDialog(
+            content: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: (visible.clamp(0.0, limit) - 60).clamp(0.0, limit),
+              ),
+              child: panel,
+            ),
+          );
+        },
       );
     }
     return Padding(
