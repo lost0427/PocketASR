@@ -100,6 +100,54 @@ abstract class AppLocalizations {
     Locale('zh'),
   ];
 
+  /// No description provided for @remoteRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get remoteRequired;
+
+  /// No description provided for @remoteInvalidCode.
+  ///
+  /// In en, this message translates to:
+  /// **'The pairing code must contain six digits.'**
+  String get remoteInvalidCode;
+
+  /// No description provided for @remoteInvalidPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a port from 1 to 65535.'**
+  String get remoteInvalidPort;
+
+  /// No description provided for @modelLanguageZh.
+  ///
+  /// In en, this message translates to:
+  /// **'Chinese'**
+  String get modelLanguageZh;
+
+  /// No description provided for @modelLanguageEn.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get modelLanguageEn;
+
+  /// No description provided for @modelLanguageYue.
+  ///
+  /// In en, this message translates to:
+  /// **'Cantonese'**
+  String get modelLanguageYue;
+
+  /// No description provided for @modelLanguageJa.
+  ///
+  /// In en, this message translates to:
+  /// **'Japanese'**
+  String get modelLanguageJa;
+
+  /// No description provided for @modelLanguageKo.
+  ///
+  /// In en, this message translates to:
+  /// **'Korean'**
+  String get modelLanguageKo;
+
   /// No description provided for @settingsInterfaceStyle.
   ///
   /// In en, this message translates to:

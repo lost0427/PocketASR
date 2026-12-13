@@ -14,7 +14,7 @@ Future<void> showDownloadedModelPicker({
   required ModelLibrary library,
   required AppState state,
   VoidCallback? onManageModels,
-}) => showAppDialog<void>(
+}) => showAppPanel(
   context: context,
   builder: (context) => _DownloadedModelDialog(
     library: library,
@@ -25,6 +25,17 @@ Future<void> showDownloadedModelPicker({
 
 /// Keep the catalog name intact except for its explicit Sherpa variant suffix.
 final _variantSuffix = RegExp(r' \((sherpa-\S+) (.+)\)$', caseSensitive: false);
+
+(String, String) _modelLabel(String value, String? engine, String? quant) {
+  final suffix = _variantSuffix.firstMatch(value);
+  return (
+    suffix == null ? value : value.substring(0, suffix.start),
+    [
+      suffix?[1] ?? engine,
+      suffix?[2] ?? quant,
+    ].whereType<String>().where((part) => part.isNotEmpty).join(' '),
+  );
+}
 
 class ModelSelectionRow extends StatelessWidget {
   const ModelSelectionRow({
@@ -126,12 +137,11 @@ class SelectedModelName extends StatelessWidget {
       return Text(value, maxLines: maxLines, overflow: overflow, style: style);
     }
     final theme = AppViewTheme.of(context);
-    final suffix = _variantSuffix.firstMatch(value);
-    final name = suffix == null ? value : value.substring(0, suffix.start);
-    final variant = [
-      suffix?[1] ?? state.engineId,
-      suffix?[2] ?? state.modelQuant,
-    ].where((part) => part.isNotEmpty).join('  ');
+    final (name, variant) = _modelLabel(
+      value,
+      state.engineId,
+      state.modelQuant,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -168,9 +178,8 @@ class _DownloadedModelDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AppDialog(
-      title: Text(l10n.modelPickerTitle),
-      contentPadding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+    return AppPanel(
+      title: l10n.modelPickerTitle,
       content: SizedBox(
         width: 480,
         child: FutureBuilder<ModelLibraryData>(
@@ -199,21 +208,25 @@ class _DownloadedModelDialog extends StatelessWidget {
           },
         ),
       ),
-      actions: [
-        if (onManageModels != null)
-          ActionButton.text(
-            onPressed: () {
-              Navigator.of(context).pop();
-              onManageModels!();
-            },
-            icon: const AppIcon(Icons.download_outlined),
-            label: Text(l10n.modelPickerManage),
+      footer: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (onManageModels != null)
+            ActionButton.text(
+              onPressed: () {
+                Navigator.of(context).pop();
+                onManageModels!();
+              },
+              icon: const AppIcon(Icons.download_outlined),
+              label: Text(l10n.modelPickerManage),
+            ),
+          ActionButton.secondary(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.modelsCancel),
           ),
-        ActionButton.text(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.modelsCancel),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -243,34 +256,31 @@ class _DownloadedModelDialog extends StatelessWidget {
     }
 
     final selectedPath = state.modelSpec?.path;
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxHeight: 420),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (state.engineBusy)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const AppIcon(Icons.sync, size: 18),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        l10n.modelsBusyNote,
-                        style: AppViewTheme.of(context).textTheme.bodySmall,
-                      ),
-                    ),
-                  ],
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (state.engineBusy)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const AppIcon(Icons.sync, size: 18),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    l10n.modelsBusyNote,
+                    style: AppViewTheme.of(context).textTheme.bodySmall,
+                  ),
                 ),
-              ),
-            for (final entry in models)
-              _modelTile(context, data, entry, selectedPath),
-          ],
-        ),
-      ),
+              ],
+            ),
+          ),
+        for (final (index, entry) in models.indexed) ...[
+          if (index > 0) const SizedBox(height: 4),
+          _modelTile(context, data, entry, selectedPath),
+        ],
+      ],
     );
   }
 
@@ -281,39 +291,90 @@ class _DownloadedModelDialog extends StatelessWidget {
     String? selectedPath,
   ) {
     final selected = data.store.pathFor(entry) == selectedPath;
-    return AppListRow(
-      leading: AppIcon(_engineIcon(entry)),
-      title: Text(entry.displayName),
-      subtitle: Text(_metadata(entry)),
-      trailing: selected
-          ? AppIcon(
-              Icons.check,
-              color: AppViewTheme.of(context).colorScheme.primary,
-            )
-          : null,
-      enabled: !state.engineBusy,
-      selected: selected,
-      onTap: state.engineBusy
-          ? null
-          : () {
-              state.selectModel(
-                spec: data.store.specFor(entry),
-                engineId: entry.engine ?? state.engineId,
-                family: entry.family,
-                quant: entry.quant,
-              );
-              Navigator.of(context).pop();
-            },
+    final theme = AppViewTheme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final (name, variant) = _modelLabel(
+      entry.displayName,
+      entry.engine,
+      entry.quant,
+    );
+    final languages = entry.languages
+        .map(
+          (code) => switch (code) {
+            'zh' => l10n.modelLanguageZh,
+            'en' => l10n.modelLanguageEn,
+            'yue' => l10n.modelLanguageYue,
+            'ja' => l10n.modelLanguageJa,
+            'ko' => l10n.modelLanguageKo,
+            _ => code,
+          },
+        )
+        .join(l10n.localeName.startsWith('zh') ? '、' : ', ');
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: AppListRow(
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 10,
+          vertical: 10,
+        ),
+        leading: AppIcon(
+          _engineIcon(entry),
+          size: 22,
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+        title: Text(
+          name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontSize: 16,
+            letterSpacing: 0,
+          ),
+        ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (variant.isNotEmpty)
+              Text(
+                variant,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontSize: 13,
+                  height: 1.45,
+                ),
+              ),
+            if (languages.isNotEmpty)
+              Text(
+                languages,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  height: 1.45,
+                ),
+              ),
+          ],
+        ),
+        trailing: SizedBox.square(
+          dimension: 22,
+          child: selected
+              ? AppIcon(Icons.check, size: 22, color: theme.colorScheme.primary)
+              : null,
+        ),
+        enabled: !state.engineBusy,
+        selected: selected,
+        onTap: state.engineBusy
+            ? null
+            : () {
+                state.selectModel(
+                  spec: data.store.specFor(entry),
+                  engineId: entry.engine ?? state.engineId,
+                  family: entry.family,
+                  quant: entry.quant,
+                );
+                Navigator.of(context).pop();
+              },
+      ),
     );
   }
 
   static IconData _engineIcon(ModelEntry entry) =>
       entry.engine == 'sherpa' ? Icons.hub_outlined : Icons.memory_outlined;
-
-  static String _metadata(ModelEntry entry) => [
-    entry.engine,
-    entry.family,
-    entry.quant,
-    if (entry.languages.isNotEmpty) entry.languages.join(' / '),
-  ].whereType<String>().where((value) => value.isNotEmpty).join('  ');
 }

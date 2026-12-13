@@ -12,6 +12,30 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get remoteRequired => 'Required';
+
+  @override
+  String get remoteInvalidCode => 'The pairing code must contain six digits.';
+
+  @override
+  String get remoteInvalidPort => 'Enter a port from 1 to 65535.';
+
+  @override
+  String get modelLanguageZh => 'Chinese';
+
+  @override
+  String get modelLanguageEn => 'English';
+
+  @override
+  String get modelLanguageYue => 'Cantonese';
+
+  @override
+  String get modelLanguageJa => 'Japanese';
+
+  @override
+  String get modelLanguageKo => 'Korean';
+
+  @override
   String get settingsInterfaceStyle => 'Interface style';
 
   @override

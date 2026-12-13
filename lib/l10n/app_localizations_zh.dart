@@ -12,6 +12,30 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get remoteRequired => '此项必填';
+
+  @override
+  String get remoteInvalidCode => '配对码为六位数字。';
+
+  @override
+  String get remoteInvalidPort => '端口范围为 1 至 65535。';
+
+  @override
+  String get modelLanguageZh => '中文';
+
+  @override
+  String get modelLanguageEn => '英文';
+
+  @override
+  String get modelLanguageYue => '粤语';
+
+  @override
+  String get modelLanguageJa => '日语';
+
+  @override
+  String get modelLanguageKo => '韩语';
+
+  @override
   String get settingsInterfaceStyle => '界面风格';
 
   @override

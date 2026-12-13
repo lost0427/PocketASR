@@ -1,4 +1,12 @@
 {
+  "remoteRequired": "Required",
+  "remoteInvalidCode": "The pairing code must contain six digits.",
+  "remoteInvalidPort": "Enter a port from 1 to 65535.",
+  "modelLanguageZh": "Chinese",
+  "modelLanguageEn": "English",
+  "modelLanguageYue": "Cantonese",
+  "modelLanguageJa": "Japanese",
+  "modelLanguageKo": "Korean",
   "settingsInterfaceStyle": "Interface style",
   "settingsMonet": "Enable Monet colors",
   "settingsColors": "Colors",

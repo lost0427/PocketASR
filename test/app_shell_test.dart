@@ -19,6 +19,7 @@ import 'package:pocket_asr/engine/model_catalog.dart';
 import 'package:pocket_asr/features/models/model_library.dart';
 import 'package:pocket_asr/features/queue/queue_activity.dart';
 import 'package:pocket_asr/features/queue/transcription_queue.dart';
+import 'package:pocket_asr/features/remote/remote_widgets.dart';
 import 'package:pocket_asr/features/transcribe/transcribe_page.dart';
 import 'package:pocket_asr/l10n/app_delegates.dart';
 import 'package:pocket_asr/l10n/app_localizations.dart';
@@ -129,7 +130,7 @@ void main() {
     await tester.ensureVisible(chooseModel);
     await tester.tap(chooseModel);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('SenseVoice Small (sherpa-onnx int8)'));
+    await tester.tap(find.text('SenseVoice Small'));
     await tester.pumpAndSettle();
 
     expect(find.text('SenseVoice Small'), findsOneWidget);
@@ -151,6 +152,42 @@ void main() {
       tester.getCenter(find.text('Run queue')).dy,
       tester.getCenter(find.text('Add audio')).dy,
     );
+  });
+
+  testWidgets('pairing labels and validation stay visible with the keyboard', (
+    tester,
+  ) async {
+    final state = AppState();
+    addTearDown(state.dispose);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 740);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(body: ComputerLinkSection(state: state)),
+      ),
+    );
+    await tester.tap(find.byIcon(Icons.add_link));
+    await tester.pumpAndSettle();
+    final fields = find.byType(AppTextField);
+    expect(fields, findsNWidgets(3));
+    expect(find.text('Port'), findsOneWidget);
+    expect(find.text('47821'), findsOneWidget);
+    await tester.enterText(find.byType(EditableText).at(1), '70000');
+    await tester.enterText(find.byType(EditableText).last, '123');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+    await tester.pumpAndSettle();
+    expect(tester.getBottomLeft(find.text('Pair')).dy, lessThan(420));
+    await tester.tap(find.text('Pair'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a port from 1 to 65535.'), findsOneWidget);
+    expect(
+      find.text('The pairing code must contain six digits.'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('queue activity follows the running file', (tester) async {

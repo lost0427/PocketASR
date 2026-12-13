@@ -350,6 +350,68 @@ class AppSurface extends StatelessWidget {
   }
 }
 
+Future<void> showAppPanel({
+  required BuildContext context,
+  required WidgetBuilder builder,
+}) {
+  if (fluent.FluentTheme.maybeOf(context) != null ||
+      miuix.MiuixTheme.maybeOf(context) != null) {
+    return showAppDialog<void>(context: context, builder: builder);
+  }
+  return showModalBottomSheet<void>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: true,
+    builder: builder,
+  );
+}
+
+/// Scroll the panel's contents independently of the actions above the keyboard.
+class AppPanel extends StatelessWidget {
+  const AppPanel({
+    super.key,
+    required this.title,
+    required this.content,
+    required this.footer,
+  });
+
+  final String title;
+  final Widget content;
+  final Widget footer;
+
+  @override
+  Widget build(BuildContext context) {
+    if (fluent.FluentTheme.maybeOf(context) != null ||
+        miuix.MiuixTheme.maybeOf(context) != null) {
+      return AppDialog(
+        title: Text(title),
+        content: content,
+        actions: [SizedBox(width: double.infinity, child: footer)],
+      );
+    }
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(title, style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 16),
+              Flexible(child: SingleChildScrollView(child: content)),
+              const SizedBox(height: 12),
+              footer,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class AppDialog extends StatelessWidget {
   const AppDialog({
     super.key,
@@ -479,7 +541,7 @@ class AppListRow extends StatelessWidget {
         onLongPress: enabled ? onLongPress : null,
         child: ColoredBox(
           color: selected
-              ? theme.colorScheme.primaryContainer
+              ? theme.colorScheme.primary.withValues(alpha: .08)
               : Colors.transparent,
           child: miuix.MiuixBasicComponent(
             enabled: enabled,
@@ -512,7 +574,8 @@ class AppListRow extends StatelessWidget {
       leading: leading,
       trailing: trailing,
       selected: selected,
-      selectedTileColor: theme.colorScheme.secondaryContainer,
+      selectedTileColor: theme.colorScheme.primary.withValues(alpha: .08),
+      selectedColor: theme.colorScheme.onSurface,
       enabled: enabled,
       onTap: onTap,
       onLongPress: onLongPress,
@@ -557,9 +620,16 @@ class AppTextField extends StatelessWidget {
         keyboardType: keyboardType,
       );
     }
-    if (miuix.MiuixTheme.maybeOf(context) != null) {
+    if (miuix.MiuixTheme.maybeOf(context) case final theme?) {
       return miuix.MiuixTextField(
         controller: controller,
+        insideMargin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        cornerRadius: 12,
+        colors: miuix.MiuixTextFieldColors(
+          backgroundColor: theme.colors.onSurface.withValues(alpha: .07),
+          labelColor: theme.colors.onSurfaceVariantSummary,
+          borderColor: theme.colors.primary,
+        ),
         label: label,
         enabled: enabled,
         useLabelAsPlaceholder: true,
@@ -577,6 +647,11 @@ class AppTextField extends StatelessWidget {
       keyboardType: keyboardType,
       decoration: InputDecoration(
         hintText: label,
+        constraints: const BoxConstraints(minHeight: 52),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
         prefixIcon: leading,
         suffixIcon: trailing,
       ),

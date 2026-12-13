@@ -1,4 +1,12 @@
 {
+  "remoteRequired": "此项必填",
+  "remoteInvalidCode": "配对码为六位数字。",
+  "remoteInvalidPort": "端口范围为 1 至 65535。",
+  "modelLanguageZh": "中文",
+  "modelLanguageEn": "英文",
+  "modelLanguageYue": "粤语",
+  "modelLanguageJa": "日语",
+  "modelLanguageKo": "韩语",
   "settingsInterfaceStyle": "界面风格",
   "settingsMonet": "启用 Monet 颜色",
   "settingsColors": "颜色",

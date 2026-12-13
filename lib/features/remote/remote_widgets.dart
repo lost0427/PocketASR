@@ -630,87 +630,161 @@ class ComputerLinkSection extends StatelessWidget {
     );
   }
 
-  Future<void> _add(BuildContext context) async {
+  Future<void> _add(BuildContext context) => showAppPanel(
+    context: context,
+    builder: (_) => _PairComputerPanel(state: state),
+  );
+}
+
+class _PairComputerPanel extends StatefulWidget {
+  const _PairComputerPanel({required this.state});
+  final AppState state;
+
+  @override
+  State<_PairComputerPanel> createState() => _PairComputerPanelState();
+}
+
+class _PairComputerPanelState extends State<_PairComputerPanel> {
+  final _address = TextEditingController();
+  final _port = TextEditingController(text: '$remoteDefaultPort');
+  final _code = TextEditingController();
+  bool _submitted = false;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _address.dispose();
+    _port.dispose();
+    _code.dispose();
+    super.dispose();
+  }
+
+  int? get _portNumber {
+    final value = int.tryParse(_port.text.trim(), radix: 10);
+    return value != null && value > 0 && value <= 65535 ? value : null;
+  }
+
+  bool get _validCode => RegExp(r'^\d{6}$').hasMatch(_code.text.trim());
+
+  Future<void> _pair() async {
+    final host = _address.text.trim();
+    final code = _code.text.trim();
+    final port = _portNumber;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _submitted = true;
+      _error = null;
+    });
+    if (host.isEmpty || port == null || !_validCode) return;
+    setState(() => _busy = true);
+    try {
+      await widget.state.pairHost(host: host, port: port, code: code);
+      if (mounted) Navigator.of(context).pop();
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = '$error';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final address = TextEditingController();
-    final port = TextEditingController(text: '$remoteDefaultPort');
-    final code = TextEditingController();
-    String? error;
-    var busy = false;
-    await showAppDialog<void>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setState) => AppDialog(
-          title: Text(l10n.remoteAddComputer),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l10n.remoteScanHint),
-              AppTextField(
-                controller: address,
-                label: l10n.remoteAddress,
-                keyboardType: TextInputType.url,
+    final theme = AppViewTheme.of(context);
+    final errorStyle = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.error,
+    );
+    Widget field(
+      String label,
+      TextEditingController controller, {
+      String hint = '',
+    }) {
+      final error = controller.text.trim().isEmpty
+          ? l10n.remoteRequired
+          : controller == _port && _portNumber == null
+          ? l10n.remoteInvalidPort
+          : controller == _code && !_validCode
+          ? l10n.remoteInvalidCode
+          : null;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(label, style: theme.textTheme.labelLarge),
+          const SizedBox(height: 6),
+          Semantics(
+            label: label,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 52),
+              child: AppTextField(
+                controller: controller,
+                label: hint,
+                enabled: !_busy,
+                keyboardType: controller == _address
+                    ? TextInputType.url
+                    : TextInputType.number,
+                onChanged: (_) {
+                  if (_submitted) setState(() => _error = null);
+                },
               ),
-              AppTextField(
-                controller: port,
-                label: l10n.remotePort,
-                keyboardType: TextInputType.number,
-              ),
-              AppTextField(
-                controller: code,
-                label: l10n.remotePairCode,
-                keyboardType: TextInputType.number,
-              ),
-              if (error != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  error!,
-                  style: TextStyle(
-                    color: AppViewTheme.of(context).colorScheme.error,
-                  ),
-                ),
-              ],
-            ],
-          ),
-          actions: [
-            ActionButton.text(
-              onPressed: busy ? null : () => Navigator.of(context).pop(),
-              child: Text(l10n.transcribeCancel),
             ),
-            ActionButton.primary(
-              onPressed: busy
-                  ? null
-                  : () async {
-                      setState(() {
-                        busy = true;
-                        error = null;
-                      });
-                      try {
-                        await state.pairHost(
-                          host: address.text.trim(),
-                          port:
-                              int.tryParse(port.text.trim()) ??
-                              remoteDefaultPort,
-                          code: code.text.trim(),
-                        );
-                        if (context.mounted) Navigator.of(context).pop();
-                      } on Object catch (failure) {
-                        setState(() {
-                          busy = false;
-                          error = '$failure';
-                        });
-                      }
-                    },
-              child: Text(busy ? l10n.remotePairing : l10n.remotePair),
+          ),
+          if (_submitted && error != null) ...[
+            const SizedBox(height: 4),
+            Text(error, style: errorStyle),
+          ],
+        ],
+      );
+    }
+
+    return AppPanel(
+      title: l10n.remoteAddComputer,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n.remoteScanHint,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              height: 1.45,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 16),
+          field(l10n.remoteAddress, _address, hint: '192.168.1.100'),
+          const SizedBox(height: 12),
+          field(l10n.remotePort, _port),
+          const SizedBox(height: 12),
+          field(l10n.remotePairCode, _code),
+          if (_error case final error?) ...[
+            const SizedBox(height: 8),
+            Text(l10n.remotePairFailed(error), style: errorStyle),
+          ],
+        ],
+      ),
+      footer: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: ActionButton.secondary(
+                onPressed: _busy ? null : () => Navigator.of(context).pop(),
+                child: Text(l10n.transcribeCancel),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: ActionButton.primary(
+                onPressed: _busy ? null : _pair,
+                child: Text(_busy ? l10n.remotePairing : l10n.remotePair),
+              ),
             ),
           ],
         ),
       ),
     );
-    address.dispose();
-    port.dispose();
-    code.dispose();
   }
 }
 
