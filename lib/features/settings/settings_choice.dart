@@ -94,6 +94,7 @@ class SettingsChoice<T> extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final icon = materialIcon == null ? leading : Icon(materialIcon, size: 20);
     return MenuAnchor(
+      animated: !MediaQuery.disableAnimationsOf(context),
       style: const MenuStyle(alignment: AlignmentDirectional.bottomEnd),
       menuChildren: [
         for (final entry in options.entries)

@@ -596,11 +596,14 @@ class ComputerLinkSection extends StatelessWidget {
       builder: (context, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(l10n.remoteLinkHint, style: theme.textTheme.bodySmall),
-          const SizedBox(height: 12),
+          Text(
+            l10n.remoteLinkHint,
+            style: theme.textTheme.bodySmall?.copyWith(height: 1.45),
+          ),
+          const SizedBox(height: 8),
           for (final host in state.remoteHosts)
             AppListRow(
-              contentPadding: EdgeInsets.zero,
+              contentPadding: const EdgeInsets.symmetric(vertical: 8),
               leading: AppIcon(
                 state.hostOnline(host.id)
                     ? Icons.computer

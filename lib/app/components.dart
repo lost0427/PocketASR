@@ -221,13 +221,18 @@ class AppSurface extends StatelessWidget {
       return fluent.Card(padding: padding, margin: margin, child: child);
     }
     if (miuix.MiuixTheme.maybeOf(context) != null) {
+      final card = miuix.MiuixCard(insideMargin: padding, child: child);
       return Padding(
         padding: margin ?? EdgeInsets.zero,
-        child: miuix.MiuixCard(insideMargin: padding, child: child),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(card.cornerRadius),
+          child: card,
+        ),
       );
     }
     return Card.filled(
       margin: margin,
+      clipBehavior: Clip.antiAlias,
       child: Padding(padding: padding, child: child),
     );
   }
@@ -319,10 +324,7 @@ class AppListRow extends StatelessWidget {
     this.onSecondaryTapDown,
     this.selected = false,
     this.enabled = true,
-    this.contentPadding = const EdgeInsets.symmetric(
-      horizontal: 12,
-      vertical: 4,
-    ),
+    this.contentPadding,
     this.dense = false,
   });
 
@@ -335,12 +337,15 @@ class AppListRow extends StatelessWidget {
   final GestureTapDownCallback? onSecondaryTapDown;
   final bool selected;
   final bool enabled;
-  final EdgeInsetsGeometry contentPadding;
+  final EdgeInsetsGeometry? contentPadding;
   final bool dense;
 
   @override
   Widget build(BuildContext context) {
     final theme = AppViewTheme.of(context);
+    final insets =
+        contentPadding ??
+        const EdgeInsets.symmetric(horizontal: 12, vertical: 4);
     if (fluent.FluentTheme.maybeOf(context) != null) {
       return GestureDetector(
         onLongPress: enabled ? onLongPress : null,
@@ -353,7 +358,7 @@ class AppListRow extends StatelessWidget {
           subtitle: subtitle,
           trailing: trailing,
           margin: EdgeInsets.zero,
-          contentPadding: contentPadding,
+          contentPadding: insets,
         ),
       );
     }
@@ -369,10 +374,9 @@ class AppListRow extends StatelessWidget {
             onClick: onTap,
             startAction: leading,
             endActions: trailing == null ? null : [trailing!],
-            insideMargin: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 10,
-            ),
+            insideMargin:
+                contentPadding ??
+                const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             content: [
               DefaultTextStyle.merge(
                 style: theme.textTheme.titleSmall,
@@ -400,7 +404,7 @@ class AppListRow extends StatelessWidget {
       enabled: enabled,
       onTap: onTap,
       onLongPress: onLongPress,
-      contentPadding: contentPadding,
+      contentPadding: insets,
       dense: dense,
     );
   }
@@ -532,7 +536,10 @@ class AppSwitchRow extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.secondary,
-    this.contentPadding = EdgeInsets.zero,
+    this.contentPadding = const EdgeInsets.symmetric(
+      horizontal: 16,
+      vertical: 12,
+    ),
     required this.value,
     required this.onChanged,
   });
@@ -560,6 +567,7 @@ class AppSwitchRow extends StatelessWidget {
     }
     if (miuix.MiuixTheme.maybeOf(context) != null) {
       return miuix.MiuixSwitchPreference(
+        insideMargin: contentPadding,
         title: title.data ?? '',
         summary: subtitle?.data,
         startAction: secondary,
@@ -570,9 +578,19 @@ class AppSwitchRow extends StatelessWidget {
     }
     return SwitchListTile(
       title: title,
-      subtitle: subtitle,
+      subtitle: subtitle == null
+          ? null
+          : Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: DefaultTextStyle.merge(
+                style: const TextStyle(height: 1.45, letterSpacing: 0),
+                child: subtitle!,
+              ),
+            ),
       secondary: secondary,
-      contentPadding: contentPadding,
+      contentPadding: contentPadding
+          .resolve(Directionality.of(context))
+          .copyWith(top: 0, bottom: 0),
       value: value,
       onChanged: onChanged,
     );
@@ -1036,16 +1054,22 @@ class AppMenu<T> extends StatelessWidget {
         ),
       );
     }
-    return PopupMenuButton<T>(
-      tooltip: tooltip,
-      onSelected: onSelected,
-      itemBuilder: (context) => [
+    return MenuAnchor(
+      animated: !MediaQuery.disableAnimationsOf(context),
+      style: const MenuStyle(alignment: AlignmentDirectional.bottomEnd),
+      menuChildren: [
         for (final option in options)
-          PopupMenuItem(
-            value: option.value,
+          MenuItemButton(
+            onPressed: () => onSelected(option.value),
             child: Text(option.label, overflow: TextOverflow.ellipsis),
           ),
       ],
+      builder: (context, controller, _) => AppIconButton(
+        tooltip: tooltip ?? MaterialLocalizations.of(context).moreButtonTooltip,
+        onPressed: () =>
+            controller.isOpen ? controller.close() : controller.open(),
+        icon: const Icon(Icons.more_vert),
+      ),
     );
   }
 }

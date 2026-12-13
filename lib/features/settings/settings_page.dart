@@ -78,24 +78,27 @@ class SettingsPage extends StatelessWidget {
       ]),
       _SettingsGroup(l10n.settingsPerformance, [
         _Card(
+          rows: true,
           child: Column(
             children: [
-              _ThreadsControl(state: state),
-              if (showDecoder) ...[
-                const SizedBox(height: 12),
-                _DecoderPreferenceControl(state: state),
-              ],
+              Padding(
+                padding: windows
+                    ? EdgeInsets.zero
+                    : const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                child: _ThreadsControl(state: state),
+              ),
+              if (showDecoder) _DecoderPreferenceControl(state: state),
             ],
           ),
         ),
       ]),
       _SettingsGroup(l10n.settingsChunking, [
-        _Card(child: _ChunkControl(state: state)),
+        _Card(rows: true, child: _ChunkControl(state: state)),
       ]),
       _SettingsGroup(l10n.settingsTextCorrection, [
         _Card(
+          rows: true,
           child: AppSwitchRow(
-            contentPadding: EdgeInsets.zero,
             secondary: AppIcon(
               Icons.auto_fix_high_outlined,
               color: scheme.onSurfaceVariant,
@@ -115,7 +118,7 @@ class SettingsPage extends StatelessWidget {
         ),
       ]),
       _SettingsGroup(l10n.settingsDownloads, [
-        _Card(child: _DownloadSourceControl(state: state)),
+        _Card(rows: true, child: _DownloadSourceControl(state: state)),
       ]),
       if (Platform.isWindows)
         _SettingsGroup(l10n.settingsNetwork, [
@@ -285,7 +288,6 @@ class _DownloadSourceControlState extends State<_DownloadSourceControl> {
               color: scheme.onSurfaceVariant,
             ),
           ),
-          horizontalPadding: 0,
           value: state.modelMirror,
           options: {
             ModelMirror.official: l10n.downloadOfficial,
@@ -294,56 +296,72 @@ class _DownloadSourceControlState extends State<_DownloadSourceControl> {
           },
           onChanged: (value) => state.modelMirror = value,
         ),
-        if (windows || state.modelMirror == ModelMirror.custom) ...[
-          const SizedBox(height: 10),
-          AppTextField(
-            controller: _host,
-            label: l10n.downloadCustomHost,
-            enabled: state.modelMirror == ModelMirror.custom,
-            onChanged: (value) => state.modelMirrorHost = value,
-          ),
-        ],
-        const SizedBox(height: 18),
-        Text(
-          l10n.downloadGithubPrefix,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: scheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 6),
-        AppTextField(
-          controller: _prefix,
-          label: 'https://ghfast.top/',
-          onChanged: (value) => state.githubPrefix = value,
-        ),
-        const SizedBox(height: 10),
-        Text(
-          l10n.downloadSourceHint,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: scheme.onSurfaceVariant,
-            height: 1.5,
-          ),
-        ),
-        if (active.isNotEmpty) ...[
-          const SizedBox(height: 6),
-          if (windows)
-            AppTooltip(
-              message: l10n.downloadSourceActive(active),
-              child: Text(
-                l10n.downloadSourceActive(active),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+        Padding(
+          padding: windows
+              ? EdgeInsets.zero
+              : const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (windows || state.modelMirror == ModelMirror.custom) ...[
+                const SizedBox(height: 8),
+                AppTextField(
+                  controller: _host,
+                  label: l10n.downloadCustomHost,
+                  enabled: state.modelMirror == ModelMirror.custom,
+                  onChanged: (value) => state.modelMirrorHost = value,
+                ),
+              ],
+              SizedBox(
+                height: windows || state.modelMirror == ModelMirror.custom
+                    ? 12
+                    : 4,
+              ),
+              Text(
+                l10n.downloadGithubPrefix,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
               ),
-            )
-          else
-            Text(
-              l10n.downloadSourceActive(active),
-              style: theme.textTheme.bodySmall?.copyWith(color: scheme.primary),
-            ),
-        ],
+              const SizedBox(height: 6),
+              AppTextField(
+                controller: _prefix,
+                label: 'https://ghfast.top/',
+                onChanged: (value) => state.githubPrefix = value,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                l10n.downloadSourceHint,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  height: 1.5,
+                ),
+              ),
+              if (active.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                if (windows)
+                  AppTooltip(
+                    message: l10n.downloadSourceActive(active),
+                    child: Text(
+                      l10n.downloadSourceActive(active),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  )
+                else
+                  Text(
+                    l10n.downloadSourceActive(active),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.primary,
+                    ),
+                  ),
+              ],
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -560,10 +578,12 @@ class _ThreadsControl extends StatelessWidget {
           // reload, so a drag must not rebuild it once per step.
           onChangeEnd: (value) => state.applyThreads(),
         ),
+        const SizedBox(height: 4),
         Text(
           l10n.settingsThreadsHint,
           style: theme.textTheme.bodySmall?.copyWith(
             color: scheme.onSurfaceVariant,
+            height: 1.45,
           ),
         ),
       ],
@@ -586,7 +606,6 @@ class _DecoderPreferenceControl extends StatelessWidget {
         SettingsChoice<AudioDecoderPreference>(
           title: l10n.settingsDecoderPreference,
           leading: const AppIcon(Icons.audio_file_outlined, size: 18),
-          horizontalPadding: 0,
           value: state.audioDecoderPreference,
           options: {
             AudioDecoderPreference.automatic: l10n.decoderPreferenceAutomatic,
@@ -597,10 +616,14 @@ class _DecoderPreferenceControl extends StatelessWidget {
           },
           onChanged: (value) => state.audioDecoderPreference = value,
         ),
-        Text(
-          l10n.settingsDecoderPreferenceHint,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: Text(
+            l10n.settingsDecoderPreferenceHint,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              height: 1.45,
+            ),
           ),
         ),
       ],
@@ -632,7 +655,6 @@ class _ChunkControl extends StatelessWidget {
           title: l10n.settingsChunkMode,
           materialIcon: Icons.tune,
           desktopTitle: _ControlLabel(l10n.settingsChunkMode),
-          horizontalPadding: 0,
           value: strategy,
           options: {
             ChunkStrategy.fixed: l10n.settingsChunkFixed,
@@ -650,14 +672,23 @@ class _ChunkControl extends StatelessWidget {
             ),
           )
         else ...[
-          const SizedBox(height: 12),
-          _parameters(context),
-          Align(
-            alignment: Alignment.centerRight,
-            child: ActionButton.text(
-              onPressed: state.resetChunkSettings,
-              icon: const AppIcon(Icons.restart_alt, size: 18),
-              label: Text(l10n.settingsChunkReset),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: AnimatedSize(
+              alignment: Alignment.topCenter,
+              duration: const Duration(milliseconds: 180),
+              child: _parameters(context),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 8, bottom: 4),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: ActionButton.text(
+                onPressed: state.resetChunkSettings,
+                icon: const AppIcon(Icons.restart_alt, size: 18),
+                label: Text(l10n.settingsChunkReset),
+              ),
             ),
           ),
         ],
@@ -786,7 +817,7 @@ class _ChunkControl extends StatelessWidget {
             style: theme.textTheme.bodySmall?.copyWith(color: scheme.error),
           ),
         ],
-        const SizedBox(height: 20),
+        const SizedBox(height: 12),
         AppNumericInput(
           title: l10n.settingsVadThreshold,
           value: state.vadThreshold,
@@ -891,6 +922,7 @@ class _UpdatesSectionState extends State<_UpdatesSection> {
           )
         : null;
     return _Card(
+      rows: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -907,7 +939,10 @@ class _UpdatesSectionState extends State<_UpdatesSection> {
             )
           else
             AppListRow(
-              contentPadding: EdgeInsets.zero,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 8,
+              ),
               leading: const AppIcon(Icons.system_update_alt_outlined),
               title: Text(l10n.settingsCheckUpdates),
               subtitle: Text(l10n.settingsCheckUpdatesHint),
@@ -1154,14 +1189,22 @@ class _DataSectionState extends State<_DataSection> {
 }
 
 class _Card extends StatelessWidget {
-  const _Card({required this.child});
+  const _Card({required this.child, this.rows = false});
 
   final Widget child;
+  final bool rows;
 
   @override
   Widget build(BuildContext context) => SizedBox(
     width: double.infinity,
-    child: AppSurface(child: child),
+    child: AppSurface(
+      padding: fluent.FluentTheme.maybeOf(context) != null
+          ? const EdgeInsets.all(16)
+          : rows
+          ? EdgeInsets.zero
+          : const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: child,
+    ),
   );
 }
 

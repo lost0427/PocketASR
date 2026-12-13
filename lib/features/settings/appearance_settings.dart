@@ -25,9 +25,7 @@ class AppearanceSettings extends StatelessWidget {
     final systemAccent = SystemAccent.of(context);
     final useMiuix = miuix.MiuixTheme.maybeOf(context) != null;
     final general = AppSurface(
-      padding: android
-          ? const EdgeInsets.symmetric(vertical: 4)
-          : const EdgeInsets.all(16),
+      padding: android ? EdgeInsets.zero : const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
