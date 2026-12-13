@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_asr/app/app_state.dart';
 import 'package:pocket_asr/app/appearance.dart';
+import 'package:pocket_asr/app/components.dart';
 import 'package:pocket_asr/core/net/download_source.dart';
 import 'package:pocket_asr/core/net/proxy.dart';
 import 'package:pocket_asr/data/db.dart';
@@ -61,7 +62,13 @@ void main() {
       PocketAsrApp(database: database, modelLibrary: emptyLibrary()),
     );
 
-    expect(find.byType(NavigationDestination), findsNWidgets(5));
+    expect(
+      find.descendant(
+        of: find.byType(AppNavigationBar),
+        matching: find.byType(Text),
+      ),
+      findsNWidgets(5),
+    );
     expect(find.text('Transcribe'), findsWidgets);
 
     // Follow-the-system by default.
@@ -104,7 +111,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      tester
+          .widget<AppNavigationBar>(find.byType(AppNavigationBar))
+          .selectedIndex,
       3,
     );
     expect(find.text('Speech models'), findsNothing);
@@ -323,6 +332,56 @@ void main() {
     }
   });
 
+  testWidgets(
+    'mobile navigation reserves one bottom inset and five equal targets',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = 1.4;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final database = AppDatabase.open()..setSetting('locale', 'en');
+      tester.view.physicalSize = const Size(320, 800);
+      await tester.pumpWidget(
+        PocketAsrApp(database: database, modelLibrary: emptyLibrary()),
+      );
+      final state = AppStateScope.of(tester.element(find.byType(HomeShell)));
+      final bar = find.byType(AppNavigationBar);
+      for (final style in AndroidStyle.values) {
+        state.androidStyle = style;
+        for (final (width, inset) in const [
+          (320.0, 24.0),
+          (360.0, 0.0),
+          (390.0, 48.0),
+          (430.0, 24.0),
+        ]) {
+          tester.view.physicalSize = Size(width, 800);
+          tester.view.viewPadding = FakeViewPadding(bottom: inset);
+          tester.view.padding = FakeViewPadding(bottom: inset);
+          await tester.pumpAndSettle();
+          final bounds = tester.getRect(bar);
+          expect(bounds.height, 64 + inset);
+          expect(bounds.bottom, 800);
+          final icons = find.descendant(of: bar, matching: find.byType(Icon));
+          expect(icons, findsNWidgets(5));
+          for (var i = 0; i < 5; i++) {
+            expect(
+              tester.getCenter(icons.at(i)).dx,
+              closeTo(width * (i + .5) / 5, .01),
+            );
+          }
+          expect(tester.takeException(), isNull);
+        }
+        final origin = tester.getTopLeft(bar);
+        await tester.tapAt(origin + const Offset(88, 2));
+        await tester.pumpAndSettle();
+        expect(tester.widget<AppNavigationBar>(bar).selectedIndex, 1);
+        await tester.tapAt(origin + const Offset(2, 62));
+        await tester.pumpAndSettle();
+        expect(tester.widget<AppNavigationBar>(bar).selectedIndex, 0);
+      }
+    },
+  );
+
   testWidgets('Miuix switches in place and keeps the selected page', (
     tester,
   ) async {
@@ -335,7 +394,14 @@ void main() {
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(miuix.MiuixNavigationBar), findsOneWidget);
+    final bar = find.byType(AppNavigationBar);
+    final bounds = tester.getRect(bar);
+    final settings = find.descendant(of: bar, matching: find.text('Settings'));
+    final labelPosition = tester.getCenter(settings);
+    expect(
+      find.descendant(of: bar, matching: find.byType(miuix.MiuixPressable)),
+      findsNWidgets(5),
+    );
     expect(find.byType(miuix.MiuixOverlayDropdownPreference), findsWidgets);
     final monet = find.text('Enable Monet colors');
     final accent = find.text('Accent color');
@@ -388,9 +454,12 @@ void main() {
     await tester.tap(find.text('Material 3'));
     await tester.pumpAndSettle();
     expect(database.getSetting('android_style'), AndroidStyle.material.name);
+    expect(tester.widget<AppNavigationBar>(bar).selectedIndex, 4);
+    expect(tester.getRect(bar), bounds);
+    expect(tester.getCenter(settings), labelPosition);
     expect(
-      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
-      4,
+      find.descendant(of: bar, matching: find.byType(InkWell)),
+      findsNWidgets(5),
     );
     expect(tester.takeException(), isNull);
   });
@@ -431,6 +500,7 @@ void main() {
           widget is PopupMenuButton ||
           widget is CircularProgressIndicator ||
           widget is NavigationBar ||
+          widget is AppNavigationBar ||
           (widget is Icon && widget.icon?.fontFamily == 'MaterialIcons'),
       skipOffstage: false,
     );
@@ -721,9 +791,7 @@ void main() {
       final miuixStyle = style == AndroidStyle.miuix;
       await tester.tap(
         find.descendant(
-          of: find.byType(
-            miuixStyle ? miuix.MiuixNavigationBar : NavigationBar,
-          ),
+          of: find.byType(AppNavigationBar),
           matching: find.text('History'),
         ),
       );
@@ -792,7 +860,7 @@ void main() {
     AppStateScope.of(shell).transcriptRepo
         .insert(title: 'Meeting notes', text: 'Transcript');
     Finder tab(String label) => find.descendant(
-      of: find.byType(miuix.MiuixNavigationBar),
+      of: find.byType(AppNavigationBar),
       matching: find.text(label),
     );
 

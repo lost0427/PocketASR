@@ -547,55 +547,20 @@ class _HomeShellState extends State<HomeShell> {
         Expanded(child: body),
       ],
     );
-    if (state.androidStyle == AndroidStyle.miuix) {
-      final colors = miuix.MiuixTheme.of(context).colors;
-      return Scaffold(
-        body: miuix.MiuixScaffold(
-          topBar: miuix.MiuixSmallTopAppBar(title: sections[_index].label),
-          bottomBar: miuix.MiuixNavigationBar(
-            children: [
-              for (final (index, section) in sections.indexed)
-                miuix.MiuixNavigationBarItem(
-                  selected: index == _index,
-                  onPressed: () => select(index),
-                  icon: Icon(
-                    index == _index ? section.selectedIcon : section.icon,
-                  ),
-                  label: section.label,
-                  labelWidget: Text(
-                    section.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textScaler: MediaQuery.textScalerOf(context)
-                        .clamp(maxScaleFactor: 1.6),
-                    style: TextStyle(
-                      height: 1.15,
-                      color: index == _index
-                          ? colors.onSurface
-                          : colors.onSurfaceVariantSummary,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          content: (padding) => Padding(padding: padding, child: mobileBody),
-        ),
-      );
-    }
+    final useMiuix = state.androidStyle == AndroidStyle.miuix;
     return Scaffold(
-      appBar: AppBar(title: Text(sections[_index].label)),
-      body: SafeArea(top: false, bottom: false, child: mobileBody),
-      bottomNavigationBar: NavigationBar(
+      appBar: useMiuix ? null : AppBar(title: Text(sections[_index].label)),
+      body: useMiuix
+          ? miuix.MiuixScaffold(
+              topBar: miuix.MiuixSmallTopAppBar(title: sections[_index].label),
+              content: (padding) =>
+                  Padding(padding: padding, child: mobileBody),
+            )
+          : SafeArea(top: false, bottom: false, child: mobileBody),
+      bottomNavigationBar: AppNavigationBar(
         selectedIndex: _index,
         onDestinationSelected: select,
-        destinations: [
-          for (final section in sections)
-            NavigationDestination(
-              icon: Icon(section.icon),
-              selectedIcon: Icon(section.selectedIcon),
-              label: section.label,
-            ),
-        ],
+        destinations: sections,
       ),
     );
   }

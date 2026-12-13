@@ -2,6 +2,7 @@ import 'package:fluent_ui/fluent_ui.dart' as fluent;
 import 'package:flutter_miuix/miuix.dart' as miuix;
 import 'package:material_ui/material_ui.dart';
 
+import 'desktop_shell.dart' show ShellDestination;
 import 'theme.dart';
 
 export 'app_icon.dart';
@@ -13,6 +14,117 @@ const mobilePagePadding = EdgeInsets.fromLTRB(
   mobilePageGutter,
   16,
 );
+
+class AppNavigationBar extends StatelessWidget {
+  const AppNavigationBar({
+    super.key,
+    required this.destinations,
+    required this.selectedIndex,
+    required this.onDestinationSelected,
+  });
+
+  final List<ShellDestination> destinations;
+  final int selectedIndex;
+  final ValueChanged<int> onDestinationSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = AppViewTheme.of(context).colorScheme;
+    final miuixColors = miuix.MiuixTheme.maybeOf(context)?.colors;
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 200);
+    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.6);
+
+    Widget item(int index, ShellDestination destination) {
+      final selected = index == selectedIndex;
+      final color = selected ? scheme.primary : scheme.onSurfaceVariant;
+      void select() => onDestinationSelected(index);
+
+      final content = TweenAnimationBuilder<Color?>(
+        tween: ColorTween(begin: color, end: color),
+        duration: duration,
+        curve: Curves.easeOut,
+        builder: (context, tint, _) => Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Icon(
+              selected ? destination.selectedIcon : destination.icon,
+              size: 24,
+              color: tint,
+            ),
+            const SizedBox(height: 4),
+            // Reserve the same line box even when one long label scales down.
+            SizedBox(
+              height: scaler.scale(12) * 1.25,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    destination.label,
+                    maxLines: 1,
+                    textScaler: scaler,
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.25,
+                      letterSpacing: 0,
+                      fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
+                      color: tint,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+      return Expanded(
+        child: Semantics(
+          container: true,
+          excludeSemantics: true,
+          label: destination.label,
+          selected: selected,
+          button: true,
+          onTap: select,
+          child: miuixColors == null
+              ? InkWell(onTap: select, child: content)
+              : miuix.MiuixPressable(onPressed: select, child: content),
+        ),
+      );
+    }
+
+    return Material(
+      color: miuixColors?.surface ?? scheme.surfaceContainer,
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(
+              width: 0,
+              color: scheme.onSurface.withValues(alpha: 0.1),
+            ),
+          ),
+        ),
+        child: SafeArea(
+          top: false,
+          maintainBottomViewPadding: true,
+          child: SizedBox(
+            height: 64,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (index, destination) in destinations.indexed)
+                  item(index, destination),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 enum _ActionKind { primary, secondary, tonal, text }
 

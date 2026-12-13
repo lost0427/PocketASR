@@ -37,7 +37,6 @@ ThemeData buildAppTheme({
       centerTitle: false,
       elevation: 0,
     ),
-    navigationBarTheme: const NavigationBarThemeData(height: 68),
     cardTheme: const CardThemeData(elevation: 0, margin: EdgeInsets.zero),
     dividerTheme: const DividerThemeData(space: 1, thickness: 1),
     inputDecorationTheme: const InputDecorationTheme(
