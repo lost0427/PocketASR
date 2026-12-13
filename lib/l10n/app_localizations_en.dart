@@ -174,7 +174,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modelsEngine => 'Engine';
 
   @override
-  String get modelsFamily => 'Family';
+  String get modelsFamily => 'Model series';
 
   @override
   String get modelsQuant => 'Quant';
@@ -823,7 +823,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsAboutHint =>
-      'All processing runs on the device. Audio and text stay on the device.';
+      'Audio and text stay on this device during local transcription.';
 
   @override
   String get settingsPersistenceHint =>

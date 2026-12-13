@@ -172,7 +172,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get modelsEngine => '引擎';
 
   @override
-  String get modelsFamily => '族系';
+  String get modelsFamily => '模型系列';
 
   @override
   String get modelsQuant => '量化';
@@ -777,7 +777,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get settingsAboutHint => '所有处理都在本机完成，音频与文本保留在本机。';
+  String get settingsAboutHint => '本地转录时，音频和文本均留在本机。';
 
   @override
   String get settingsPersistenceHint => '设置已保存在本机，重启后会恢复。';

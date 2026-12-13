@@ -415,7 +415,7 @@ abstract class AppLocalizations {
   /// No description provided for @modelsFamily.
   ///
   /// In en, this message translates to:
-  /// **'Family'**
+  /// **'Model series'**
   String get modelsFamily;
 
   /// No description provided for @modelsQuant.
@@ -1567,7 +1567,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsAboutHint.
   ///
   /// In en, this message translates to:
-  /// **'All processing runs on the device. Audio and text stay on the device.'**
+  /// **'Audio and text stay on this device during local transcription.'**
   String get settingsAboutHint;
 
   /// No description provided for @settingsPersistenceHint.

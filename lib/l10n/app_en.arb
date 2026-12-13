@@ -53,7 +53,7 @@
   "modelsParameterCount": "{count}M parameters",
   "@modelsParameterCount": {"placeholders": {"count": {"type": "String"}}},
   "modelsEngine": "Engine",
-  "modelsFamily": "Family",
+  "modelsFamily": "Model series",
   "modelsQuant": "Quant",
   "modelsLanguages": "Languages",
   "modelsSize": "Size",
@@ -316,7 +316,7 @@
       "version": { "type": "String" }
     }
   },
-  "settingsAboutHint": "All processing runs on the device. Audio and text stay on the device.",
+  "settingsAboutHint": "Audio and text stay on this device during local transcription.",
   "settingsPersistenceHint": "Settings are saved on this device and restored on restart.",
   "settingsData": "Data",
   "settingsExportBackup": "Export data and models",

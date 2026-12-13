@@ -14,6 +14,7 @@ import '../../engine/model_catalog.dart';
 import '../../engine/model_downloader.dart';
 import '../../l10n/app_localizations.dart';
 import 'model_library.dart';
+import 'model_picker.dart' show modelLabel, modelLanguages;
 
 /// Runs one model download. Matches [ModelDownloader.download] so production can
 /// pass the real method and tests can pass a fake.
@@ -612,14 +613,21 @@ class _ModelTile extends StatelessWidget {
       l10n.modelsSize,
       size == null ? null : _formatBytes(size),
     );
+    final (name, variant) = modelLabel(
+      entry.displayName,
+      entry.engine,
+      entry.quant,
+    );
+    final family = entry.family;
+    String normalized(String text) =>
+        text.toLowerCase().replaceAll(RegExp('[^a-z0-9]'), '');
     final specRows = [
       (l10n.modelsEngine, entry.engine),
       (l10n.modelsFamily, entry.family),
       (l10n.modelsQuant, entry.quant),
-      if (!windows) sizeSpec,
       if (entry.languages.isNotEmpty)
         (l10n.modelsLanguages, entry.languages.join(' / ')),
-      if (windows) sizeSpec,
+      sizeSpec,
     ];
 
     final status = active
@@ -632,32 +640,41 @@ class _ModelTile extends StatelessWidget {
     final detailStyle = theme.textTheme.bodySmall?.copyWith(
       color: scheme.onSurfaceVariant,
     );
-    final specs = [
-      for (final (label, value) in specRows)
-        if (value != null && value != l10n.metricUnavailable)
-          (
-            label,
-            Semantics(
-              label: '$label $value',
-              excludeSemantics: true,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(label, style: detailStyle),
-                  const SizedBox(height: 4),
-                  Text(
-                    value,
-                    style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
+    final specs = windows
+        ? Wrap(
+            spacing: 16,
+            runSpacing: 12,
+            children: [
+              for (final (label, value) in specRows)
+                if (value != null && value != l10n.metricUnavailable)
+                  Semantics(
+                    label: '$label $value',
+                    excludeSemantics: true,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(label, style: detailStyle),
+                        const SizedBox(height: 4),
+                        Text(
+                          value,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ],
-              ),
-            ),
-          ),
-    ];
-    const specGap = 16.0;
-    Widget specLayout(List<Widget> children) =>
-        Wrap(spacing: specGap, runSpacing: 12, children: children);
+            ],
+          )
+        : Wrap(
+            spacing: 12,
+            runSpacing: 2,
+            children: [
+              if (variant.isNotEmpty) Text(variant),
+              if (sizeSpec.$2 case final bytes?) Text(bytes),
+            ],
+          );
 
     final download = !downloaded && downloadable && onDownload != null
         ? (windows ? ActionButton.secondary : ActionButton.primary)(
@@ -667,7 +684,7 @@ class _ModelTile extends StatelessWidget {
           )
         : null;
     final actions = [
-      if (selectable)
+      if (selectable && (windows || !selected))
         ActionButton.tonal(
           onPressed: selected || busy ? null : onUse,
           child: Text(selected ? l10n.modelsInUse : l10n.modelsUse),
@@ -681,62 +698,97 @@ class _ModelTile extends StatelessWidget {
       if (!windows && download != null) download,
     ];
     return AppSurface(
+      padding: EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: windows ? 16 : 12,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AppIcon(
-                selected ? Icons.check_circle_outline : Icons.layers_outlined,
-                size: 20,
-                color: selected ? scheme.primary : scheme.onSurfaceVariant,
+          if (windows) ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppIcon(
+                  selected ? Icons.check_circle_outline : Icons.layers_outlined,
+                  size: 20,
+                  color: selected ? scheme.primary : scheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        entry.displayName,
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(status, style: detailStyle),
+                    ],
+                  ),
+                ),
+                if (!active && download != null) ...[
+                  const SizedBox(width: 12),
+                  download,
+                ],
+              ],
+            ),
+            const SizedBox(height: 12),
+            specs,
+          ] else ...[
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 2,
+              children: [
+                Text(
+                  name,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontSize: 16,
+                    letterSpacing: 0,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                Text(
+                  selected && !active ? l10n.modelsInUse : status,
+                  style: detailStyle?.copyWith(
+                    color: selected ? scheme.primary : scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            if (variant.isNotEmpty || size != null) ...[
+              const SizedBox(height: 4),
+              DefaultTextStyle.merge(
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontSize: 13,
+                  letterSpacing: 0,
+                ),
+                child: specs,
               ),
-              SizedBox(width: windows ? 12 : 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(entry.displayName, style: theme.textTheme.titleMedium),
-                    const SizedBox(height: 4),
-                    Text(status, style: detailStyle),
-                  ],
+            ],
+            if (family != null &&
+                family.isNotEmpty &&
+                !normalized(name).contains(normalized(family))) ...[
+              const SizedBox(height: 2),
+              Text('${l10n.modelsFamily}  $family', style: detailStyle),
+            ],
+            if (entry.languages.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(
+                modelLanguages(l10n, entry),
+                style: detailStyle?.copyWith(
+                  fontSize: 12,
+                  height: 1.4,
+                  letterSpacing: 0,
                 ),
               ),
-              if (windows && !active && download != null) ...[
-                const SizedBox(width: 12),
-                download,
-              ],
             ],
-          ),
-          const SizedBox(height: 12),
-          if (windows)
-            specLayout([for (final (_, widget) in specs) widget])
-          else
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final textScale =
-                    MediaQuery.textScalerOf(context).scale(14) / 14;
-                final columns = constraints.maxWidth >= 320 * textScale ? 3 : 2;
-                final width =
-                    ((constraints.maxWidth - specGap * (columns - 1)) / columns)
-                        .floorToDouble();
-                final usedColumns = (specs.length - 1) % columns;
-                final languageWidth =
-                    constraints.maxWidth - usedColumns * (width + specGap);
-                return specLayout([
-                  for (final (label, widget) in specs)
-                    SizedBox(
-                      width: label == l10n.modelsLanguages
-                          ? languageWidth
-                          : width,
-                      child: widget,
-                    ),
-                ]);
-              },
-            ),
+          ],
           if (entry.license case final license?) ...[
-            const SizedBox(height: 12),
+            SizedBox(height: windows ? 12 : 4),
             Text(license, style: detailStyle?.copyWith(height: 1.45)),
           ],
           if (active) ...[
@@ -763,11 +815,11 @@ class _ModelTile extends StatelessWidget {
                 ),
               ),
             if (actions.isNotEmpty) ...[
-              const SizedBox(height: 12),
+              SizedBox(height: windows ? 12 : 6),
               Wrap(
                 alignment: WrapAlignment.end,
                 spacing: 8,
-                runSpacing: windows ? 4 : 8,
+                runSpacing: 4,
                 children: actions,
               ),
             ],

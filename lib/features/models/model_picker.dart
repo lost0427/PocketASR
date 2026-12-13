@@ -23,19 +23,43 @@ Future<void> showDownloadedModelPicker({
   ),
 );
 
-/// Keep the catalog name intact except for its explicit Sherpa variant suffix.
-final _variantSuffix = RegExp(r' \((sherpa-\S+) (.+)\)$', caseSensitive: false);
+final _variantSuffix = RegExp(
+  r' \((sherpa-\S+|CrispEmbed) (.+)\)$',
+  caseSensitive: false,
+);
 
-(String, String) _modelLabel(String value, String? engine, String? quant) {
+(String, String) modelLabel(String value, String? engine, String? quant) {
   final suffix = _variantSuffix.firstMatch(value);
+  final shortQuant = suffix?[2];
+  final name = suffix != null
+      ? value.substring(0, suffix.start)
+      : quant != null && value.endsWith(' ($quant)')
+      ? value.substring(0, value.length - quant.length - 3)
+      : value;
   return (
-    suffix == null ? value : value.substring(0, suffix.start),
+    name,
     [
       suffix?[1] ?? engine,
-      suffix?[2] ?? quant,
+      shortQuant != null && quant != null && quant.startsWith('$shortQuant-')
+          ? quant
+          : shortQuant ?? quant,
     ].whereType<String>().where((part) => part.isNotEmpty).join(' '),
   );
 }
+
+String modelLanguages(AppLocalizations l10n, ModelEntry entry) => entry
+    .languages
+    .map(
+      (code) => switch (code) {
+        'zh' => l10n.modelLanguageZh,
+        'en' => l10n.modelLanguageEn,
+        'yue' => l10n.modelLanguageYue,
+        'ja' => l10n.modelLanguageJa,
+        'ko' => l10n.modelLanguageKo,
+        _ => code,
+      },
+    )
+    .join(l10n.localeName.startsWith('zh') ? '、' : ', ');
 
 class ModelSelectionRow extends StatelessWidget {
   const ModelSelectionRow({
@@ -137,11 +161,7 @@ class SelectedModelName extends StatelessWidget {
       return Text(value, maxLines: maxLines, overflow: overflow, style: style);
     }
     final theme = AppViewTheme.of(context);
-    final (name, variant) = _modelLabel(
-      value,
-      state.engineId,
-      state.modelQuant,
-    );
+    final (name, variant) = modelLabel(value, state.engineId, state.modelQuant);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -293,23 +313,12 @@ class _DownloadedModelDialog extends StatelessWidget {
     final selected = data.store.pathFor(entry) == selectedPath;
     final theme = AppViewTheme.of(context);
     final l10n = AppLocalizations.of(context);
-    final (name, variant) = _modelLabel(
+    final (name, variant) = modelLabel(
       entry.displayName,
       entry.engine,
       entry.quant,
     );
-    final languages = entry.languages
-        .map(
-          (code) => switch (code) {
-            'zh' => l10n.modelLanguageZh,
-            'en' => l10n.modelLanguageEn,
-            'yue' => l10n.modelLanguageYue,
-            'ja' => l10n.modelLanguageJa,
-            'ko' => l10n.modelLanguageKo,
-            _ => code,
-          },
-        )
-        .join(l10n.localeName.startsWith('zh') ? '、' : ', ');
+    final languages = modelLanguages(l10n, entry);
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: AppListRow(

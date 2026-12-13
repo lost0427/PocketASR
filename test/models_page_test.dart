@@ -76,14 +76,14 @@ void main() {
     ],
   );
 
-  testWidgets('mobile specs keep size aligned with long language lists', (
+  testWidgets('mobile cards group variants and size above wrapping languages', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(412, 850));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     const entry = ModelEntry(
       id: 'multilingual',
-      displayName: 'Multilingual model',
+      displayName: 'SenseVoice Small (sherpa-onnx int8)',
       fileName: 'model.onnx',
       engine: 'sherpa',
       family: 'sensevoice',
@@ -94,18 +94,17 @@ void main() {
     await tester.pumpWidget(host(entries: const [entry]));
     await tester.pumpAndSettle();
 
-    final size = find.text('Size');
-    final languages = find.text('Languages');
-    final quant = find.text('Quant');
-    expect(tester.getTopLeft(size).dy, tester.getTopLeft(languages).dy);
-    expect(
-      tester.getTopLeft(size).dx,
-      lessThan(tester.getTopLeft(languages).dx),
-    );
-
-    await tester.binding.setSurfaceSize(const Size(350, 850));
-    await tester.pumpAndSettle();
+    final size = find.text('220 MB');
+    final languages = find.textContaining('Chinese, English, Cantonese');
+    final quant = find.text('sherpa-onnx int8');
+    expect(find.text('SenseVoice Small'), findsOneWidget);
+    expect(find.textContaining('Model series'), findsNothing);
     expect(tester.getTopLeft(size).dy, tester.getTopLeft(quant).dy);
+
+    await tester.binding.setSurfaceSize(const Size(320, 850));
+    tester.platformDispatcher.textScaleFactorTestValue = 1.4;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
     expect(tester.getTopLeft(languages).dx, tester.getTopLeft(quant).dx);
     expect(
       tester.getTopLeft(languages).dy,
@@ -246,7 +245,7 @@ void main() {
 
     // Engine, languages and license come from the allowlist.
     expect(find.textContaining('sherpa'), findsOneWidget);
-    expect(find.textContaining('en / zh'), findsOneWidget);
+    expect(find.text('English, Chinese'), findsOneWidget);
     expect(find.text('MIT'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Use'));
