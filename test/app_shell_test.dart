@@ -300,7 +300,7 @@ void main() {
     state.themeMode = ThemeMode.light;
     state.androidStyle = AndroidStyle.miuix;
     await tester.pumpAndSettle();
-    final prefs = find.byType(miuix.MiuixOverlayDropdownPreference).first;
+    final prefs = find.byType(miuix.MiuixDropdownArrowEndAction).first;
     expect(
       miuix.MiuixTheme.of(tester.element(prefs)).colors.primary,
       miuix.lightColorScheme().primary,
@@ -366,8 +366,56 @@ void main() {
       expect(offset(), closeTo(swatchOffset, 1));
       expect(tester.getTopLeft(model).dy, closeTo(expandedModelTop, 1));
       expect(find.text('Color standard').hitTestable(), findsOneWidget);
+      await tester.tap(find.text('Color standard'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text(i == 0 ? 'SPEC_2021' : 'SPEC_2025'));
+      await tester.pumpAndSettle();
+      expect(find.text(i == 0 ? 'SPEC_2025' : 'SPEC_2021'), findsNothing);
     }
   });
+
+  for (final style in AndroidStyle.values) {
+    testWidgets('${style.name} closes the style menu on tab changes', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(360, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final database = AppDatabase.open()
+        ..setSetting('android_style', style.name)
+        ..setSetting('locale', 'en');
+      await tester.pumpWidget(
+        PocketAsrApp(database: database, modelLibrary: emptyLibrary()),
+      );
+      await tester.pumpAndSettle();
+      final bar = find.byType(AppNavigationBar);
+      Future<void> tab(String label) async {
+        await tester.tap(find.descendant(of: bar, matching: find.text(label)));
+        await tester.pumpAndSettle();
+      }
+
+      await tab('Settings');
+      final other = find.text(
+        style == AndroidStyle.miuix ? 'Material 3' : 'Miuix',
+      );
+      await tester.tap(find.text('Interface style'));
+      await tester.pumpAndSettle();
+      expect(other.hitTestable(), findsOneWidget);
+      await tab('History');
+      expect(tester.widget<AppNavigationBar>(bar).selectedIndex, 2);
+      expect(other, findsNothing);
+      await tab('Settings');
+      expect(other, findsNothing);
+      await tester.tap(find.text('Interface style'));
+      await tester.pumpAndSettle();
+      await tester.tap(other);
+      await tester.pumpAndSettle();
+      expect(
+        AppStateScope.of(tester.element(find.byType(HomeShell))).androidStyle,
+        isNot(style),
+      );
+    });
+  }
 
   testWidgets(
     'mobile navigation reserves one bottom inset and five equal targets',
@@ -439,7 +487,7 @@ void main() {
       find.descendant(of: bar, matching: find.byType(miuix.MiuixPressable)),
       findsNWidgets(5),
     );
-    expect(find.byType(miuix.MiuixOverlayDropdownPreference), findsWidgets);
+    expect(find.byType(miuix.MiuixDropdownArrowEndAction), findsWidgets);
     final monet = find.text('Enable Monet colors');
     final accent = find.text('Accent color');
     final colors = find.text('Colors');
@@ -875,10 +923,25 @@ void main() {
         tester.getTopLeft(find.text('Planning discussion')).dx,
         tester.getTopLeft(find.text('Meeting notes')).dx,
       );
+      tester.view.viewPadding = const FakeViewPadding(bottom: 24);
+      tester.view.padding = const FakeViewPadding(bottom: 24);
+      await tester.pumpAndSettle();
       await tester.longPress(find.text('Meeting notes'));
       await tester.pumpAndSettle();
       expect(find.byType(AppNavigationBar), findsNothing);
       expect(find.text('1 selected'), findsOneWidget);
+      final actions = tester.getRect(find.byType(MobileBottomBar));
+      expect(actions.height, 88);
+      expect(actions.bottom, 640);
+      final copyAction = find.ancestor(
+        of: find.text('Copy'),
+        matching: find.byType(AppTooltip),
+      );
+      expect(tester.getRect(copyAction).bottom, 616);
+      expect(tester.getTopRight(find.text('Deselect all')).dx, closeTo(304, 1));
+      await tester.tap(find.text('Deselect all'));
+      await tester.pumpAndSettle();
+      expect(tester.getTopRight(find.text('Select all')).dx, closeTo(304, 1));
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.byType(AppNavigationBar), findsOneWidget);
