@@ -1058,7 +1058,7 @@ class _ResultCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${result.caseSpec.family} · ${result.caseSpec.quant}',
+              '${result.caseSpec.family}  ${result.caseSpec.quant}',
               style: theme.textTheme.titleSmall,
             ),
             const SizedBox(height: 8),

@@ -293,7 +293,7 @@ class RemoteInboxSection extends StatelessWidget {
       return l10n.remoteStatusCancelled;
     }
     if (job.status == RemoteJobStatus.done) {
-      return '${l10n.remoteStatusDone} · ${job.modelFamily ?? ''} '
+      return '${l10n.remoteStatusDone}  ${job.modelFamily ?? ''} '
           '${job.modelQuant ?? ''}';
     }
     final stage = remoteStageText(l10n, job.stage);
@@ -560,7 +560,7 @@ class _HostServerSectionState extends State<HostServerSection> {
                 subtitle: Text(
                   device.lastSeenAt == null
                       ? l10n.remoteOffline
-                      : '${l10n.remoteOnline} · '
+                      : '${l10n.remoteOnline}  '
                             '${device.lastSeenAt!.toString().split('.').first}',
                 ),
                 trailing: AppIconButton(

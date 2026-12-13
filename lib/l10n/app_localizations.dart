@@ -349,7 +349,7 @@ abstract class AppLocalizations {
   /// No description provided for @recordElapsed.
   ///
   /// In en, this message translates to:
-  /// **'Recording · {seconds}s'**
+  /// **'Recording {seconds}s'**
   String recordElapsed(int seconds);
 
   /// No description provided for @modelsParameterCount.
@@ -457,7 +457,7 @@ abstract class AppLocalizations {
   /// No description provided for @transcribeFileHint.
   ///
   /// In en, this message translates to:
-  /// **'WAV · M4A · MP3, decoded on-device'**
+  /// **'WAV, M4A, MP3, decoded on-device'**
   String get transcribeFileHint;
 
   /// No description provided for @fileTypeAudio.

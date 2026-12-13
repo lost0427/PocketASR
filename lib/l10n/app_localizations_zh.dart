@@ -136,7 +136,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String recordElapsed(int seconds) {
-    return '录音中 · $seconds 秒';
+    return '录音中 $seconds 秒';
   }
 
   @override
@@ -193,7 +193,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get transcribeNoFile => '尚未选择音频';
 
   @override
-  String get transcribeFileHint => 'WAV · M4A · MP3，本地解码';
+  String get transcribeFileHint => 'WAV、M4A、MP3，本地解码';
 
   @override
   String get fileTypeAudio => '音频';

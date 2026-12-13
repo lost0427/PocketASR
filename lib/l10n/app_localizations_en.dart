@@ -138,7 +138,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String recordElapsed(int seconds) {
-    return 'Recording · ${seconds}s';
+    return 'Recording ${seconds}s';
   }
 
   @override
@@ -196,7 +196,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transcribeNoFile => 'No audio selected';
 
   @override
-  String get transcribeFileHint => 'WAV · M4A · MP3, decoded on-device';
+  String get transcribeFileHint => 'WAV, M4A, MP3, decoded on-device';
 
   @override
   String get fileTypeAudio => 'Audio';
