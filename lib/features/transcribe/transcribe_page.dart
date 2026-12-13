@@ -570,6 +570,59 @@ class _TranscribePageState extends State<TranscribePage> {
       ),
     );
     final modelControls = [
+      if (!desktop) ...[
+        Row(
+          children: [
+            AppIcon(
+              Icons.layers_outlined,
+              size: 20,
+              color: scheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: state == null
+                  ? Text(
+                      l10n.transcribeModelNone,
+                      style: theme.textTheme.titleMedium,
+                    )
+                  : SelectedModelName(
+                      library: widget.modelLibrary,
+                      state: state,
+                      emptyLabel: l10n.transcribeModelNone,
+                      showVariant: true,
+                      style: theme.textTheme.titleMedium,
+                    ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            AppIcon(
+              Icons.memory_outlined,
+              size: 18,
+              color: scheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(widget.engine.id, style: theme.textTheme.bodyMedium),
+            ),
+            AppIcon(
+              Icons.developer_board_outlined,
+              size: 18,
+              color: scheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                _backendLabel(capabilities, l10n),
+                style: theme.textTheme.bodyMedium,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+      ],
       ActionButton.secondary(
         onPressed:
             running ||
@@ -651,80 +704,80 @@ class _TranscribePageState extends State<TranscribePage> {
       ],
       const SizedBox(height: 16),
       if (remote == null) ...[
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final modelTile = _StatusTile(
-              icon: Icons.layers_outlined,
-              label: l10n.transcribeModel,
-              valueChild: state == null
-                  ? Text(
-                      l10n.transcribeModelNone,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleMedium,
-                    )
-                  : SelectedModelName(
-                      library: widget.modelLibrary,
-                      state: state,
-                      emptyLabel: l10n.transcribeModelNone,
-                      style: theme.textTheme.titleMedium,
-                    ),
-            );
-            final engineTile = _StatusTile(
-              icon: Icons.memory_outlined,
-              label: l10n.transcribeEngineSection,
-              value: widget.engine.id,
-            );
-            final backendTile = _StatusTile(
-              icon: Icons.developer_board_outlined,
-              label: l10n.transcribeBackend,
-              value: _backendLabel(capabilities, l10n),
-            );
-
-            if (constraints.maxWidth >= 480) {
-              return Row(
-                children: [
-                  Expanded(flex: 2, child: modelTile),
-                  const SizedBox(width: 12),
-                  Expanded(child: engineTile),
-                  const SizedBox(width: 12),
-                  Expanded(child: backendTile),
-                ],
+        if (desktop) ...[
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final modelTile = _StatusTile(
+                icon: Icons.layers_outlined,
+                label: l10n.transcribeModel,
+                valueChild: state == null
+                    ? Text(
+                        l10n.transcribeModelNone,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium,
+                      )
+                    : SelectedModelName(
+                        library: widget.modelLibrary,
+                        state: state,
+                        emptyLabel: l10n.transcribeModelNone,
+                        style: theme.textTheme.titleMedium,
+                      ),
               );
-            }
-            if (constraints.maxWidth >= 300) {
+              final engineTile = _StatusTile(
+                icon: Icons.memory_outlined,
+                label: l10n.transcribeEngineSection,
+                value: widget.engine.id,
+              );
+              final backendTile = _StatusTile(
+                icon: Icons.developer_board_outlined,
+                label: l10n.transcribeBackend,
+                value: _backendLabel(capabilities, l10n),
+              );
+
+              if (constraints.maxWidth >= 480) {
+                return Row(
+                  children: [
+                    Expanded(flex: 2, child: modelTile),
+                    const SizedBox(width: 12),
+                    Expanded(child: engineTile),
+                    const SizedBox(width: 12),
+                    Expanded(child: backendTile),
+                  ],
+                );
+              }
+              if (constraints.maxWidth >= 300) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    modelTile,
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(child: engineTile),
+                        const SizedBox(width: 12),
+                        Expanded(child: backendTile),
+                      ],
+                    ),
+                  ],
+                );
+              }
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   modelTile,
                   const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(child: engineTile),
-                      const SizedBox(width: 12),
-                      Expanded(child: backendTile),
-                    ],
-                  ),
+                  engineTile,
+                  const SizedBox(height: 12),
+                  backendTile,
                 ],
               );
-            }
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                modelTile,
-                const SizedBox(height: 12),
-                engineTile,
-                const SizedBox(height: 12),
-                backendTile,
-              ],
-            );
-          },
-        ),
+            },
+          ),
 
-        SizedBox(height: desktop ? 8 : 12),
-        if (desktop)
-          ...modelControls
-        else
+          const SizedBox(height: 8),
+          ...modelControls,
+        ] else
           AppSurface(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -748,10 +801,13 @@ class _TranscribePageState extends State<TranscribePage> {
         runSpacing: 8,
         children: [
           if (remote == null) ...[
-            ActionButton.primary(
-              onPressed: canStart ? _start : null,
-              icon: const AppIcon(Icons.play_arrow_rounded),
-              label: Text(l10n.transcribeStart),
+            SizedBox(
+              width: desktop ? null : double.infinity,
+              child: ActionButton.primary(
+                onPressed: canStart ? _start : null,
+                icon: const AppIcon(Icons.play_arrow_rounded),
+                label: Text(l10n.transcribeStart),
+              ),
             ),
             if (running)
               ActionButton.secondary(
@@ -763,10 +819,13 @@ class _TranscribePageState extends State<TranscribePage> {
                 ),
               ),
           ] else
-            ActionButton.primary(
-              onPressed: canSend ? () => _sendRemote(remote) : null,
-              icon: const AppIcon(Icons.computer),
-              label: Text(l10n.remoteSend),
+            SizedBox(
+              width: desktop ? null : double.infinity,
+              child: ActionButton.primary(
+                onPressed: canSend ? () => _sendRemote(remote) : null,
+                icon: const AppIcon(Icons.computer),
+                label: Text(l10n.remoteSend),
+              ),
             ),
         ],
       ),

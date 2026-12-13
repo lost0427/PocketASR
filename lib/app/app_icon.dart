@@ -42,6 +42,7 @@ class AppIcon extends StatelessWidget {
     Icons.hourglass_bottom: fluent.WindowsIcons.stopwatch,
     Icons.hub_outlined: fluent.WindowsIcons.share,
     Icons.info_outline: fluent.WindowsIcons.info,
+    Icons.chevron_right: fluent.WindowsIcons.chevron_right,
     Icons.layers_outlined: fluent.WindowsIcons.library,
     Icons.link_off: fluent.WindowsIcons.disconnect_display,
     Icons.memory: fluent.WindowsIcons.processing,

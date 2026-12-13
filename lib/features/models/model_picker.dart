@@ -23,6 +23,53 @@ Future<void> showDownloadedModelPicker({
   ),
 );
 
+/// Keep the catalog name intact except for its explicit Sherpa variant suffix.
+final _variantSuffix = RegExp(r' \((sherpa-\S+) (.+)\)$', caseSensitive: false);
+
+class ModelSelectionRow extends StatelessWidget {
+  const ModelSelectionRow({
+    super.key,
+    required this.library,
+    required this.state,
+    required this.emptyLabel,
+    required this.onTap,
+  });
+
+  final ModelLibrary? library;
+  final AppState? state;
+  final String emptyLabel;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = AppViewTheme.of(context);
+    final current = state;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 64),
+      child: AppListRow(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        leading: const AppIcon(Icons.layers_outlined, size: 20),
+        title: current == null
+            ? Text(emptyLabel)
+            : SelectedModelName(
+                library: library,
+                state: current,
+                emptyLabel: emptyLabel,
+                showVariant: true,
+                style: theme.textTheme.titleMedium,
+              ),
+        trailing: AppIcon(
+          Icons.chevron_right,
+          size: 20,
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+        enabled: onTap != null,
+        onTap: onTap,
+      ),
+    );
+  }
+}
+
 /// Resolves the catalog display name for the current selection. Legacy manual
 /// selections fall back to their file name, but cannot be created by this UI.
 class SelectedModelName extends StatelessWidget {
@@ -34,6 +81,7 @@ class SelectedModelName extends StatelessWidget {
     this.maxLines = 1,
     this.overflow = TextOverflow.ellipsis,
     this.style,
+    this.showVariant = false,
   });
 
   final ModelLibrary? library;
@@ -42,14 +90,15 @@ class SelectedModelName extends StatelessWidget {
   final int maxLines;
   final TextOverflow overflow;
   final TextStyle? style;
+  final bool showVariant;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: state,
-    builder: (context, _) => _buildName(),
+    builder: (context, _) => _buildName(context),
   );
 
-  Widget _buildName() {
+  Widget _buildName(BuildContext context) {
     final path = state.modelSpec?.path;
     if (path == null) {
       return Text(
@@ -60,20 +109,47 @@ class SelectedModelName extends StatelessWidget {
       );
     }
     final source = library;
-    if (source == null) return _text(_fileName(path));
+    if (source == null) return _text(context, _fileName(path));
     final currentName = source.currentData?.entryForPath(path)?.displayName;
-    if (currentName != null) return _text(currentName);
+    if (currentName != null) return _text(context, currentName);
     return FutureBuilder<ModelLibraryData>(
       future: source.data,
       builder: (context, snapshot) {
         final name = snapshot.data?.entryForPath(path)?.displayName;
-        return _text(name ?? _fileName(path));
+        return _text(context, name ?? _fileName(path));
       },
     );
   }
 
-  Widget _text(String value) =>
-      Text(value, maxLines: maxLines, overflow: overflow, style: style);
+  Widget _text(BuildContext context, String value) {
+    if (!showVariant) {
+      return Text(value, maxLines: maxLines, overflow: overflow, style: style);
+    }
+    final theme = AppViewTheme.of(context);
+    final suffix = _variantSuffix.firstMatch(value);
+    final name = suffix == null ? value : value.substring(0, suffix.start);
+    final variant = [
+      suffix?[1] ?? state.engineId,
+      suffix?[2] ?? state.modelQuant,
+    ].where((part) => part.isNotEmpty).join('  ');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
+        if (variant.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(
+            variant,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              height: 1.4,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
 
   static String _fileName(String path) => path.split(RegExp(r'[\\/]')).last;
 }
@@ -239,5 +315,5 @@ class _DownloadedModelDialog extends StatelessWidget {
     entry.family,
     entry.quant,
     if (entry.languages.isNotEmpty) entry.languages.join(' / '),
-  ].whereType<String>().where((value) => value.isNotEmpty).join(' · ');
+  ].whereType<String>().where((value) => value.isNotEmpty).join('  ');
 }

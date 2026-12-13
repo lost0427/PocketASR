@@ -105,7 +105,7 @@ class _QueueActivityState extends State<QueueActivity> {
               job.error ??
                   (ratio == null || !active
                       ? queueJobLabel(strings, job)
-                      : '${queueJobLabel(strings, job)} · ${(ratio * 100).round()}%'),
+                      : '${queueJobLabel(strings, job)}  ${(ratio * 100).round()}%'),
               style: theme.textTheme.bodySmall,
             ),
             if (active) ...[

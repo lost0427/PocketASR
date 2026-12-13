@@ -645,7 +645,11 @@ class _ModelTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(label, style: detailStyle),
-                  Text(value),
+                  const SizedBox(height: 4),
+                  Text(
+                    value,
+                    style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
+                  ),
                 ],
               ),
             ),
@@ -653,7 +657,7 @@ class _ModelTile extends StatelessWidget {
     ];
     const specGap = 16.0;
     Widget specLayout(List<Widget> children) =>
-        Wrap(spacing: specGap, runSpacing: 8, children: children);
+        Wrap(spacing: specGap, runSpacing: 12, children: children);
 
     final download = !downloaded && downloadable && onDownload != null
         ? (windows ? ActionButton.secondary : ActionButton.primary)(
@@ -732,8 +736,8 @@ class _ModelTile extends StatelessWidget {
               },
             ),
           if (entry.license case final license?) ...[
-            const SizedBox(height: 8),
-            Text(license, style: detailStyle),
+            const SizedBox(height: 12),
+            Text(license, style: detailStyle?.copyWith(height: 1.45)),
           ],
           if (active) ...[
             const SizedBox(height: 12),
@@ -759,7 +763,7 @@ class _ModelTile extends StatelessWidget {
                 ),
               ),
             if (actions.isNotEmpty) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               Wrap(
                 alignment: WrapAlignment.end,
                 spacing: 8,

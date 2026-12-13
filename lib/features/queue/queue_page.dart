@@ -210,7 +210,7 @@ class _QueuePageState extends State<QueuePage> {
     if (job.status != TranscriptionJobStatus.running || progress == null) {
       return label;
     }
-    return '$label · ${(progress * 100).round()}%';
+    return '$label  ${(progress * 100).round()}%';
   }
 
   @override
@@ -251,6 +251,22 @@ class _QueuePageState extends State<QueuePage> {
       (_, _, null) => strings.queueModelRequired,
       _ => null,
     };
+    final add = ActionButton.secondary(
+      onPressed: running || _sending ? null : _add,
+      icon: const AppIcon(Icons.add),
+      label: Text(strings.queueAddAudio),
+    );
+    final run = ActionButton.primary(
+      onPressed: canRun ? (remote == null ? _run : _sendAll) : null,
+      icon: AppIcon(remote == null ? Icons.play_arrow : Icons.computer),
+      label: Text(
+        _sending
+            ? strings.remoteSending
+            : remote == null
+            ? strings.queueRun
+            : strings.remoteSendAll,
+      ),
+    );
     return CustomScrollView(
       key: const PageStorageKey('queue'),
       slivers: [
@@ -267,86 +283,94 @@ class _QueuePageState extends State<QueuePage> {
                   const SizedBox(height: 12),
                 ],
                 AppSurface(
+                  padding: EdgeInsets.zero,
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          ActionButton.secondary(
-                            onPressed: running || _sending ? null : _add,
-                            icon: const AppIcon(Icons.add),
-                            label: Text(strings.queueAddAudio),
-                          ),
-                          if (remote == null)
-                            ActionButton.secondary(
-                              onPressed:
-                                  running ||
-                                      _sending ||
-                                      busy ||
-                                      state == null ||
-                                      widget.modelLibrary == null
-                                  ? null
-                                  : _pickModel,
-                              icon: const AppIcon(Icons.layers_outlined),
-                              label: _modelPath == null || state == null
-                                  ? Text(strings.queueChooseModel)
-                                  : SelectedModelName(
-                                      library: widget.modelLibrary,
-                                      state: state,
-                                      emptyLabel: strings.queueChooseModel,
-                                      maxLines: 2,
-                                    ),
+                      if (remote == null)
+                        ModelSelectionRow(
+                          library: widget.modelLibrary,
+                          state: state,
+                          emptyLabel: strings.queueChooseModel,
+                          onTap:
+                              running ||
+                                  _sending ||
+                                  busy ||
+                                  state == null ||
+                                  widget.modelLibrary == null
+                              ? null
+                              : _pickModel,
+                        ),
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          16,
+                          remote == null ? 4 : 16,
+                          16,
+                          16,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            LayoutBuilder(
+                              builder: (context, constraints) {
+                                final scale =
+                                    MediaQuery.textScalerOf(context).scale(14) /
+                                    14;
+                                if (constraints.maxWidth < 248 * scale) {
+                                  return Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      add,
+                                      const SizedBox(height: 8),
+                                      run,
+                                    ],
+                                  );
+                                }
+                                return IntrinsicHeight(
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Expanded(child: add),
+                                      const SizedBox(width: 8),
+                                      Expanded(child: run),
+                                    ],
+                                  ),
+                                );
+                              },
                             ),
-                          ActionButton.primary(
-                            onPressed: canRun
-                                ? (remote == null ? _run : _sendAll)
-                                : null,
-                            icon: AppIcon(
-                              remote == null
-                                  ? Icons.play_arrow
-                                  : Icons.computer,
-                            ),
-                            label: Text(
-                              _sending
-                                  ? strings.remoteSending
-                                  : remote == null
-                                  ? strings.queueRun
-                                  : strings.remoteSendAll,
-                            ),
-                          ),
-                        ],
+                            if (remote == null &&
+                                (modelNote != null || busy || needsVad)) ...[
+                              const SizedBox(height: 12),
+                              if (modelNote != null)
+                                _Note(
+                                  icon: Icons.info_outline,
+                                  text: modelNote,
+                                  color: problem == null
+                                      ? scheme.onSurfaceVariant
+                                      : scheme.error,
+                                ),
+                              if (busy)
+                                _Note(
+                                  icon: Icons.sync,
+                                  text: strings.engineBusyNote,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              if (needsVad)
+                                _Note(
+                                  icon: Icons.warning_amber_rounded,
+                                  text: strings.vadModelRequired,
+                                  color: scheme.error,
+                                ),
+                            ],
+                            if (jobs.isNotEmpty) ...[
+                              const SizedBox(height: 12),
+                              QueueCounts(jobs: jobs),
+                            ],
+                          ],
+                        ),
                       ),
-                      if (remote == null &&
-                          (modelNote != null || busy || needsVad)) ...[
-                        const SizedBox(height: 12),
-                        if (modelNote != null)
-                          _Note(
-                            icon: Icons.info_outline,
-                            text: modelNote,
-                            color: problem == null
-                                ? scheme.onSurfaceVariant
-                                : scheme.error,
-                          ),
-                        if (busy)
-                          _Note(
-                            icon: Icons.sync,
-                            text: strings.engineBusyNote,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        if (needsVad)
-                          _Note(
-                            icon: Icons.warning_amber_rounded,
-                            text: strings.vadModelRequired,
-                            color: scheme.error,
-                          ),
-                      ],
-                      if (jobs.isNotEmpty) ...[
-                        const SizedBox(height: 12),
-                        QueueCounts(jobs: jobs),
-                      ],
                     ],
                   ),
                 ),
@@ -385,6 +409,10 @@ class _QueuePageState extends State<QueuePage> {
                 final job = jobs[index];
                 return AppListRow(
                   key: ValueKey(job.id),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 8,
+                  ),
                   leading: AppIcon(_icon(job.status), size: 18),
                   title: Text(
                     job.displayName,

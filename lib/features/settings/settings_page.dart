@@ -69,6 +69,7 @@ class SettingsPage extends StatelessWidget {
       _SettingsGroup(l10n.settingsGeneral, [AppearanceSettings(state: state)]),
       _SettingsGroup(l10n.settingsModel, [
         _Card(
+          rows: true,
           child: _ModelControl(
             state: state,
             modelLibrary: modelLibrary,
@@ -274,7 +275,7 @@ class _DownloadSourceControlState extends State<_DownloadSourceControl> {
         'github.com → ${source.githubPrefixUrl}'
       else if (windows)
         'github.com',
-    ].join('  ·  ');
+    ].join('  ');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -482,6 +483,15 @@ class _ModelControl extends StatelessWidget {
     final theme = AppViewTheme.of(context);
     final scheme = theme.colorScheme;
 
+    final windows = fluent.FluentTheme.maybeOf(context) != null;
+    final pick = state.engineBusy || modelLibrary == null
+        ? null
+        : () => showDownloadedModelPicker(
+            context: context,
+            library: modelLibrary!,
+            state: state,
+            onManageModels: onManageModels,
+          );
     final model = SelectedModelName(
       library: modelLibrary,
       state: state,
@@ -490,14 +500,7 @@ class _ModelControl extends StatelessWidget {
       style: theme.textTheme.bodyMedium,
     );
     final choose = ActionButton.secondary(
-      onPressed: state.engineBusy || modelLibrary == null
-          ? null
-          : () => showDownloadedModelPicker(
-              context: context,
-              library: modelLibrary!,
-              state: state,
-              onManageModels: onManageModels,
-            ),
+      onPressed: pick,
       icon: const AppIcon(Icons.model_training_outlined),
       label: Text(
         state.modelSpec == null
@@ -507,9 +510,8 @@ class _ModelControl extends StatelessWidget {
       style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
     );
 
-    final windows = fluent.FluentTheme.maybeOf(context) != null;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (windows)
           AppSettingRow(
@@ -517,19 +519,24 @@ class _ModelControl extends StatelessWidget {
             subtitle: model,
             control: choose,
           )
-        else ...[
-          _ControlLabel(l10n.settingsActiveModel),
-          const SizedBox(height: 6),
-          model,
-        ],
-        if (state.modelSelectionMissing) ...[
-          const SizedBox(height: 4),
-          Text(
-            l10n.modelSelectionMissing,
-            style: theme.textTheme.bodySmall?.copyWith(color: scheme.error),
+        else
+          ModelSelectionRow(
+            library: modelLibrary,
+            state: state,
+            emptyLabel: l10n.transcribeChooseModel,
+            onTap: pick,
           ),
-        ],
-        if (state.modelSpec != null) ...[
+        if (state.modelSelectionMissing)
+          Padding(
+            padding: windows
+                ? const EdgeInsets.only(top: 4)
+                : const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Text(
+              l10n.modelSelectionMissing,
+              style: theme.textTheme.bodySmall?.copyWith(color: scheme.error),
+            ),
+          ),
+        if (windows && state.modelSpec != null) ...[
           const SizedBox(height: 4),
           Text(
             [state.engineId, state.modelFamily, state.modelQuant].join(' | '),
@@ -538,7 +545,6 @@ class _ModelControl extends StatelessWidget {
             ),
           ),
         ],
-        if (!windows) ...[const SizedBox(height: 16), choose],
       ],
     );
   }
@@ -1154,12 +1160,16 @@ class _DataSectionState extends State<_DataSection> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _SectionLabel(l10n.settingsData),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         _Card(
+          rows: true,
           child: Column(
             children: [
               AppListRow(
-                contentPadding: EdgeInsets.zero,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 leading: const AppIcon(Icons.archive_outlined),
                 title: Text(l10n.settingsExportBackup),
                 subtitle: Text(l10n.settingsExportBackupHint),
@@ -1168,7 +1178,10 @@ class _DataSectionState extends State<_DataSection> {
               ),
               const AppDivider(height: 1),
               AppListRow(
-                contentPadding: EdgeInsets.zero,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 leading: const AppIcon(Icons.unarchive_outlined),
                 title: Text(l10n.settingsImportBackup),
                 subtitle: Text(l10n.settingsImportBackupHint),

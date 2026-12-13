@@ -708,6 +708,8 @@ class AppNumericInput extends StatelessWidget {
               ),
           ],
         ),
+        if (miuix.MiuixTheme.maybeOf(context) != null)
+          const SizedBox(height: 8),
         slider,
       ],
     );
