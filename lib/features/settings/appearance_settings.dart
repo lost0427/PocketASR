@@ -138,14 +138,7 @@ class AppearanceSettings extends StatelessWidget {
         : null;
     return SettingsChoice<(AccentSource, Color?)>(
       title: strings.settingsAccent,
-      leading: Padding(
-        padding: const EdgeInsetsDirectional.only(end: 4),
-        child: Icon(
-          Icons.colorize,
-          size: 24,
-          color: miuix.MiuixTheme.of(context).colors.onBackground,
-        ),
-      ),
+      materialIcon: Icons.colorize,
       value: (source, selectedPreset),
       options: {
         (AccentSource.system, null): strings.themeDefaultColor,

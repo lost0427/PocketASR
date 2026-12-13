@@ -486,18 +486,28 @@ class _HistoryPageState extends State<HistoryPage> {
             icon: const AppIcon(Icons.close),
           ),
           Expanded(
-            child: Text(
-              l10n.historySelectedCount(_selectedIds.length),
-              style: AppViewTheme.of(context).textTheme.titleMedium,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  l10n.historySelectedCount(_selectedIds.length),
+                  style: AppViewTheme.of(context).textTheme.titleMedium,
+                  maxLines: 1,
+                ),
+              ),
             ),
           ),
-          AppTooltip(
-            message: label,
-            child: ActionButton.text(
-              onPressed: _rows.isEmpty ? null : _toggleSelectAll,
-              child: Text(label),
+          Flexible(
+            child: AppTooltip(
+              message: label,
+              child: ActionButton.text(
+                onPressed: _rows.isEmpty ? null : _toggleSelectAll,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(label, maxLines: 1),
+                ),
+              ),
             ),
           ),
         ],

@@ -875,7 +875,37 @@ void main() {
         tester.getTopLeft(find.text('Planning discussion')).dx,
         tester.getTopLeft(find.text('Meeting notes')).dx,
       );
-      expect(tester.takeException(), isNull);
+      await tester.longPress(find.text('Meeting notes'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppNavigationBar), findsNothing);
+      expect(find.text('1 selected'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(AppNavigationBar), findsOneWidget);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AppNavigationBar),
+          matching: find.text('Settings'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final prefix = find.text('GitHub mirror prefix');
+      await tester.ensureVisible(prefix);
+      await tester.pumpAndSettle();
+      await tester.tap(prefix);
+      await tester.pumpAndSettle();
+      expect(find.text('https://ghfast.top/'), findsOneWidget);
+      final add = find.text('Add computer');
+      await tester.ensureVisible(add);
+      await tester.pumpAndSettle();
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+      expect(tester.getBottomLeft(find.text('Pair')).dy, lessThan(340));
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppPanel), findsNothing);
     });
   }
 

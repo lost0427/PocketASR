@@ -381,31 +381,60 @@ class AppPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (fluent.FluentTheme.maybeOf(context) != null ||
-        miuix.MiuixTheme.maybeOf(context) != null) {
+    if (fluent.FluentTheme.maybeOf(context) != null) {
       return AppDialog(
         title: Text(title),
         content: content,
         actions: [SizedBox(width: double.infinity, child: footer)],
       );
     }
+    final mx = miuix.MiuixTheme.maybeOf(context);
+    final panel = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          title,
+          textAlign: mx == null ? TextAlign.start : TextAlign.center,
+          style: mx == null
+              ? Theme.of(context).textTheme.titleLarge
+              : mx.textStyles.title4.copyWith(
+                  fontWeight: FontWeight.w500,
+                  color: mx.colors.onSurface,
+                ),
+        ),
+        SizedBox(height: mx == null ? 16 : 12),
+        Flexible(child: SingleChildScrollView(child: content)),
+        const SizedBox(height: 12),
+        footer,
+      ],
+    );
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    if (mx != null) {
+      // The overlay lays its content out unbounded inside a Column. Reserve
+      // the native 12 dp outer margin and 24 dp on each side of the panel.
+      final screen = MediaQuery.sizeOf(context);
+      final visible =
+          screen.height - MediaQuery.paddingOf(context).vertical - keyboard;
+      final limit = screen.shortestSide >= 600
+          ? screen.height * 2 / 3
+          : screen.height;
+      return AppDialog(
+        content: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: (visible.clamp(0.0, limit) - 60).clamp(0.0, limit),
+          ),
+          child: panel,
+        ),
+      );
+    }
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.only(bottom: keyboard),
       child: SafeArea(
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(title, style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 16),
-              Flexible(child: SingleChildScrollView(child: content)),
-              const SizedBox(height: 12),
-              footer,
-            ],
-          ),
+          child: panel,
         ),
       ),
     );
@@ -717,16 +746,93 @@ class AppSubpage extends StatelessWidget {
   }
 }
 
+/// Shared mobile geometry, with the active theme's press feedback.
+class MobileSettingRow extends StatelessWidget {
+  const MobileSettingRow({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.leading,
+    this.trailing,
+    this.enabled = true,
+    this.onTap,
+  });
+
+  final Widget title;
+  final Widget? subtitle;
+  final Widget? leading;
+  final Widget? trailing;
+  final bool enabled;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = AppViewTheme.of(context);
+    final scheme = theme.colorScheme;
+    final row = ConstrainedBox(
+      constraints: BoxConstraints(minHeight: subtitle == null ? 56 : 72),
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: subtitle == null ? 4 : 10,
+        ),
+        child: IconTheme.merge(
+          data: IconThemeData(size: 22, color: scheme.onSurfaceVariant),
+          child: Row(
+            children: [
+              if (leading != null) ...[
+                SizedBox.square(dimension: 24, child: Center(child: leading)),
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    DefaultTextStyle.merge(
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        fontSize: 16,
+                        height: 1.4,
+                        letterSpacing: 0,
+                        color: scheme.onSurface,
+                      ),
+                      child: title,
+                    ),
+                    if (subtitle case final detail?) ...[
+                      const SizedBox(height: 4),
+                      DefaultTextStyle.merge(
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontSize: 13,
+                          height: 1.45,
+                          letterSpacing: 0,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                        child: detail,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (trailing != null) ...[const SizedBox(width: 12), trailing!],
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!enabled) return Opacity(opacity: .5, child: row);
+    if (onTap == null) return row;
+    return miuix.MiuixTheme.maybeOf(context) == null
+        ? InkWell(onTap: onTap, child: row)
+        : miuix.MiuixPressable(onPressed: onTap, child: row);
+  }
+}
+
 class AppSwitchRow extends StatelessWidget {
   const AppSwitchRow({
     super.key,
     required this.title,
     this.subtitle,
     this.secondary,
-    this.contentPadding = const EdgeInsets.symmetric(
-      horizontal: 16,
-      vertical: 12,
-    ),
     required this.value,
     required this.onChanged,
   });
@@ -734,7 +840,6 @@ class AppSwitchRow extends StatelessWidget {
   final Text title;
   final Text? subtitle;
   final Widget? secondary;
-  final EdgeInsetsGeometry contentPadding;
   final bool value;
   final ValueChanged<bool>? onChanged;
 
@@ -752,34 +857,21 @@ class AppSwitchRow extends StatelessWidget {
         ),
       );
     }
-    if (miuix.MiuixTheme.maybeOf(context) != null) {
-      return miuix.MiuixSwitchPreference(
-        insideMargin: contentPadding,
-        title: title.data ?? '',
-        summary: subtitle?.data,
-        startAction: secondary,
-        value: value,
-        onChanged: onChanged ?? (_) {},
+    return MergeSemantics(
+      child: MobileSettingRow(
+        leading: secondary,
+        title: title,
+        subtitle: subtitle,
         enabled: onChanged != null,
-      );
-    }
-    return SwitchListTile(
-      title: title,
-      subtitle: subtitle == null
-          ? null
-          : Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: DefaultTextStyle.merge(
-                style: const TextStyle(height: 1.45, letterSpacing: 0),
-                child: subtitle!,
+        onTap: () => onChanged?.call(!value),
+        trailing: miuix.MiuixTheme.maybeOf(context) == null
+            ? Switch(value: value, onChanged: onChanged)
+            : miuix.MiuixSwitch(
+                value: value,
+                onChanged: onChanged ?? (_) {},
+                enabled: onChanged != null,
               ),
-            ),
-      secondary: secondary,
-      contentPadding: contentPadding
-          .resolve(Directionality.of(context))
-          .copyWith(top: 0, bottom: 0),
-      value: value,
-      onChanged: onChanged,
+      ),
     );
   }
 }
@@ -883,14 +975,28 @@ class AppNumericInput extends StatelessWidget {
       children: [
         Row(
           children: [
-            if (leading != null) ...[leading!, const SizedBox(width: 10)],
-            Expanded(child: Text(title, style: theme.textTheme.bodyMedium)),
+            if (leading != null) ...[
+              SizedBox.square(dimension: 24, child: Center(child: leading)),
+              const SizedBox(width: 12),
+            ],
+            Expanded(
+              child: Text(
+                title,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  fontSize: 16,
+                  letterSpacing: 0,
+                ),
+              ),
+            ),
             if (readout ?? label case final detail?)
-              Text(
-                detail,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w600,
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 8),
+                child: Text(
+                  detail,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
           ],

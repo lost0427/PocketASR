@@ -39,9 +39,6 @@ class PaletteChoice extends StatelessWidget {
     return SettingsChoice(
       title: strings.themePalette,
       materialIcon: Icons.palette_outlined,
-      leading: style == AndroidStyle.miuix
-          ? const Icon(Icons.palette_outlined, size: 24)
-          : null,
       value: state.accentPalette(style),
       options: {
         DynamicSchemeVariant.tonalSpot: strings.themePaletteTonal,
@@ -69,9 +66,6 @@ class ColorSpecChoice extends StatelessWidget {
   Widget build(BuildContext context) => SettingsChoice(
     title: AppLocalizations.of(context).themeColorSpec,
     materialIcon: Icons.design_services_outlined,
-    leading: style == AndroidStyle.miuix
-        ? const Icon(Icons.design_services_outlined, size: 24)
-        : null,
     value: state.colorSpec(style),
     options: const {
       AndroidColorSpec.spec2025: 'SPEC_2025',
@@ -167,13 +161,9 @@ class _MiuixColorSettingsState extends State<MiuixColorSettings> {
                       const AppDivider(),
                       AppSwitchRow(
                         title: Text(strings.settingsMonet),
-                        secondary: Padding(
-                          padding: const EdgeInsetsDirectional.only(end: 4),
-                          child: Icon(
-                            Icons.wallpaper_outlined,
-                            size: 24,
-                            color: colors.onBackground,
-                          ),
+                        secondary: const Icon(
+                          Icons.wallpaper_outlined,
+                          size: 22,
                         ),
                         value: enabled,
                         onChanged: state.setMiuixMonetEnabled,

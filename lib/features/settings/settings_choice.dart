@@ -14,7 +14,6 @@ class SettingsChoice<T> extends StatelessWidget {
     this.leading,
     this.materialIcon,
     this.desktopTitle,
-    this.horizontalPadding = 16,
     this.tooltip,
     this.swatches,
   });
@@ -26,7 +25,6 @@ class SettingsChoice<T> extends StatelessWidget {
   final Widget? leading;
   final IconData? materialIcon;
   final Widget? desktopTitle;
-  final double horizontalPadding;
   final String? tooltip;
   final Map<T, Color>? swatches;
 
@@ -48,20 +46,40 @@ class SettingsChoice<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (miuix.MiuixTheme.maybeOf(context) != null) {
+    final icon = materialIcon == null ? leading : Icon(materialIcon, size: 22);
+    if (miuix.MiuixTheme.maybeOf(context) case final theme?) {
       final values = options.keys.toList(growable: false);
-      return ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 56),
-        child: miuix.MiuixOverlayDropdownPreference(
-          title: title,
-          startAction: leading,
-          insideMargin: EdgeInsets.symmetric(
-            horizontal: horizontalPadding,
-            vertical: 12,
+      return miuix.MiuixTheme(
+        data: theme.copyWith(
+          textStyles: theme.textStyles.copy(
+            headline1: theme.textStyles.headline1.copyWith(
+              fontSize: 16,
+              letterSpacing: 0,
+            ),
           ),
-          items: options.values.toList(growable: false),
-          selectedIndex: values.indexOf(value),
-          onSelectedIndexChange: (index) => onChanged(values[index]),
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: miuix.MiuixOverlayDropdownPreference(
+            title: title,
+            // The native row supplies 8 of the 12 dp icon gap.
+            startAction: icon == null
+                ? null
+                : Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 4),
+                    child: SizedBox.square(
+                      dimension: 24,
+                      child: Center(child: icon),
+                    ),
+                  ),
+            insideMargin: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 8,
+            ),
+            items: options.values.toList(growable: false),
+            selectedIndex: values.indexOf(value),
+            onSelectedIndexChange: (index) => onChanged(values[index]),
+          ),
         ),
       );
     }
@@ -92,7 +110,6 @@ class SettingsChoice<T> extends StatelessWidget {
       );
     }
     final scheme = Theme.of(context).colorScheme;
-    final icon = materialIcon == null ? leading : Icon(materialIcon, size: 20);
     return MenuAnchor(
       animated: !MediaQuery.disableAnimationsOf(context),
       style: const MenuStyle(alignment: AlignmentDirectional.bottomEnd),
@@ -108,26 +125,8 @@ class SettingsChoice<T> extends StatelessWidget {
           ),
       ],
       builder: (context, controller, _) => LayoutBuilder(
-        builder: (context, constraints) => ListTile(
-          minTileHeight: 56,
-          contentPadding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-          leading: icon == null
-              ? null
-              : DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: scheme.secondaryContainer,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: SizedBox.square(
-                    dimension: 36,
-                    child: Center(
-                      child: IconTheme.merge(
-                        data: IconThemeData(color: scheme.onSecondaryContainer),
-                        child: icon,
-                      ),
-                    ),
-                  ),
-                ),
+        builder: (context, constraints) => MobileSettingRow(
+          leading: icon,
           title: Text(title),
           trailing: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: constraints.maxWidth * .42),

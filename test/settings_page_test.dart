@@ -226,15 +226,36 @@ void main() {
     await pumpSettings(tester, state);
 
     expect(state.autoCorrectPeriods, isFalse);
-    final toggle = find.widgetWithText(
-      SwitchListTile,
-      'Merge consecutive periods',
-    );
+    final toggle = find.text('Merge consecutive periods');
     await tester.ensureVisible(toggle);
     await tester.pumpAndSettle();
     await tester.tap(toggle);
     await tester.pumpAndSettle();
     expect(state.autoCorrectPeriods, isTrue);
+  });
+
+  testWidgets('mirror prefix expands from its row and retains edits', (
+    tester,
+  ) async {
+    final state = AppState();
+    addTearDown(state.dispose);
+    await pumpSettings(tester, state);
+    final row = find.text('GitHub mirror prefix');
+    final hint = find.text('https://ghfast.top/');
+    expect(hint, findsNothing);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    final input = find.ancestor(of: hint, matching: find.byType(TextField));
+    const url = 'https://mirror.example/';
+    await tester.enterText(input, url);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(input, findsNothing);
+    expect(state.githubPrefix, url);
+    expect(find.text(url), findsOneWidget);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(input).controller!.text, url);
   });
 
   testWidgets('Android tools show backup and update actions under About', (
