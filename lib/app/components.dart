@@ -1274,7 +1274,21 @@ class AppCheckbox extends StatelessWidget {
       fluent.FluentTheme.maybeOf(context) != null
       ? fluent.Checkbox(checked: value, onChanged: onChanged)
       : miuix.MiuixTheme.maybeOf(context) != null
-      ? miuix.MiuixCheckbox(value: value, onChanged: onChanged)
+      ? value
+            ? miuix.MiuixCheckbox(value: true, onChanged: onChanged)
+            : Semantics(
+                checked: false,
+                child: miuix.MiuixIconButton(
+                  onPressed: () => onChanged(true),
+                  child: Icon(
+                    Icons.radio_button_unchecked,
+                    size: 26,
+                    color: AppViewTheme.of(context)
+                        .colorScheme
+                        .onSurfaceVariant,
+                  ),
+                ),
+              )
       : Checkbox(value: value, onChanged: onChanged);
 }
 

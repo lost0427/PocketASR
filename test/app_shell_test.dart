@@ -904,11 +904,22 @@ void main() {
     await tester.tap(tab('History'));
     await tester.pumpAndSettle();
     expect(find.byType(miuix.MiuixWindowIconDropdownMenu), findsOneWidget);
+    final titleLeft = tester.getTopLeft(find.text('Meeting notes')).dx;
     await tester.longPress(find.text('Meeting notes'));
     await tester.pumpAndSettle();
     expect(find.byType(miuix.MiuixCheckbox), findsOneWidget);
+    expect(find.byType(AppNavigationBar), findsNothing);
+    expect(find.text('Export TXT'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('Meeting notes')).dx, titleLeft);
+    expect(
+      tester.getCenter(find.byType(miuix.MiuixCheckbox)).dx,
+      greaterThan(320),
+    );
     final route = ModalRoute.of(shell)!;
     expect(route.popDisposition, RoutePopDisposition.doNotPop);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(AppNavigationBar), findsOneWidget);
     await tester.tap(tab('Queue'));
     await tester.pumpAndSettle();
     expect(route.popDisposition, RoutePopDisposition.bubble);

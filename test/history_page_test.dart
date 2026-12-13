@@ -421,6 +421,47 @@ void main() {
     expect(repo.listTrash(), isEmpty);
   });
 
+  testWidgets(
+    'leaving selection restores the filtered list and scroll position',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 720);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      for (var i = 0; i < 24; i++) {
+        repo.insert(title: 'Meeting $i', text: 'body');
+      }
+      repo.insert(title: 'Hidden', text: 'excluded');
+      await pumpHistory(tester);
+      await tester.enterText(find.byType(TextField), 'body');
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -520));
+      await tester.pumpAndSettle();
+      final visible = find.textContaining('Meeting ').hitTestable();
+      final title = tester.widget<Text>(visible.at(2)).textSpan!.toPlainText();
+      final target = find.text(title);
+      final origin = tester.getTopLeft(target);
+      await tester.longPress(target);
+      await tester.pumpAndSettle();
+      expect(target.hitTestable(), findsOneWidget);
+      expect(tester.getTopLeft(target).dx, origin.dx);
+      await tester.tap(find.byTooltip('Select all'));
+      await tester.pumpAndSettle();
+      expect(find.text('24 selected'), findsOneWidget);
+      await tester.tap(find.byTooltip('Deselect all'));
+      await tester.pumpAndSettle();
+      expect(find.text('0 selected'), findsOneWidget);
+      await tester.tap(find.byTooltip('Cancel'));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(target), origin);
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 700));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        'body',
+      );
+    },
+  );
+
   testWidgets('select all copies visible transcripts and exits selection', (
     tester,
   ) async {

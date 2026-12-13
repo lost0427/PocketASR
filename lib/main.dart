@@ -408,6 +408,7 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
+  bool _historySelecting = false;
   VoidCallback? _stopRecording;
   final _bodyKey = GlobalKey();
   final _queue = TranscriptionQueue();
@@ -471,6 +472,8 @@ class _HomeShellState extends State<HomeShell> {
           search: state.searchRepo,
           indexer: state.indexer,
           active: _index == 2,
+          onSelectionChanged: (value) =>
+              setState(() => _historySelecting = value),
         ),
       ),
       ShellDestination(
@@ -547,6 +550,9 @@ class _HomeShellState extends State<HomeShell> {
         Expanded(child: body),
       ],
     );
+    if (_index == 2 && _historySelecting) {
+      return Scaffold(body: SafeArea(child: mobileBody));
+    }
     final useMiuix = state.androidStyle == AndroidStyle.miuix;
     return Scaffold(
       appBar: useMiuix ? null : AppBar(title: Text(sections[_index].label)),

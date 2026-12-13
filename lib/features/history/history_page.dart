@@ -34,11 +34,13 @@ class HistoryPage extends StatefulWidget {
     this.indexer,
     this.exportFiles,
     this.active = true,
+    this.onSelectionChanged,
   });
 
   final TranscriptRepo repo;
   final SearchRepo search;
   final bool active;
+  final ValueChanged<bool>? onSelectionChanged;
 
   /// The semantic indexer, when an embedding model is loaded. Drives the
   /// indexing status row and its retry/rebuild actions.
@@ -56,6 +58,9 @@ class HistoryPage extends StatefulWidget {
 class _HistoryPageState extends State<HistoryPage> {
   final _query = TextEditingController();
   final _searchFocus = FocusNode();
+  final _mobileScroll = ScrollController();
+  final _mobileToolbar = GlobalKey();
+  double? _beforeSelection;
   final _menu = fluent.FlyoutController();
   bool _searchExpanded = false;
   bool _trash = false;
@@ -102,6 +107,12 @@ class _HistoryPageState extends State<HistoryPage> {
       widget.repo.addListener(_onRepoChanged);
       _selectedIds.clear();
       _selectMode = false;
+      if (_beforeSelection != null) {
+        _beforeSelection = null;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && !_selecting) widget.onSelectionChanged?.call(false);
+        });
+      }
       _reload();
     } else if (!identical(widget.search, oldWidget.search)) {
       // The embedder changed: a semantic/hybrid mode may no longer be valid.
@@ -116,6 +127,7 @@ class _HistoryPageState extends State<HistoryPage> {
   void dispose() {
     widget.repo.removeListener(_onRepoChanged);
     _query.dispose();
+    _mobileScroll.dispose();
     _searchFocus.dispose();
     _menu.dispose();
     super.dispose();
@@ -282,6 +294,17 @@ class _HistoryPageState extends State<HistoryPage> {
   }
 
   void _startSelection(Transcript row) {
+    if (!_selecting && _mobileScroll.hasClients) {
+      _searchFocus.unfocus();
+      _beforeSelection = _mobileScroll.offset;
+      // Removing the search controls should not scroll past the pressed row.
+      final toolbarHeight = _mobileToolbar.currentContext?.size?.height ?? 0;
+      _mobileScroll.jumpTo(
+        (_mobileScroll.offset - toolbarHeight).clamp(0.0, double.infinity),
+      );
+      _selectMode = true;
+      widget.onSelectionChanged?.call(true);
+    }
     setState(() => _selectedIds.add(row.id));
   }
 
@@ -293,10 +316,21 @@ class _HistoryPageState extends State<HistoryPage> {
 
   void _clearSelection() {
     if (!_selecting) return;
+    final offset = _beforeSelection;
+    _beforeSelection = null;
     setState(() {
       _selectedIds.clear();
       _selectMode = false;
     });
+    if (offset != null) {
+      widget.onSelectionChanged?.call(false);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _selecting || !_mobileScroll.hasClients) return;
+        _mobileScroll.jumpTo(
+          offset.clamp(0.0, _mobileScroll.position.maxScrollExtent),
+        );
+      });
+    }
   }
 
   void _toggleSelectAll() {
@@ -437,6 +471,125 @@ class _HistoryPageState extends State<HistoryPage> {
     if (!mounted || confirmed != true) return;
     _clearSelection();
     widget.repo.purgeMany(ids);
+  }
+
+  Widget _mobileSelectionHeader(AppLocalizations l10n) {
+    final all = _rows.isNotEmpty && _selectedIds.length == _rows.length;
+    final label = all ? l10n.historyDeselectAll : l10n.historySelectAll;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Row(
+        children: [
+          AppIconButton(
+            tooltip: l10n.modelsCancel,
+            onPressed: _clearSelection,
+            icon: const AppIcon(Icons.close),
+          ),
+          Expanded(
+            child: Text(
+              l10n.historySelectedCount(_selectedIds.length),
+              style: AppViewTheme.of(context).textTheme.titleMedium,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          AppTooltip(
+            message: label,
+            child: ActionButton.text(
+              onPressed: _rows.isEmpty ? null : _toggleSelectAll,
+              child: Text(label),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _mobileSelectionActions(AppLocalizations l10n) {
+    final theme = AppViewTheme.of(context);
+    final scheme = theme.colorScheme;
+    final miuixTheme = miuix.MiuixTheme.maybeOf(context);
+    Widget action(
+      IconData icon,
+      String label,
+      VoidCallback? callback, {
+      bool destructive = false,
+    }) {
+      final onTap = _selectedIds.isEmpty ? null : callback;
+      final color = onTap == null
+          ? theme.disabledColor
+          : destructive
+          ? scheme.error
+          : scheme.onSurface;
+      final content = SizedBox(
+        height: 64,
+        width: double.infinity,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AppIcon(icon, size: 22, color: color),
+            const SizedBox(height: 4),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontSize: 12,
+                    height: 1.25,
+                    color: color,
+                    letterSpacing: 0,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+      return Expanded(
+        child: AppTooltip(
+          message: label,
+          child: miuixTheme == null
+              ? InkWell(onTap: onTap, child: content)
+              : miuix.MiuixPressable(onPressed: onTap, child: content),
+        ),
+      );
+    }
+
+    return Material(
+      color: miuixTheme?.colors.surface ?? scheme.surfaceContainer,
+      child: Row(
+        children: [
+          if (_trash) ...[
+            action(
+              Icons.restore_from_trash_outlined,
+              l10n.historyRestore,
+              _restoreSelected,
+            ),
+            action(
+              Icons.delete_forever_outlined,
+              l10n.historyDeletePermanently,
+              _confirmPurgeSelected,
+              destructive: true,
+            ),
+          ] else ...[
+            action(
+              Icons.download_outlined,
+              l10n.historyExportTxt,
+              _exporting ? null : _exportSelectedTxt,
+            ),
+            action(Icons.copy_outlined, l10n.historyCopy, _copySelected),
+            action(
+              Icons.delete_outline,
+              l10n.historyMoveToTrash,
+              _moveSelectedToTrash,
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   Widget _selectionBar(AppLocalizations l10n) {
@@ -641,7 +794,7 @@ class _HistoryPageState extends State<HistoryPage> {
             textInputAction: TextInputAction.search,
           );
     final toolbar = _selecting
-        ? [_selectionBar(l10n)]
+        ? [if (windows) _selectionBar(l10n)]
         : [
             Padding(
               padding: windows
@@ -763,6 +916,12 @@ class _HistoryPageState extends State<HistoryPage> {
         itemBuilder: (context, index) {
           final row = _rows[index];
           final selected = _selectedIds.contains(row.id);
+          final checkbox = _selecting
+              ? AppCheckbox(
+                  value: selected,
+                  onChanged: (_) => _toggleSelection(row),
+                )
+              : null;
           final title = Text.rich(
             TextSpan(children: _highlight(row.title, terms, mark)),
             maxLines: 1,
@@ -792,20 +951,18 @@ class _HistoryPageState extends State<HistoryPage> {
             key: ValueKey(row.id),
             contentPadding: windows
                 ? null
-                : const EdgeInsets.fromLTRB(16, 4, 12, 12),
+                : const EdgeInsets.fromLTRB(16, 0, 12, 12),
             selected: _selecting ? selected : row.id == _selectedId,
-            leading: _selecting
-                ? AppCheckbox(
-                    value: selected,
-                    onChanged: (_) => _toggleSelection(row),
-                  )
-                : null,
+            leading: windows ? checkbox : null,
             title: windows
                 ? title
                 : Row(
                     children: [
                       Expanded(child: title),
-                      SizedBox.square(dimension: 48, child: menu),
+                      SizedBox.square(
+                        dimension: 48,
+                        child: Center(child: checkbox ?? menu),
+                      ),
                     ],
                   ),
             subtitle: Column(
@@ -834,6 +991,7 @@ class _HistoryPageState extends State<HistoryPage> {
                     letterSpacing: 0,
                   ),
                   child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
                     spacing: 12,
                     runSpacing: 4,
                     children: [
@@ -894,11 +1052,13 @@ class _HistoryPageState extends State<HistoryPage> {
           )
         : CustomScrollView(
             key: const PageStorageKey('history-results'),
+            controller: _mobileScroll,
             slivers: [
               SliverPadding(
                 padding: mobilePagePadding.copyWith(bottom: 0),
                 sliver: SliverToBoxAdapter(
                   child: Column(
+                    key: _mobileToolbar,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: toolbar,
                   ),
@@ -973,6 +1133,15 @@ class _HistoryPageState extends State<HistoryPage> {
       );
     }
 
+    if (!windows) {
+      content = Column(
+        children: [
+          if (_selecting) _mobileSelectionHeader(l10n),
+          Expanded(key: const ValueKey('history-body'), child: content),
+          if (_selecting) _mobileSelectionActions(l10n),
+        ],
+      );
+    }
     return PopScope<void>(
       canPop: !widget.active || !_selecting,
       onPopInvokedWithResult: (didPop, _) {
