@@ -252,7 +252,7 @@ class _HistoryPageState extends State<HistoryPage> {
     );
   }
 
-  /// `3/12 chunks · 812 chars/s · ~2:10 left`, dropping each part that is not
+  /// `3/12 chunks  812 chars/s  ~2:10 left`, dropping each part that is not
   /// measured yet instead of printing a placeholder for it.
   static String _progressDetail(
     AppLocalizations l10n,
@@ -264,7 +264,7 @@ class _HistoryPageState extends State<HistoryPage> {
       l10n.historyIndexChunks(progress.chunksDone, progress.chunksTotal),
       if (rate != null) l10n.historyIndexSpeed(rate.round()),
       if (remaining != null) l10n.historyIndexEta(_clock(remaining)),
-    ].join(' · ');
+    ].join('  ');
   }
 
   /// `2:10`, `45:00` — minutes and seconds, no locale-specific units, so an
@@ -673,7 +673,7 @@ class _HistoryPageState extends State<HistoryPage> {
                         child: Align(
                           alignment: AlignmentDirectional.centerStart,
                           child: AppSegments<bool>(
-                          expandedInsets: windows ? null : EdgeInsets.zero,
+                            expandedInsets: windows ? null : EdgeInsets.zero,
                             segments: [
                               ButtonSegment(
                                 value: false,
@@ -692,15 +692,16 @@ class _HistoryPageState extends State<HistoryPage> {
                           ),
                         ),
                       ),
-                    if (windows || _rows.isNotEmpty) const SizedBox(width: 12),
-                    if (_rows.isNotEmpty)
+                      if (windows || _rows.isNotEmpty)
+                        const SizedBox(width: 12),
+                      if (_rows.isNotEmpty)
                         Text(
                           '${_rows.length}',
                           style: theme.textTheme.labelMedium,
                         ),
                     ],
                   ),
-                  SizedBox(height: wide ? 16 : (windows ? 6 : 8)),
+                  SizedBox(height: windows && wide ? 16 : 4),
                   Row(
                     children: [
                       Expanded(
@@ -733,13 +734,12 @@ class _HistoryPageState extends State<HistoryPage> {
                   ),
                   if (!_hasEmbedder)
                     Padding(
-                      padding: EdgeInsets.only(
-                        top: wide ? 12 : (windows ? 4 : 8),
-                      ),
+                      padding: EdgeInsets.only(top: windows && wide ? 12 : 4),
                       child: Text(
                         l10n.historySearchSemanticOff,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
+                          height: 1.4,
                         ),
                       ),
                     ),
@@ -758,12 +758,41 @@ class _HistoryPageState extends State<HistoryPage> {
           : mobilePagePadding.copyWith(top: 0),
       sliver: SliverList.separated(
         itemCount: _rows.length,
-        separatorBuilder: (_, _) => const AppDivider(),
+        separatorBuilder: (_, _) =>
+            windows ? const AppDivider() : const SizedBox(height: 8),
         itemBuilder: (context, index) {
           final row = _rows[index];
           final selected = _selectedIds.contains(row.id);
-          return AppListRow(
+          final title = Text.rich(
+            TextSpan(children: _highlight(row.title, terms, mark)),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: windows
+                ? null
+                : theme.textTheme.titleMedium?.copyWith(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: 0,
+                  ),
+          );
+          final menu = _selecting
+              ? null
+              : AppMenu<VoidCallback>(
+                  onSelected: (action) => action(),
+                  itemBuilder: (_) => _rowActions(l10n, row),
+                );
+          final created = row.createdAt.toLocal();
+          final strings = MaterialLocalizations.of(context);
+          final date = strings.formatShortDate(created);
+          final time = strings.formatTimeOfDay(
+            TimeOfDay.fromDateTime(created),
+            alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+          );
+          final tile = AppListRow(
             key: ValueKey(row.id),
+            contentPadding: windows
+                ? null
+                : const EdgeInsets.fromLTRB(16, 4, 12, 12),
             selected: _selecting ? selected : row.id == _selectedId,
             leading: _selecting
                 ? AppCheckbox(
@@ -771,25 +800,52 @@ class _HistoryPageState extends State<HistoryPage> {
                     onChanged: (_) => _toggleSelection(row),
                   )
                 : null,
-            title: Text.rich(
-              TextSpan(children: _highlight(row.title, terms, mark)),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            title: windows
+                ? title
+                : Row(
+                    children: [
+                      Expanded(child: title),
+                      SizedBox.square(dimension: 48, child: menu),
+                    ],
+                  ),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text.rich(
-                  TextSpan(children: _highlight(row.text, terms, mark)),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  MaterialLocalizations.of(context)
-                      .formatShortDate(row.createdAt.toLocal()),
+                if (row.text.trim().isNotEmpty) ...[
+                  Text.rich(
+                    TextSpan(children: _highlight(row.text, terms, mark)),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: windows
+                        ? null
+                        : theme.textTheme.bodyMedium?.copyWith(
+                            fontSize: 14,
+                            height: 1.45,
+                            letterSpacing: 0,
+                            color: theme.colorScheme.onSurface,
+                          ),
+                  ),
+                  SizedBox(height: windows ? 4 : 8),
+                ],
+                DefaultTextStyle.merge(
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
+                    height: 1.4,
+                    letterSpacing: 0,
+                  ),
+                  child: Wrap(
+                    spacing: 12,
+                    runSpacing: 4,
+                    children: [
+                      Text('$date  $time'),
+                      if (row.modelFamily case final family?
+                          when family.isNotEmpty)
+                        Text(
+                          family,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                    ],
                   ),
                 ),
               ],
@@ -803,19 +859,24 @@ class _HistoryPageState extends State<HistoryPage> {
             onSecondaryTapDown: windows && !_selecting
                 ? (details) => _openRowMenu(l10n, row, details.globalPosition)
                 : null,
-            trailing: _selecting
-                ? null
-                : AppMenu<VoidCallback>(
-                    onSelected: (action) => action(),
-                    itemBuilder: (_) => _rowActions(l10n, row),
-                  ),
+            trailing: windows ? menu : null,
           );
+          return windows
+              ? tile
+              : AppSurface(
+                  key: ValueKey(row.id),
+                  padding: EdgeInsets.zero,
+                  child: tile,
+                );
         },
       ),
     );
     final empty = Text(
       _trash ? l10n.historyTrashEmpty : l10n.historyEmpty,
       textAlign: TextAlign.center,
+      style: theme.textTheme.bodyMedium?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
     );
     final list = windows
         ? Column(
@@ -844,13 +905,10 @@ class _HistoryPageState extends State<HistoryPage> {
                 ),
               ),
               if (_rows.isEmpty)
-                SliverPadding(
-                  padding: mobilePagePadding,
-                  sliver: SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      child: empty,
-                    ),
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: Padding(padding: mobilePagePadding, child: empty),
                   ),
                 )
               else

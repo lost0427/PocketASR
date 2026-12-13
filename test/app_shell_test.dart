@@ -40,7 +40,7 @@ void main() {
     final store = LocalModelStore(directory);
     const model = ModelEntry(
       id: 'sensevoice',
-      displayName: 'SenseVoice Small',
+      displayName: 'SenseVoice Small (sherpa-onnx int8)',
       fileName: 'model.onnx',
       engine: 'sherpa',
       family: 'sensevoice',
@@ -112,19 +112,36 @@ void main() {
   });
 
   testWidgets('selected model is shared with the Queue tab', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(PocketAsrApp(modelLibrary: libraryWithModel()));
 
     final chooseModel = find.text('Choose downloaded model');
     await tester.ensureVisible(chooseModel);
     await tester.tap(chooseModel);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('SenseVoice Small'));
+    await tester.tap(find.text('SenseVoice Small (sherpa-onnx int8)'));
     await tester.pumpAndSettle();
 
     expect(find.text('SenseVoice Small'), findsOneWidget);
     await tester.tap(find.text('Queue'));
     await tester.pumpAndSettle();
     expect(find.text('SenseVoice Small'), findsOneWidget);
+    final title = find.text('SenseVoice Small');
+    final variant = find.textContaining('sherpa-onnx');
+    expect(tester.getTopLeft(title).dx, tester.getTopLeft(variant).dx);
+    expect(
+      tester.getBottomLeft(title).dy,
+      lessThanOrEqualTo(tester.getTopLeft(variant).dy),
+    );
+    expect(
+      tester.getSize(find.text('Run queue')).height,
+      tester.getSize(find.text('Add audio')).height,
+    );
+    expect(
+      tester.getCenter(find.text('Run queue')).dy,
+      tester.getCenter(find.text('Add audio')).dy,
+    );
   });
 
   testWidgets('queue activity follows the running file', (tester) async {
@@ -696,8 +713,11 @@ void main() {
       );
       await tester.pumpAndSettle();
       final shell = tester.element(find.byType(HomeShell));
-      AppStateScope.of(shell).transcriptRepo
-          .insert(title: 'Meeting notes', text: 'Planning discussion');
+      AppStateScope.of(shell).transcriptRepo.insert(
+        title: 'Meeting notes',
+        text: 'Planning discussion',
+        modelFamily: 'sensevoice',
+      );
       final miuixStyle = style == AndroidStyle.miuix;
       await tester.tap(
         find.descendant(
@@ -737,6 +757,19 @@ void main() {
       tester.view.resetViewInsets();
       await tester.pumpAndSettle();
       expect(find.text('Meeting notes'), findsOneWidget);
+      final card = find.ancestor(
+        of: find.text('Meeting notes'),
+        matching: find.byType(miuixStyle ? miuix.MiuixCard : Card),
+      );
+      expect(card, findsOneWidget);
+      expect(
+        find.descendant(of: card, matching: find.text('sensevoice')),
+        findsOneWidget,
+      );
+      expect(
+        tester.getTopLeft(find.text('Planning discussion')).dx,
+        tester.getTopLeft(find.text('Meeting notes')).dx,
+      );
       expect(tester.takeException(), isNull);
     });
   }
