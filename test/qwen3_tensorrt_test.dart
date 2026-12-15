@@ -168,6 +168,71 @@ void main() {
     await engine.dispose();
   });
 
+  test('Qwen3 usage includes shared runtime and builder removal only frees builder', () async {
+    final directory = Directory.systemTemp.createTempSync('qwen3_usage_');
+    addTearDown(() => directory.deleteSync(recursive: true));
+    final manifest = Qwen3Manifest.fromJsonString(
+      File(qwen3ManifestAsset).readAsStringSync(),
+    );
+    final installer = Qwen3Installer(
+      supportDirectory: directory.path,
+      manifest: manifest,
+      isWindows: true,
+    );
+    final paths = installer.paths;
+    final sep = Platform.pathSeparator;
+    void put(String path, int length) {
+      File(path)
+        ..parent.createSync(recursive: true)
+        ..writeAsBytesSync(List.filled(length, 0));
+    }
+
+    final modelA = manifest.models[0].id;
+    final modelB = manifest.models[1].id;
+    put('${paths.bundleDir(modelA)}${sep}model.safetensors', 100);
+    put('${paths.bundleDir(modelB)}${sep}model.safetensors', 200);
+    final engineA = '${paths.engineRootForModel(modelA)}${sep}current';
+    final engineB = '${paths.engineRootForModel(modelB)}${sep}current';
+    put('$engineA${sep}encoder.engine', 30);
+    put('$engineA${sep}prefill.engine', 40);
+    put('$engineB${sep}encoder.engine', 50);
+    final runtime = paths.runtimeDir(manifest.runtime.id, 'sm89');
+    put('$runtime${sep}qwen3-asr-native.exe', 5);
+    put('$runtime${sep}nvinfer_11.dll', 10);
+    put('$runtime${sep}build-engine.exe', 7);
+    put('$runtime${sep}nvinfer_builder_resource_sm89_11.dll', 11);
+    put('${paths.downloads}${sep}runtime.zip', 13);
+    put('${paths.staging}${sep}partial${sep}file.part', 17);
+
+    final before = installer.usage();
+    expect(before.totalModelBytes, 300);
+    expect(before.totalEngineBytes, 120);
+    expect(before.runtimeBytes, 33);
+    expect(before.builderBytes, 18);
+    expect(before.cacheBytes, 30);
+    expect(before.totalBytes, 483);
+    expect(before.totalBytesFor(modelA), 203);
+    expect(before.builderPresent, isTrue);
+
+    expect(await installer.deleteBuilderTools(), 18);
+    expect(await installer.deleteBuilderTools(), 0);
+    expect(File('$runtime${sep}build-engine.exe').existsSync(), isFalse);
+    expect(
+      File('$runtime${sep}nvinfer_builder_resource_sm89_11.dll').existsSync(),
+      isFalse,
+    );
+    expect(File('$runtime${sep}qwen3-asr-native.exe').existsSync(), isTrue);
+    expect(File('$runtime${sep}nvinfer_11.dll').existsSync(), isTrue);
+
+    final after = installer.usage();
+    expect(after.totalModelBytes, 300);
+    expect(after.totalEngineBytes, 120);
+    expect(after.runtimeBytes, 15);
+    expect(after.builderBytes, 0);
+    expect(after.builderPresent, isFalse);
+    expect(after.totalBytes, 465);
+  });
+
   test(
     'live Windows install and transcription with the local mirror',
     () async {
