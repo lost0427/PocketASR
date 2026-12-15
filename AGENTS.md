@@ -12,9 +12,13 @@
 - **Windows** release builds CrispEmbed v0.16.1 from its pinned source commit
   and asserted ggml gitlink, then bundles the CPU-only x64 `crispembed.dll`;
   host-native/AVX512 compilation is disabled in favor of an AVX2 baseline, and
-  models are still user-supplied at runtime. ASR on Windows runs through
+  models are still user-supplied at runtime. Default ASR on Windows runs through
   **SherpaEngine** — its DLLs are bundled by the `sherpa_onnx` plugin
-  (`sherpa_onnx_windows`).
+  (`sherpa_onnx_windows`). Windows also has an optional **Qwen3TensorRtEngine**
+  for two W4A16 INT4 models; it is Windows-only, downloads the pinned prebuilt
+  runtime from GitHub and weights/ONNX from Hugging Face at user request, and
+  builds GPU-specific TensorRT engines locally. Never bundle that runtime,
+  models, or engines in an application release or enable the engine on Android.
 - **Android** release ships **two** arm64-v8a APKs built in parallel from the
   same source, because ggml selects its ARM int8 kernels at *compile* time:
   `pocket-asr-android-<tag>.apk` (i8mm) and `...-<tag>-legacy.apk` (baseline).

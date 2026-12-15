@@ -28,12 +28,38 @@ Tap the version seven times in Settings to open benchmarks using your own audio.
 - Cancellation is cooperative during Android decoding and an active native VAD
   or ASR call; the result is discarded and files cleaned after the call returns.
   Windows FFmpeg is terminated on cancellation.
-- Windows bundles Sherpa's native runtime and the CrispEmbed DLL. Speech
-  recognition there runs through sherpa-onnx; there is no GGUF ASR engine.
-- CPU is the supported inference backend. Vulkan and NPU are not implemented.
+- Windows bundles Sherpa's native runtime and the CrispEmbed DLL. Default speech
+  recognition runs through sherpa-onnx; there is no GGUF ASR engine. Windows
+  additionally offers two optional Qwen3-ASR TensorRT W4A16 INT4 models whose
+  runtime, weights and engines are fetched or built on demand.
+- Sherpa uses CPU. The optional Windows Qwen3 engine uses CUDA on supported
+  NVIDIA GPUs (8 GB or more; FP16 encoder on sm75, BF16 on sm80 and newer).
+  Vulkan and NPU are not implemented.
 - Local automated tests and builds do not establish microphone/device behavior
   or real-model recognition quality. Android native source builds and 16 KB APK
   verification must succeed in CI before a release can be considered validated.
+
+### Optional Windows Qwen3-ASR TensorRT
+
+The Models page on Windows lists Qwen3-ASR 0.6B and 1.7B TensorRT W4A16 INT4.
+Android does not register this engine, show these entries, probe NVIDIA
+hardware, or download its runtime.
+
+Installing one of these models downloads the pinned `native-v1.0.2` runtime for
+the detected compute capability (sm75, sm80, sm86, sm89, sm90, sm100 or sm120)
+from GitHub and pinned decoder weights plus ONNX graphs from Hugging Face.
+Checksums come from `assets/qwen3_tensorrt_manifest.json`. TensorRT engines
+depend on the local GPU, so the bundled `build-engine.exe` constructs them once
+on the user's machine; neither the runtime nor models nor engines are included
+in a PocketASR release. Turing cards (RTX 20 series, T4) build the FP16 encoder;
+Ampere and newer build the BF16 encoder. Both model sizes use the same
+prebuilt native sidecar and cached engines per GPU architecture.
+
+For local development without downloading the parts already present in a
+sibling `Qwen3-ASR-TensorRT` checkout, stage the sm89 runtime and 0.6B decoder
+with `tool/prepare_qwen3_local_source.ps1`, then set
+`POCKETASR_QWEN3_LOCAL_ROOT` to that directory before launching PocketASR.
+Missing pinned files still fall back to their upstream URL.
 
 ## Requirements
 
