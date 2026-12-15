@@ -191,7 +191,7 @@ class _BenchPageState extends State<BenchPage> {
     final PickedAudio? audio;
     if (injectedPicker == null) {
       audio = await const AudioPicker().pickOne(
-        typeLabel: AppLocalizations.of(context).fileTypeAudio,
+        typeLabel: AppLocalizations.of(context).fileTypeMedia,
       );
     } else {
       final path = await injectedPicker();

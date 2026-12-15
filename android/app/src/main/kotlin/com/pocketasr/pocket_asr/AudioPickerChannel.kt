@@ -10,7 +10,7 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
-/** Selects local audio through Android SAF without copying bytes through Flutter. */
+/** Selects local audio or video through Android SAF without copying bytes through Flutter. */
 class AudioPickerChannel(
     messenger: BinaryMessenger,
     private val activity: Activity,
@@ -22,6 +22,9 @@ class AudioPickerChannel(
         private const val PICK_ONE = 7101
         private const val PICK_MANY = 7102
 
+        // ACTION_OPEN_DOCUMENT accepts one base MIME type, so use `*/*` and
+        // narrow it with EXTRA_MIME_TYPES. Video containers are selectable;
+        // AudioDecodeChannel selects their first audio track via MediaExtractor.
         private val MIME_TYPES = arrayOf(
             "audio/wav",
             "audio/x-wav",
@@ -29,6 +32,16 @@ class AudioPickerChannel(
             "audio/mp4",
             "audio/flac",
             "audio/x-flac",
+            "audio/aac",
+            "audio/ogg",
+            "video/mp4",
+            "video/x-matroska",
+            "video/quicktime",
+            "video/webm",
+            "video/x-msvideo",
+            "video/x-m4v",
+            "video/3gpp",
+            "video/mp2t",
         )
     }
 
@@ -41,7 +54,7 @@ class AudioPickerChannel(
     }
 
     fun shutdown() {
-        pending?.error("picker_closed", "Audio picker was closed", null)
+        pending?.error("picker_closed", "Media picker was closed", null)
         pending = null
         pendingRequest = 0
         channel.setMethodCallHandler(null)
@@ -74,7 +87,7 @@ class AudioPickerChannel(
             }
         }
         if (pending != null) {
-            result.error("picker_busy", "An audio picker is already open", null)
+            result.error("picker_busy", "A media picker is already open", null)
             return
         }
 
@@ -83,7 +96,7 @@ class AudioPickerChannel(
         try {
             val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
-                type = "audio/*"
+                type = "*/*"
                 putExtra(Intent.EXTRA_MIME_TYPES, MIME_TYPES)
                 putExtra(Intent.EXTRA_ALLOW_MULTIPLE, request == PICK_MANY)
                 addFlags(
@@ -108,7 +121,7 @@ class AudioPickerChannel(
         pendingRequest = 0
 
         if (requestCode != expectedRequest) {
-            result.error("picker_result_mismatch", "Unexpected audio picker result", null)
+            result.error("picker_result_mismatch", "Unexpected media picker result", null)
             return true
         }
         if (resultCode != Activity.RESULT_OK || data == null) {
@@ -190,7 +203,7 @@ class AudioPickerChannel(
 
         return buildMap {
             put("uri", uri.toString())
-            put("name", name?.takeIf(String::isNotBlank) ?: uri.lastPathSegment ?: "audio")
+            put("name", name?.takeIf(String::isNotBlank) ?: uri.lastPathSegment ?: "media")
             size?.let { put("size", it) }
         }
     }

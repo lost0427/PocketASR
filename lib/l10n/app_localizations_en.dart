@@ -208,22 +208,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get transcribeBody =>
-      'Pick an audio file, run it through the on-device engine, and copy the text out. Nothing leaves the device.';
+      'Pick an audio or video file, run it through the on-device engine, and copy the text out. Nothing leaves the device.';
 
   @override
-  String get transcribeChooseFile => 'Choose audio file';
+  String get transcribeChooseFile => 'Choose audio or video file';
 
   @override
   String get transcribeChangeFile => 'Change file';
 
   @override
-  String get transcribeNoFile => 'No audio selected';
+  String get transcribeNoFile => 'No audio or video selected';
 
   @override
-  String get transcribeFileHint => 'WAV, M4A, MP3, decoded on-device';
+  String get transcribeFileHint => 'WAV, M4A, MP3, MP4, MKV, decoded on-device';
 
   @override
   String get fileTypeAudio => 'Audio';
+
+  @override
+  String get fileTypeMedia => 'Audio or video';
 
   @override
   String get transcribePickerUnavailable => 'File picking is not wired up yet.';

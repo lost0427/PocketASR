@@ -192,7 +192,7 @@ class _TranscribePageState extends State<TranscribePage> {
     if (_running) return; // a run owns the current file
     final l10n = AppLocalizations.of(context);
     final file = await const AudioPicker().pickOne(
-      typeLabel: l10n.fileTypeAudio,
+      typeLabel: l10n.fileTypeMedia,
     );
     if (!mounted || file == null) return;
     setState(() {

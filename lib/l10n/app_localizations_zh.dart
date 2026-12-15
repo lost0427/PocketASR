@@ -205,22 +205,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String get transcribeTitle => '转录';
 
   @override
-  String get transcribeBody => '选择音频文件，用设备上的引擎转成文字，并可一键复制。全程不联网。';
+  String get transcribeBody => '选择音频或视频文件，用设备上的引擎转成文字，并可一键复制。全程不联网。';
 
   @override
-  String get transcribeChooseFile => '选择音频文件';
+  String get transcribeChooseFile => '选择音频或视频文件';
 
   @override
   String get transcribeChangeFile => '更换文件';
 
   @override
-  String get transcribeNoFile => '尚未选择音频';
+  String get transcribeNoFile => '尚未选择音频或视频';
 
   @override
-  String get transcribeFileHint => 'WAV、M4A、MP3，本地解码';
+  String get transcribeFileHint => 'WAV、M4A、MP3、MP4、MKV，本地解码';
 
   @override
   String get fileTypeAudio => '音频';
+
+  @override
+  String get fileTypeMedia => '音频或视频';
 
   @override
   String get transcribePickerUnavailable => '文件选择功能尚未接入。';

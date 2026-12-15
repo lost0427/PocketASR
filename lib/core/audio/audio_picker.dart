@@ -25,37 +25,53 @@ class AudioPicker {
   final MethodChannel channel;
   final bool Function() usesUriPicker;
 
-  Future<PickedAudio?> pickOne({String typeLabel = 'Audio'}) async {
+  Future<PickedAudio?> pickOne({String typeLabel = 'Media'}) async {
     if (usesUriPicker()) {
       final result = await channel.invokeMethod<Object?>('pickAudio');
       return result == null ? null : _fromNative(result);
     }
-    final file = await openFile(acceptedTypeGroups: [_audioTypes(typeLabel)]);
+    final file = await openFile(acceptedTypeGroups: [mediaTypes(typeLabel)]);
     return file == null
         ? null
         : PickedAudio(source: file.path, name: file.name);
   }
 
-  Future<List<PickedAudio>> pickMany({String typeLabel = 'Audio'}) async {
+  Future<List<PickedAudio>> pickMany({String typeLabel = 'Media'}) async {
     if (usesUriPicker()) {
       final result = await channel.invokeMethod<Object?>('pickAudios');
       if (result is! List) {
-        throw const FormatException('Invalid Android audio picker response');
+        throw const FormatException('Invalid Android media picker response');
       }
       return [for (final item in result) _fromNative(item)];
     }
-    final files = await openFiles(acceptedTypeGroups: [_audioTypes(typeLabel)]);
+    final files = await openFiles(acceptedTypeGroups: [mediaTypes(typeLabel)]);
     return [
       for (final file in files) PickedAudio(source: file.path, name: file.name),
     ];
   }
 
-  static XTypeGroup _audioTypes(String label) =>
-      XTypeGroup(label: label, extensions: const ['wav', 'm4a', 'mp3', 'flac']);
+  /// Desktop file-dialog extensions. A selected video is handled by FFmpeg
+  /// like any other container: it extracts the first audio track and drops the
+  /// video stream before transcription.
+  static const desktopMediaExtensions = [
+    'wav',
+    'm4a',
+    'mp3',
+    'flac',
+    'mp4',
+    'mkv',
+    'mov',
+    'webm',
+    'avi',
+    'm4v',
+  ];
+
+  static XTypeGroup mediaTypes(String label) =>
+      XTypeGroup(label: label, extensions: desktopMediaExtensions);
 
   static PickedAudio _fromNative(Object? value) {
     if (value is! Map) {
-      throw const FormatException('Invalid Android audio picker response');
+      throw const FormatException('Invalid Android media picker response');
     }
     final source = value['uri'];
     final name = value['name'];
@@ -66,7 +82,7 @@ class AudioPicker {
         name is! String ||
         name.isEmpty ||
         (size != null && (size is! int || size < 0))) {
-      throw const FormatException('Invalid Android audio picker response');
+      throw const FormatException('Invalid Android media picker response');
     }
     return PickedAudio(source: source, name: name, size: size as int?);
   }

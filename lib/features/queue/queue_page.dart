@@ -100,7 +100,7 @@ class _QueuePageState extends State<QueuePage> {
     if (_running || _sending) return;
     final l10n = AppLocalizations.of(context);
     final files = await const AudioPicker().pickMany(
-      typeLabel: l10n.fileTypeAudio,
+      typeLabel: l10n.fileTypeMedia,
     );
     if (!mounted) return;
     if (files.isEmpty) return;

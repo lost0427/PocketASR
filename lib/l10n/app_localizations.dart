@@ -481,13 +481,13 @@ abstract class AppLocalizations {
   /// No description provided for @transcribeBody.
   ///
   /// In en, this message translates to:
-  /// **'Pick an audio file, run it through the on-device engine, and copy the text out. Nothing leaves the device.'**
+  /// **'Pick an audio or video file, run it through the on-device engine, and copy the text out. Nothing leaves the device.'**
   String get transcribeBody;
 
   /// No description provided for @transcribeChooseFile.
   ///
   /// In en, this message translates to:
-  /// **'Choose audio file'**
+  /// **'Choose audio or video file'**
   String get transcribeChooseFile;
 
   /// No description provided for @transcribeChangeFile.
@@ -499,13 +499,13 @@ abstract class AppLocalizations {
   /// No description provided for @transcribeNoFile.
   ///
   /// In en, this message translates to:
-  /// **'No audio selected'**
+  /// **'No audio or video selected'**
   String get transcribeNoFile;
 
   /// No description provided for @transcribeFileHint.
   ///
   /// In en, this message translates to:
-  /// **'WAV, M4A, MP3, decoded on-device'**
+  /// **'WAV, M4A, MP3, MP4, MKV, decoded on-device'**
   String get transcribeFileHint;
 
   /// No description provided for @fileTypeAudio.
@@ -513,6 +513,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Audio'**
   String get fileTypeAudio;
+
+  /// No description provided for @fileTypeMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio or video'**
+  String get fileTypeMedia;
 
   /// No description provided for @transcribePickerUnavailable.
   ///
