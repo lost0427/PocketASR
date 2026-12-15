@@ -180,6 +180,10 @@ class TranscriptionService {
     neuralVad?.validate(); // fail before any IO, like planner validation
     chunkSettings?.validate();
     final dir = await Directory.systemTemp.createTemp('pocket_asr_');
+    final jobEngine = engine is JobScopedAsrEngine
+        ? engine as JobScopedAsrEngine
+        : null;
+    var jobStarted = false;
     try {
       _lastDecoderInfo = null;
       onStage?.call(TranscriptionStage.decoding);
@@ -232,7 +236,12 @@ class TranscriptionService {
         );
       }
       onStage?.call(TranscriptionStage.loadingModel);
-      await engine.load(model, backend);
+      if (jobEngine != null) {
+        await jobEngine.beginJob(model, backend);
+        jobStarted = true;
+      } else {
+        await engine.load(model, backend);
+      }
       final totalUs = windows.fold<int>(
         0,
         (sum, window) => sum + _windowSpeechUs(window),
@@ -324,6 +333,9 @@ class TranscriptionService {
         decoderInfo: audio.decoderInfo,
       );
     } finally {
+      if (jobEngine != null && jobStarted) {
+        await jobEngine.endJob();
+      }
       await dir.delete(recursive: true);
     }
   }

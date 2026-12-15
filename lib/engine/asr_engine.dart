@@ -8,10 +8,10 @@ library;
 
 /// Compute backend a model runs on.
 ///
-/// [vulkan] and [npu] are declared so callers render them by variable instead
-/// of hard-coding `cpu`, but the first release plumbs only [cpu] (decision
-/// D17); the others stay unreachable until §10.
-enum Backend { cpu, vulkan, npu }
+/// [cuda] is used by the Windows-only Qwen3 TensorRT engine. [vulkan] and
+/// [npu] are declared so callers render them by variable instead of
+/// hard-coding values, but have no engine implementation yet.
+enum Backend { cpu, cuda, vulkan, npu }
 
 /// Model to load into an engine.
 ///
@@ -423,6 +423,18 @@ class EngineCancelledException implements Exception {
 abstract interface class CancellableAsrEngine implements AsrEngine {
   /// Requests cancellation of the current job. Idempotent.
   Future<void> cancel();
+}
+
+/// Optional [AsrEngine] capability for engines that own a heavy model process.
+///
+/// Between [beginJob] and [endJob] the engine keeps the selected model resident
+/// and refuses to swap it, even while no individual chunk is in flight.
+/// Callers must pair a successful [beginJob] with [endJob] in a `finally`
+/// block. Engines that do not implement this contract continue to use
+/// [AsrEngine.load] per job.
+abstract interface class JobScopedAsrEngine implements AsrEngine {
+  Future<void> beginJob(EngineModelSpec spec, Backend backend);
+  Future<void> endJob();
 }
 
 /// Raised whenever an operation needs the missing native library.

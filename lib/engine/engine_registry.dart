@@ -6,9 +6,12 @@
 /// [createAsr].
 library;
 
+import 'dart:io' show Platform;
+
 import 'asr_engine.dart';
 import 'embedder.dart';
 import 'native_worker.dart';
+import 'qwen3_tensorrt_engine.dart';
 
 /// Builds one [AsrEngine] instance.
 typedef AsrEngineBuilder = AsrEngine Function();
@@ -36,6 +39,10 @@ class EngineRegistry {
     // `asrBuilders` override with `WorkerAsrEngine.sherpa(threads: n)`.
     'sherpa': () => WorkerAsrEngine.sherpa(),
     'sherpa-mnn': () => WorkerAsrEngine.sherpaMnn(),
+    // Windows-only: Android never registers, downloads, or probes for this
+    // engine. Its manifest entries are also restricted to `windows`.
+    if (Platform.isWindows)
+      Qwen3TensorRtEngine.engineId: () => Qwen3TensorRtEngine(),
   };
 
   /// Worker-backed native engines, rebuilt with a caller's thread count through

@@ -15,6 +15,7 @@ import 'dart:io';
 import 'package:flutter/services.dart' show AssetBundle, rootBundle;
 
 import 'asr_engine.dart';
+import 'qwen3/qwen3_manifest.dart';
 
 /// Asset path of the curated allowlist.
 const String modelAllowlistAsset = 'assets/model_allowlist.json';
@@ -325,6 +326,13 @@ class LocalModelStore implements ModelStore {
   bool isDownloaded(ModelEntry entry) {
     for (final file in entry.bundleFiles) {
       if (!isFileReady(entry, file)) return false;
+    }
+    // Qwen3 TensorRT bundles carry a marker written last, after the runtime,
+    // weights and GPU-specific engines all verified. Checking only the primary
+    // weight file would expose a half-installed bundle to model pickers.
+    if (entry.engine == 'qwen3-tensorrt' &&
+        Qwen3InstalledBundle.read(Directory(bundleDirFor(entry))) == null) {
+      return false;
     }
     return true;
   }
