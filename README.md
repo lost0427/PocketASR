@@ -8,14 +8,17 @@ batch queues, searchable history, model downloads and a hidden benchmark page.
 ## Using the app
 
 1. Download and select an ASR bundle on the Models page, or select local model files.
-2. Pick audio or record from the microphone, then start transcription. Completed
+2. Pick an audio or video file or record from the microphone, then start
+   transcription. Completed
    recordings remain in the application's documents directory; discarding an
    unfinished recording removes its file.
 3. Results are saved in History. Select an embedding model for semantic search;
    literal search works without one. Configure loudness and chunking in Settings.
 
-Android decodes formats supported by the device codecs. Windows uses bundled
-FFmpeg for WAV, MP3, M4A and FLAC. Microphone capture requests mono 16 kHz WAV on both.
+Android decodes formats supported by the device codecs, including the first
+audio track of selected video containers. Windows uses bundled FFmpeg for WAV,
+MP3, M4A, FLAC and common video files, discarding the picture and decoding the
+first audio track. Microphone capture requests mono 16 kHz WAV on both.
 Tap the version seven times in Settings to open benchmarks using your own audio.
 
 ## Current limits
