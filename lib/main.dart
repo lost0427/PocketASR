@@ -437,6 +437,7 @@ class _HomeShellState extends State<HomeShell> {
         icon: Icons.mic_none,
         selectedIcon: Icons.mic,
         label: l10n.navTranscribe,
+        contentMaxWidth: 1360,
         page: TranscribePage(
           engine: engine,
           state: state,
@@ -454,6 +455,7 @@ class _HomeShellState extends State<HomeShell> {
         icon: Icons.list_alt_outlined,
         selectedIcon: Icons.list_alt,
         label: l10n.navQueue,
+        contentMaxWidth: 1120,
         page: QueuePage(
           engine: engine,
           state: state,
@@ -467,6 +469,7 @@ class _HomeShellState extends State<HomeShell> {
         icon: Icons.history,
         selectedIcon: Icons.history,
         label: l10n.navHistory,
+        contentMaxWidth: 1360,
         page: HistoryPage(
           repo: state.transcriptRepo,
           search: state.searchRepo,
@@ -480,12 +483,14 @@ class _HomeShellState extends State<HomeShell> {
         icon: Icons.layers_outlined,
         selectedIcon: Icons.layers,
         label: l10n.navModels,
+        contentMaxWidth: 1040,
         page: ModelsPage(state: state, library: _modelLibrary),
       ),
       ShellDestination(
         icon: Icons.settings_outlined,
         selectedIcon: Icons.settings,
         label: l10n.navSettings,
+        contentMaxWidth: 1040,
         page: SettingsPage(
           modelLibrary: _modelLibrary,
           onManageModels: _openModels,

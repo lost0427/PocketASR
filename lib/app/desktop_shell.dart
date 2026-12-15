@@ -8,12 +8,17 @@ class ShellDestination {
     required this.selectedIcon,
     required this.label,
     required this.page,
+    this.contentMaxWidth = 1120,
   });
 
   final IconData icon;
   final IconData selectedIcon;
   final String label;
   final Widget page;
+
+  /// Maximum width of the centered Windows content column. Pages keep their
+  /// own 16 px horizontal padding, so the header and body share one edge.
+  final double contentMaxWidth;
 }
 
 class DesktopShell extends StatefulWidget {
@@ -96,15 +101,28 @@ class _DesktopShellState extends State<DesktopShell> {
     final minimal = pane(fluent.PaneDisplayMode.minimal);
     final compact = pane(fluent.PaneDisplayMode.compact);
     final expanded = pane(fluent.PaneDisplayMode.expanded);
-    final page = fluent.ScaffoldPage(
-      padding: const EdgeInsets.only(top: 16),
-      header: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: fluent.PageHeader(
-          title: Text(widget.destinations[widget.index].label),
+    final contentMaxWidth = widget.destinations[widget.index].contentMaxWidth;
+    Widget centeredColumn(Widget child) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: contentMaxWidth),
+          child: SizedBox(width: double.infinity, child: child),
         ),
       ),
-      content: widget.body,
+    );
+    final page = fluent.ScaffoldPage(
+      padding: const EdgeInsets.only(top: 16),
+      header: centeredColumn(
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: fluent.PageHeader(
+            title: Text(widget.destinations[widget.index].label),
+          ),
+        ),
+      ),
+      content: centeredColumn(widget.body),
     );
     return CallbackShortcuts(
       bindings: {

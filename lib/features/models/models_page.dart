@@ -745,15 +745,16 @@ class _ModelsPageState extends State<ModelsPage> {
           : mobilePagePadding.copyWith(bottom: 8),
       children: [
         for (final child in children)
-          Align(
-            alignment: windows
-                ? AlignmentDirectional.centerStart
-                : Alignment.center,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: windows ? 880 : 1024),
-              child: SizedBox(width: double.infinity, child: child),
+          if (windows)
+            child
+          else
+            Align(
+              alignment: Alignment.center,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1024),
+                child: SizedBox(width: double.infinity, child: child),
+              ),
             ),
-          ),
       ],
     );
   }

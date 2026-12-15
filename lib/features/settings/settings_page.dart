@@ -196,24 +196,16 @@ class SettingsPage extends StatelessWidget {
       padding: windows
           ? const EdgeInsets.fromLTRB(16, 8, 16, 32)
           : mobilePagePadding,
-      child: Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: windows ? 880 : double.infinity,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final (index, group) in groups.indexed) ...[
-                if (index > 0) SizedBox(height: windows ? 20 : 16),
-                _SectionLabel(group.label),
-                const SizedBox(height: 8),
-                ...group.children,
-              ],
-            ],
-          ),
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (index, group) in groups.indexed) ...[
+            if (index > 0) SizedBox(height: windows ? 20 : 16),
+            _SectionLabel(group.label),
+            const SizedBox(height: 8),
+            ...group.children,
+          ],
+        ],
       ),
     );
     if (windows || miuix.MiuixTheme.maybeOf(context) != null) return content;
