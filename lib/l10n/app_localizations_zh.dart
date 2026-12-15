@@ -1402,4 +1402,43 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get modelsQwen3NeedsRebuild => '需要为当前显卡或运行时重新构造';
+
+  @override
+  String modelsQwen3DeleteConfirmBody(String name) {
+    return '将删除 $name 的模型文件和显卡 engine，共享运行时保留供其他 Qwen 模型使用。';
+  }
+
+  @override
+  String modelsQwen3UsageBreakdown(
+    String model,
+    String engine,
+    String runtime,
+  ) {
+    return '模型 $model · 引擎 $engine · 共享运行时 $runtime';
+  }
+
+  @override
+  String modelsQwen3RuntimeTitle(String size) {
+    return 'Qwen3 TensorRT 共享运行时（$size）';
+  }
+
+  @override
+  String modelsQwen3BuilderRemove(String size) {
+    return '删除 engine 构造工具（$size）';
+  }
+
+  @override
+  String get modelsQwen3BuilderRemoveShort => '删除构造工具';
+
+  @override
+  String get modelsQwen3BuilderRemoved =>
+      'engine 构造工具已删除。安装或重建 Qwen 模型时会重新下载运行时。';
+
+  @override
+  String get modelsQwen3BuilderConfirmTitle => '删除 engine 构造工具？';
+
+  @override
+  String modelsQwen3BuilderConfirmBody(String size) {
+    return '将释放 $size，已安装的模型和 engine 可继续使用；安装或重建 Qwen 模型时会重新下载运行时包。';
+  }
 }

@@ -1475,4 +1475,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get modelsQwen3NeedsRebuild => 'Needs rebuild for this GPU or runtime';
+
+  @override
+  String modelsQwen3DeleteConfirmBody(String name) {
+    return '$name will be removed with its model files and GPU engines. The shared runtime is kept for other Qwen models.';
+  }
+
+  @override
+  String modelsQwen3UsageBreakdown(
+    String model,
+    String engine,
+    String runtime,
+  ) {
+    return 'Model $model · Engines $engine · Shared runtime $runtime';
+  }
+
+  @override
+  String modelsQwen3RuntimeTitle(String size) {
+    return 'Qwen3 TensorRT shared runtime ($size)';
+  }
+
+  @override
+  String modelsQwen3BuilderRemove(String size) {
+    return 'Remove engine builder ($size)';
+  }
+
+  @override
+  String get modelsQwen3BuilderRemoveShort => 'Remove builder';
+
+  @override
+  String get modelsQwen3BuilderRemoved =>
+      'Engine builder removed. Installing or rebuilding a Qwen model downloads the runtime again.';
+
+  @override
+  String get modelsQwen3BuilderConfirmTitle => 'Remove engine builder?';
+
+  @override
+  String modelsQwen3BuilderConfirmBody(String size) {
+    return 'Frees $size. Installed models and engines keep working. Installing or rebuilding a Qwen model downloads the runtime package again.';
+  }
 }

@@ -81,8 +81,21 @@ class _ModelsPageState extends State<ModelsPage> {
   /// Windows-only Qwen3 installer and per-entry hardware/readiness futures.
   Qwen3Installer? _qwenInstaller;
   final Map<String, Future<Qwen3ModelState?>> _qwenStates = {};
+  Future<Qwen3StorageUsage?>? _qwenUsageFuture;
 
   bool _isQwen(ModelEntry entry) => entry.engine == 'qwen3-tensorrt';
+
+  Future<Qwen3StorageUsage?> _qwenUsageFor(ModelStore store) {
+    if (store is! LocalModelStore) return Future.value(null);
+    return _qwenUsageFuture ??= () async {
+      final installer = await _ensureQwenInstaller(store);
+      return installer?.usage();
+    }();
+  }
+
+  void _invalidateQwenUsage() {
+    _qwenUsageFuture = null;
+  }
 
   Future<Qwen3Installer?> _ensureQwenInstaller(ModelStore store) async {
     if (store is! LocalModelStore) return null;
@@ -131,10 +144,12 @@ class _ModelsPageState extends State<ModelsPage> {
       );
       if (!mounted) return;
       _qwenStates.remove(entry.id);
+      _invalidateQwenUsage();
       setState(() => _jobs.remove(entry.id));
     } catch (error) {
       if (!mounted) return;
       _qwenStates.remove(entry.id);
+      _invalidateQwenUsage();
       setState(() {
         if (job.cancelRequested) {
           _jobs.remove(entry.id);
@@ -224,7 +239,11 @@ class _ModelsPageState extends State<ModelsPage> {
       context: context,
       builder: (context) => AppDialog(
         title: Text(l10n.modelsDeleteConfirmTitle),
-        content: Text(l10n.modelsDeleteConfirmBody(entry.displayName)),
+        content: Text(
+          _isQwen(entry)
+              ? l10n.modelsQwen3DeleteConfirmBody(entry.displayName)
+              : l10n.modelsDeleteConfirmBody(entry.displayName),
+        ),
         actions: [
           ActionButton.text(
             onPressed: () => Navigator.of(context).pop(false),
@@ -241,6 +260,7 @@ class _ModelsPageState extends State<ModelsPage> {
 
     if (_isQwen(entry)) {
       _qwenStates.remove(entry.id);
+      _invalidateQwenUsage();
       final installer = _qwenInstaller ?? await _ensureQwenInstaller(store);
       if (installer != null) {
         await installer.delete(entry.id);
@@ -261,6 +281,39 @@ class _ModelsPageState extends State<ModelsPage> {
       if (state.vadModelPath == path) state.clearVadSelection();
     }
     if (mounted) setState(() {});
+  }
+
+  Future<void> _removeBuilderTools(
+    ModelStore store,
+    Qwen3StorageUsage usage,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showAppDialog<bool>(
+      context: context,
+      builder: (context) => AppDialog(
+        title: Text(l10n.modelsQwen3BuilderConfirmTitle),
+        content: Text(
+          l10n.modelsQwen3BuilderConfirmBody(_formatBytes(usage.builderBytes)),
+        ),
+        actions: [
+          ActionButton.text(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.modelsCancel),
+          ),
+          ActionButton.primary(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.modelsQwen3BuilderRemoveShort),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final installer = await _ensureQwenInstaller(store);
+    if (installer == null) return;
+    await installer.deleteBuilderTools();
+    if (!mounted) return;
+    _invalidateQwenUsage();
+    setState(() {});
   }
 
   /// Adopts a downloaded bundle as the model the transcribe and queue flows
@@ -375,6 +428,12 @@ class _ModelsPageState extends State<ModelsPage> {
     final state = widget.state;
     final scheme = AppViewTheme.of(context).colorScheme;
     final windows = fluent.FluentTheme.maybeOf(context) != null;
+    final hasQwen = entries.any(_isQwen);
+    final qwenUsageFuture = hasQwen && store is LocalModelStore
+        ? _qwenUsageFor(store)
+        : null;
+    final qwenBusy =
+        (state?.engineBusy ?? false) || _jobs.values.any((job) => job.isActive);
     final asr = [
       for (final e in entries)
         if (e.type != 'embedding' && e.type != 'vad') e,
@@ -443,58 +502,73 @@ class _ModelsPageState extends State<ModelsPage> {
       final future = store == null ? null : _qwenStateFor(store, entry.id);
       return FutureBuilder<Qwen3ModelState?>(
         future: future,
-        builder: (context, snapshot) {
-          final qwen = snapshot.data;
-          final job = _jobs[entry.id];
-          final ready = qwen?.kind == Qwen3ModelStateKind.ready;
-          final unsupported =
-              qwen?.kind == Qwen3ModelStateKind.unsupportedHardware;
-          final installedOnDisk = store?.isDownloaded(entry) ?? false;
-          final installed = ready && installedOnDisk;
-          final path = store?.pathFor(entry);
-          final canSelect =
-              selectable &&
-              store != null &&
-              state != null &&
-              installed &&
-              qwen != null;
-          final selected =
-              installed && state != null && state.modelSpec?.path == path;
-          final canInstall =
-              qwen != null && !unsupported && store != null && state != null;
-          final statusOverride = switch (qwen?.kind) {
-            Qwen3ModelStateKind.ready => l10n.modelsQwen3Ready,
-            Qwen3ModelStateKind.needsRebuild => l10n.modelsQwen3NeedsRebuild,
-            Qwen3ModelStateKind.unsupportedHardware =>
-              '${l10n.modelsQwen3NoGpu}: ${qwen!.reason}',
-            _ => null,
-          };
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: _ModelTile(
-              entry: entry,
-              store: store,
-              job: job,
-              downloadable: qwen != null && !unsupported,
-              canStart: canInstall,
-              selectable: canSelect,
-              selected: selected,
-              busy: state?.engineBusy ?? false,
-              installedOverride: installed,
-              statusOverride: statusOverride,
-              downloadLabel: l10n.modelsQwen3Install,
-              hint: l10n.modelsQwen3Hint,
-              onUse: canSelect ? () => _adopt(kind, entry, store, state) : null,
-              onDownload: canInstall
-                  ? () => _startQwenInstall(entry, store)
-                  : null,
-              onCancel: () => _cancelDownload(entry),
-              onDelete: store == null || state == null || !installedOnDisk
-                  ? null
-                  : () => _delete(entry, store),
-            ),
-          );
-        },
+        builder: (context, snapshot) => FutureBuilder<Qwen3StorageUsage?>(
+          future: qwenUsageFuture,
+          builder: (context, usageSnapshot) {
+            final qwen = snapshot.data;
+            final usage = usageSnapshot.data;
+            final job = _jobs[entry.id];
+            final ready = qwen?.kind == Qwen3ModelStateKind.ready;
+            final unsupported =
+                qwen?.kind == Qwen3ModelStateKind.unsupportedHardware;
+            final installedOnDisk = store?.isDownloaded(entry) ?? false;
+            final installed = ready && installedOnDisk;
+            final path = store?.pathFor(entry);
+            final canSelect =
+                selectable &&
+                store != null &&
+                state != null &&
+                installed &&
+                qwen != null;
+            final selected =
+                installed && state != null && state.modelSpec?.path == path;
+            final canInstall =
+                qwen != null && !unsupported && store != null && state != null;
+            final modelBytes = usage?.modelBytesFor(entry.id) ?? 0;
+            final engineBytes = usage?.engineBytesFor(entry.id) ?? 0;
+            final runtimeBytes = usage?.runtimeBytes ?? 0;
+            final statusOverride = switch (qwen?.kind) {
+              Qwen3ModelStateKind.ready => l10n.modelsQwen3Ready,
+              Qwen3ModelStateKind.needsRebuild => l10n.modelsQwen3NeedsRebuild,
+              Qwen3ModelStateKind.unsupportedHardware =>
+                '${l10n.modelsQwen3NoGpu}: ${qwen!.reason}',
+              _ => null,
+            };
+            final breakdown = usage != null && installedOnDisk
+                ? '${l10n.modelsQwen3UsageBreakdown(_formatBytes(modelBytes), _formatBytes(engineBytes), _formatBytes(runtimeBytes))}\n${l10n.modelsQwen3Hint}'
+                : l10n.modelsQwen3Hint;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: _ModelTile(
+                entry: entry,
+                store: store,
+                job: job,
+                downloadable: qwen != null && !unsupported,
+                canStart: canInstall,
+                selectable: canSelect,
+                selected: selected,
+                busy: state?.engineBusy ?? false,
+                installedOverride: installed,
+                statusOverride: statusOverride,
+                sizeOverride: usage != null && installedOnDisk
+                    ? _formatBytes(usage.totalBytesFor(entry.id))
+                    : null,
+                downloadLabel: l10n.modelsQwen3Install,
+                hint: breakdown,
+                onUse: canSelect
+                    ? () => _adopt(kind, entry, store, state)
+                    : null,
+                onDownload: canInstall
+                    ? () => _startQwenInstall(entry, store)
+                    : null,
+                onCancel: () => _cancelDownload(entry),
+                onDelete: store == null || state == null || !installedOnDisk
+                    ? null
+                    : () => _delete(entry, store),
+              ),
+            );
+          },
+        ),
       );
     }
 
@@ -557,17 +631,86 @@ class _ModelsPageState extends State<ModelsPage> {
         ),
         const SizedBox(height: 12),
       ],
-      _UsageCard(
-        label: l10n.modelsTotalUsage,
-        value: store == null
-            ? l10n.metricUnavailable
-            : _formatBytes(store.diskUsageBytes(entries)),
+      FutureBuilder<Qwen3StorageUsage?>(
+        future: qwenUsageFuture,
+        builder: (context, snapshot) {
+          final qwen = snapshot.data;
+          final value = store == null
+              ? l10n.metricUnavailable
+              : qwen == null
+              ? _formatBytes(store.diskUsageBytes(entries))
+              : _formatBytes(
+                  store.diskUsageBytes(entries.where((e) => !_isQwen(e))) +
+                      qwen.totalBytes,
+                );
+          return _UsageCard(label: l10n.modelsTotalUsage, value: value);
+        },
       ),
       if (asr.isNotEmpty) ...[
         SizedBox(height: windows ? 24 : 16),
         _SectionLabel(l10n.modelsAsrSection),
         SizedBox(height: windows ? 12 : 8),
         ...frameworkTiles(asr, _ModelKind.asr),
+      ],
+      if (windows && hasQwen && qwenUsageFuture != null) ...[
+        const SizedBox(height: 4),
+        FutureBuilder<Qwen3StorageUsage?>(
+          future: qwenUsageFuture,
+          builder: (context, snapshot) {
+            final usage = snapshot.data;
+            if (usage == null || usage.runtimeBytes == 0) {
+              return const SizedBox.shrink();
+            }
+            return AppSurface(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                children: [
+                  AppIcon(
+                    Icons.memory_outlined,
+                    size: 20,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.modelsQwen3RuntimeTitle(
+                            _formatBytes(usage.runtimeBytes),
+                          ),
+                          style: AppViewTheme.of(context).textTheme.bodyMedium,
+                        ),
+                        if (!usage.builderPresent) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            l10n.modelsQwen3BuilderRemoved,
+                            style: AppViewTheme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: scheme.onSurfaceVariant),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (usage.builderPresent) ...[
+                    const SizedBox(width: 12),
+                    ActionButton.secondary(
+                      onPressed: qwenBusy || store == null
+                          ? null
+                          : () => _removeBuilderTools(store, usage),
+                      icon: const AppIcon(Icons.delete_outline, size: 16),
+                      label: Text(
+                        l10n.modelsQwen3BuilderRemove(
+                          _formatBytes(usage.builderBytes),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            );
+          },
+        ),
       ],
       if (vad.isNotEmpty) ...[
         const SizedBox(height: 12),
@@ -721,6 +864,7 @@ class _ModelTile extends StatelessWidget {
     this.statusOverride,
     this.downloadLabel,
     this.hint,
+    this.sizeOverride,
   });
 
   final ModelEntry entry;
@@ -755,6 +899,7 @@ class _ModelTile extends StatelessWidget {
   final String? statusOverride;
   final String? downloadLabel;
   final String? hint;
+  final String? sizeOverride;
 
   @override
   Widget build(BuildContext context) {
@@ -771,10 +916,8 @@ class _ModelTile extends StatelessWidget {
     // catalog's declared size when it has one, and omit it otherwise. Engine,
     // languages and license come straight from the allowlist.
     final size = downloaded ? store!.diskUsageBytes([entry]) : entry.sizeBytes;
-    final sizeSpec = (
-      l10n.modelsSize,
-      size == null ? null : _formatBytes(size),
-    );
+    final sizeText = sizeOverride ?? (size == null ? null : _formatBytes(size));
+    final sizeSpec = (l10n.modelsSize, sizeText);
     final (name, variant) = modelLabel(
       entry.displayName,
       entry.engine,
@@ -922,7 +1065,7 @@ class _ModelTile extends StatelessWidget {
                 ),
               ],
             ),
-            if (variant.isNotEmpty || size != null) ...[
+            if (variant.isNotEmpty || sizeText != null) ...[
               const SizedBox(height: 4),
               DefaultTextStyle.merge(
                 style: theme.textTheme.bodyMedium?.copyWith(

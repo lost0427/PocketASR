@@ -560,5 +560,18 @@
   "modelsQwen3Building": "Building TensorRT engine for this GPU",
   "modelsQwen3Verifying": "Verifying installation",
   "modelsQwen3Ready": "Ready",
-  "modelsQwen3NeedsRebuild": "Needs rebuild for this GPU or runtime"
+  "modelsQwen3NeedsRebuild": "Needs rebuild for this GPU or runtime",
+  "modelsQwen3DeleteConfirmBody": "{name} will be removed with its model files and GPU engines. The shared runtime is kept for other Qwen models.",
+  "@modelsQwen3DeleteConfirmBody": {"placeholders": {"name": {"type": "String"}}},
+  "modelsQwen3UsageBreakdown": "Model {model} · Engines {engine} · Shared runtime {runtime}",
+  "@modelsQwen3UsageBreakdown": {"placeholders": {"model": {"type": "String"}, "engine": {"type": "String"}, "runtime": {"type": "String"}}},
+  "modelsQwen3RuntimeTitle": "Qwen3 TensorRT shared runtime ({size})",
+  "@modelsQwen3RuntimeTitle": {"placeholders": {"size": {"type": "String"}}},
+  "modelsQwen3BuilderRemove": "Remove engine builder ({size})",
+  "@modelsQwen3BuilderRemove": {"placeholders": {"size": {"type": "String"}}},
+  "modelsQwen3BuilderRemoveShort": "Remove builder",
+  "modelsQwen3BuilderRemoved": "Engine builder removed. Installing or rebuilding a Qwen model downloads the runtime again.",
+  "modelsQwen3BuilderConfirmTitle": "Remove engine builder?",
+  "modelsQwen3BuilderConfirmBody": "Frees {size}. Installed models and engines keep working. Installing or rebuilding a Qwen model downloads the runtime package again.",
+  "@modelsQwen3BuilderConfirmBody": {"placeholders": {"size": {"type": "String"}}}
 }

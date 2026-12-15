@@ -70,6 +70,38 @@ class Qwen3ModelState {
 typedef Qwen3AssetLoader = Future<String> Function();
 typedef Qwen3CancelCheck = bool Function();
 
+/// Actual on-disk footprint of the Windows Qwen3 engine. Shared runtime bytes
+/// are stored once; per-model getters expose only model weights and engines.
+class Qwen3StorageUsage {
+  const Qwen3StorageUsage({
+    required this.modelBytesById,
+    required this.engineBytesById,
+    required this.totalModelBytes,
+    required this.totalEngineBytes,
+    required this.runtimeBytes,
+    required this.builderBytes,
+    required this.cacheBytes,
+  });
+
+  final Map<String, int> modelBytesById;
+  final Map<String, int> engineBytesById;
+  final int totalModelBytes;
+  final int totalEngineBytes;
+  final int runtimeBytes;
+  final int builderBytes;
+  final int cacheBytes;
+
+  int get totalBytes =>
+      totalModelBytes + totalEngineBytes + runtimeBytes + cacheBytes;
+  int get inferenceRuntimeBytes => runtimeBytes - builderBytes;
+  bool get builderPresent => builderBytes > 0;
+
+  int modelBytesFor(String modelId) => modelBytesById[modelId] ?? 0;
+  int engineBytesFor(String modelId) => engineBytesById[modelId] ?? 0;
+  int totalBytesFor(String modelId) =>
+      modelBytesFor(modelId) + engineBytesFor(modelId) + runtimeBytes;
+}
+
 /// Installs one runnable Qwen3 TensorRT bundle:
 ///
 /// 1. select the runtime archive for the detected GPU architecture,
@@ -194,17 +226,17 @@ class Qwen3Installer {
     String modelId, {
     void Function(Qwen3InstallProgress progress)? onProgress,
     Future<void>? cancel,
-  }) {
-    final completer = Completer<Qwen3ModelState>();
+  }) => _locked(() => _installSerialized(modelId, onProgress, cancel));
+
+  static Future<T> _locked<T>(Future<T> Function() action) {
+    final completer = Completer<T>();
     final previous = _installTail;
     final turn = Completer<void>();
     _installTail = turn.future;
     unawaited(() async {
       await previous;
       try {
-        completer.complete(
-          await _installSerialized(modelId, onProgress, cancel),
-        );
+        completer.complete(await action());
       } catch (error, stack) {
         completer.completeError(error, stack);
       } finally {
@@ -310,24 +342,46 @@ class Qwen3Installer {
 
       // ---------------------------------------------------------------
       // 1. Prebuilt runtime (download + checksum + unpack) unless present.
+      // A removed engine builder is restored without replacing inference DLLs.
       // ---------------------------------------------------------------
-      if (!await _runtimeLooksReady(runtimeDir)) {
+      void runtimeProgress(int received) => report(
+        isCancelled()
+            ? Qwen3InstallPhase.preparing
+            : Qwen3InstallPhase.downloadingRuntime,
+        received: received,
+        total: archive.sizeBytes,
+        detail: 'runtime ${runtime.id} $architecture',
+      );
+      final inferenceReady = await _runtimeInferenceReady(runtimeDir);
+      final builderReady =
+          inferenceReady && await _runtimeBuilderReady(runtimeDir);
+      if (!inferenceReady) {
         checkCancelled();
-        await _prepareRuntime(
+        await _stageRuntime(
           archive: archive,
           architecture: architecture,
-          runtimeDir: runtimeDir,
           stagingRuntime: stagingRuntime,
           isCancelled: isCancelled,
-          onProgress: (received) => report(
-            isCancelled()
-                ? Qwen3InstallPhase.preparing
-                : Qwen3InstallPhase.downloadingRuntime,
-            received: received,
-            total: archive.sizeBytes,
-            detail: 'runtime ${runtime.id} $architecture',
-          ),
+          onProgress: runtimeProgress,
         );
+        await runtimeDir.parent.create(recursive: true);
+        if (await runtimeDir.exists()) await runtimeDir.delete(recursive: true);
+        await stagingRuntime.rename(runtimeDir.path);
+      } else if (!builderReady) {
+        checkCancelled();
+        await _stageRuntime(
+          archive: archive,
+          architecture: architecture,
+          stagingRuntime: stagingRuntime,
+          isCancelled: isCancelled,
+          onProgress: runtimeProgress,
+        );
+        await _copyBuilderFiles(stagingRuntime, runtimeDir, isCancelled);
+        if (!await _runtimeBuilderReady(runtimeDir)) {
+          throw const Qwen3InstallException(
+            'The Qwen3 engine builder could not be restored.',
+          );
+        }
       } else {
         report(Qwen3InstallPhase.preparing, detail: 'runtime already present');
       }
@@ -526,7 +580,7 @@ class Qwen3Installer {
     }
   }
 
-  Future<void> delete(String modelId) async {
+  Future<void> delete(String modelId) => _locked(() async {
     Future<void> remove(String path) async {
       final dir = Directory(path);
       if (await dir.exists()) await dir.delete(recursive: true);
@@ -534,6 +588,98 @@ class Qwen3Installer {
 
     await remove(paths.bundleDir(modelId));
     await remove(paths.engineRootForModel(modelId));
+  });
+
+  Qwen3StorageUsage usage() {
+    final sep = _sep();
+    final modelBytes = <String, int>{};
+    for (final model in manifest.models) {
+      modelBytes[model.id] = _directoryBytes(paths.bundleDir(model.id));
+    }
+    final engineBytes = <String, int>{};
+    final engineRoot = Directory('${paths.root}${sep}engines');
+    if (engineRoot.existsSync()) {
+      for (final item in engineRoot.listSync(followLinks: false)) {
+        if (item is Directory) {
+          engineBytes[_baseName(item.path)] = _directoryBytes(item.path);
+        }
+      }
+    }
+    var runtimeBytes = 0;
+    var builderBytes = 0;
+    final runtimeRoot = Directory('${paths.root}${sep}runtimes');
+    if (runtimeRoot.existsSync()) {
+      for (final item in runtimeRoot.listSync(
+        recursive: true,
+        followLinks: false,
+      )) {
+        if (item is! File) continue;
+        final length = item.lengthSync();
+        runtimeBytes += length;
+        if (_isBuilderFile(item.path)) builderBytes += length;
+      }
+    }
+    return Qwen3StorageUsage(
+      modelBytesById: modelBytes,
+      engineBytesById: engineBytes,
+      totalModelBytes: modelBytes.values.fold(0, (sum, value) => sum + value),
+      totalEngineBytes: engineBytes.values.fold(0, (sum, value) => sum + value),
+      runtimeBytes: runtimeBytes,
+      builderBytes: builderBytes,
+      cacheBytes:
+          _directoryBytes(paths.downloads) + _directoryBytes(paths.staging),
+    );
+  }
+
+  /// Removes `build-engine.exe` and TensorRT builder resources for every
+  /// installed runtime. Models, engines and inference DLLs are untouched.
+  Future<int> deleteBuilderTools() => _locked(() async {
+    if (!isWindows) return 0;
+    final runtimeRoot = Directory('${paths.root}${_sep()}runtimes');
+    if (!runtimeRoot.existsSync()) return 0;
+    var freed = 0;
+    for (final item in runtimeRoot.listSync(
+      recursive: true,
+      followLinks: false,
+    )) {
+      if (item is File && _isBuilderFile(item.path)) {
+        final length = item.lengthSync();
+        await item.delete();
+        freed += length;
+      }
+    }
+    return freed;
+  });
+
+  static int _directoryBytes(String path) {
+    final dir = Directory(path);
+    if (!dir.existsSync()) return 0;
+    var total = 0;
+    for (final item in dir.listSync(recursive: true, followLinks: false)) {
+      if (item is File) total += item.lengthSync();
+    }
+    return total;
+  }
+
+  static String _baseName(String path) =>
+      path.split(Platform.pathSeparator).last;
+
+  static bool _isBuilderFile(String path) {
+    final name = _baseName(path);
+    return name == 'build-engine.exe' ||
+        RegExp(r'^nvinfer_builder_resource_.*_11\.dll$').hasMatch(name);
+  }
+
+  bool _builderResourceExists(Directory runtimeDir) {
+    if (!runtimeDir.existsSync()) return false;
+    return runtimeDir
+        .listSync(followLinks: false)
+        .any(
+          (item) =>
+              item is File &&
+              _baseName(item.path).startsWith('nvinfer_builder_resource_') &&
+              _baseName(item.path).endsWith('_11.dll'),
+        );
   }
 
   String? _localRuntimeDir(String architecture) {
@@ -554,26 +700,33 @@ class Qwen3Installer {
     return '$root${_sep()}build${_sep()}$modelId${_sep()}$fileName';
   }
 
-  Future<bool> _runtimeLooksReady(Directory runtimeDir) async {
+  Future<bool> _runtimeInferenceReady(Directory runtimeDir) async {
     final sep = _sep();
     return File('${runtimeDir.path}${sep}qwen3-asr-native.exe').existsSync() &&
-        File('${runtimeDir.path}${sep}build-engine.exe').existsSync() &&
         File('${runtimeDir.path}${sep}assets${sep}tokenizer.bin')
             .existsSync() &&
         File('${runtimeDir.path}${sep}assets${sep}mel.bin').existsSync();
   }
 
-  Future<void> _prepareRuntime({
+  Future<bool> _runtimeBuilderReady(Directory runtimeDir) async {
+    if (!runtimeDir.existsSync() ||
+        !await _runtimeInferenceReady(runtimeDir) ||
+        !File('${runtimeDir.path}${_sep()}build-engine.exe').existsSync()) {
+      return false;
+    }
+    return _builderResourceExists(runtimeDir);
+  }
+
+  Future<void> _stageRuntime({
     required Qwen3RuntimeArchive archive,
     required String architecture,
-    required Directory runtimeDir,
     required Directory stagingRuntime,
     required Qwen3CancelCheck isCancelled,
     required void Function(int received) onProgress,
   }) async {
     final sep = _sep();
     final localDir = _localRuntimeDir(architecture);
-    if (localDir != null && await _runtimeLooksReady(Directory(localDir))) {
+    if (localDir != null && await _runtimeBuilderReady(Directory(localDir))) {
       await _copyDirectory(Directory(localDir), stagingRuntime, isCancelled);
     } else {
       final zip = File(
@@ -591,15 +744,27 @@ class Qwen3Installer {
       await stagingRuntime.create(recursive: true);
       await _extractZip(zip, stagingRuntime, isCancelled);
     }
-    if (!await _runtimeLooksReady(stagingRuntime)) {
+    if (!await _runtimeBuilderReady(stagingRuntime)) {
       throw const Qwen3InstallException(
-        'The Qwen3 runtime archive did not contain the expected executables '
-        'and assets.',
+        'The Qwen3 runtime archive did not contain the expected executables, '
+        'engine builder and assets.',
       );
     }
-    await runtimeDir.parent.create(recursive: true);
-    if (await runtimeDir.exists()) await runtimeDir.delete(recursive: true);
-    await stagingRuntime.rename(runtimeDir.path);
+  }
+
+  Future<void> _copyBuilderFiles(
+    Directory stagingRuntime,
+    Directory runtimeDir,
+    Qwen3CancelCheck isCancelled,
+  ) async {
+    await runtimeDir.create(recursive: true);
+    for (final item in stagingRuntime.listSync(followLinks: false)) {
+      if (isCancelled()) {
+        throw const Qwen3InstallException('Installation cancelled.');
+      }
+      if (item is! File || !_isBuilderFile(item.path)) continue;
+      await item.copy('${runtimeDir.path}${_sep()}${_baseName(item.path)}');
+    }
   }
 
   Future<void> _materializeFile({

@@ -449,5 +449,18 @@
   "modelsQwen3Building": "为当前显卡构造 TensorRT 引擎",
   "modelsQwen3Verifying": "验证安装",
   "modelsQwen3Ready": "已就绪",
-  "modelsQwen3NeedsRebuild": "需要为当前显卡或运行时重新构造"
+  "modelsQwen3NeedsRebuild": "需要为当前显卡或运行时重新构造",
+  "modelsQwen3DeleteConfirmBody": "将删除 {name} 的模型文件和显卡 engine，共享运行时保留供其他 Qwen 模型使用。",
+  "@modelsQwen3DeleteConfirmBody": {"placeholders": {"name": {"type": "String"}}},
+  "modelsQwen3UsageBreakdown": "模型 {model} · 引擎 {engine} · 共享运行时 {runtime}",
+  "@modelsQwen3UsageBreakdown": {"placeholders": {"model": {"type": "String"}, "engine": {"type": "String"}, "runtime": {"type": "String"}}},
+  "modelsQwen3RuntimeTitle": "Qwen3 TensorRT 共享运行时（{size}）",
+  "@modelsQwen3RuntimeTitle": {"placeholders": {"size": {"type": "String"}}},
+  "modelsQwen3BuilderRemove": "删除 engine 构造工具（{size}）",
+  "@modelsQwen3BuilderRemove": {"placeholders": {"size": {"type": "String"}}},
+  "modelsQwen3BuilderRemoveShort": "删除构造工具",
+  "modelsQwen3BuilderRemoved": "engine 构造工具已删除。安装或重建 Qwen 模型时会重新下载运行时。",
+  "modelsQwen3BuilderConfirmTitle": "删除 engine 构造工具？",
+  "modelsQwen3BuilderConfirmBody": "将释放 {size}，已安装的模型和 engine 可继续使用；安装或重建 Qwen 模型时会重新下载运行时包。",
+  "@modelsQwen3BuilderConfirmBody": {"placeholders": {"size": {"type": "String"}}}
 }

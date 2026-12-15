@@ -2745,6 +2745,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Needs rebuild for this GPU or runtime'**
   String get modelsQwen3NeedsRebuild;
+
+  /// No description provided for @modelsQwen3DeleteConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will be removed with its model files and GPU engines. The shared runtime is kept for other Qwen models.'**
+  String modelsQwen3DeleteConfirmBody(String name);
+
+  /// No description provided for @modelsQwen3UsageBreakdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Model {model} · Engines {engine} · Shared runtime {runtime}'**
+  String modelsQwen3UsageBreakdown(String model, String engine, String runtime);
+
+  /// No description provided for @modelsQwen3RuntimeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Qwen3 TensorRT shared runtime ({size})'**
+  String modelsQwen3RuntimeTitle(String size);
+
+  /// No description provided for @modelsQwen3BuilderRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove engine builder ({size})'**
+  String modelsQwen3BuilderRemove(String size);
+
+  /// No description provided for @modelsQwen3BuilderRemoveShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove builder'**
+  String get modelsQwen3BuilderRemoveShort;
+
+  /// No description provided for @modelsQwen3BuilderRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Engine builder removed. Installing or rebuilding a Qwen model downloads the runtime again.'**
+  String get modelsQwen3BuilderRemoved;
+
+  /// No description provided for @modelsQwen3BuilderConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove engine builder?'**
+  String get modelsQwen3BuilderConfirmTitle;
+
+  /// No description provided for @modelsQwen3BuilderConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Frees {size}. Installed models and engines keep working. Installing or rebuilding a Qwen model downloads the runtime package again.'**
+  String modelsQwen3BuilderConfirmBody(String size);
 }
 
 class _AppLocalizationsDelegate
