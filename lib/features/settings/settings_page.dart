@@ -29,7 +29,7 @@ import 'appearance_settings.dart';
 import 'settings_choice.dart';
 
 /// Version shown in About. Keep in step with `pubspec.yaml` (`version:`).
-const String settingsAppVersion = '1.3.0';
+const String settingsAppVersion = '1.3.1';
 
 /// Settings tab: appearance, language, the active downloaded model, CPU thread
 /// count and — on Android only — the decoder preference.
