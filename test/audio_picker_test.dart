@@ -39,6 +39,26 @@ void main() {
     },
   );
 
+  test('desktop picker accepts common audio and video containers', () {
+    final group = AudioPicker.mediaTypes('Audio or video');
+    expect(group.label, 'Audio or video');
+    expect(
+      group.extensions,
+      containsAll([
+        'wav',
+        'm4a',
+        'mp3',
+        'flac',
+        'mp4',
+        'mkv',
+        'mov',
+        'webm',
+        'avi',
+        'm4v',
+      ]),
+    );
+  });
+
   test('Android multiple selection preserves URI and display name', () async {
     mock(
       (call) async => [

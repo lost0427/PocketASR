@@ -487,7 +487,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Choose audio file').first);
+      await tester.tap(find.text('Choose audio or video file').first);
       await tester.pumpAndSettle();
 
       // Preview runs real VAD and shows the windows it found — no ASR at all.
@@ -533,7 +533,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Choose audio file').first);
+      await tester.tap(find.text('Choose audio or video file').first);
       await tester.pumpAndSettle();
 
       expect(

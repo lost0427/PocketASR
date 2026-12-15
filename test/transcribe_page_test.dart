@@ -355,7 +355,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Pick the audio; the model is the catalog selection in shared state.
-    await tester.tap(find.text('Choose audio file').first);
+    await tester.tap(find.text('Choose audio or video file').first);
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Start transcription'));
@@ -391,7 +391,7 @@ void main() {
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Choose audio file').first);
+    await tester.tap(find.text('Choose audio or video file').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
@@ -458,7 +458,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Choose audio file').first);
+    await tester.tap(find.text('Choose audio or video file').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start transcription'));
     await tester.pumpAndSettle();
@@ -505,7 +505,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Both an audio and a model are chosen, yet the selection still cannot run.
-    await tester.tap(find.text('Choose audio file').first);
+    await tester.tap(find.text('Choose audio or video file').first);
     await tester.pumpAndSettle();
 
     expect(find.textContaining('model bundle is incomplete'), findsOneWidget);
@@ -581,7 +581,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Choose audio file').first);
+    await tester.tap(find.text('Choose audio or video file').first);
     await tester.pumpAndSettle();
 
     // The bundle carries its decoder, so it is not blocked.
@@ -627,7 +627,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Choose audio file').first);
+    await tester.tap(find.text('Choose audio or video file').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start transcription'));
     await tester.pump();
@@ -686,7 +686,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Choose audio file').first);
+    await tester.tap(find.text('Choose audio or video file').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start transcription'));
     await tester.pump();
@@ -736,7 +736,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Choose audio file').first);
+    await tester.tap(find.text('Choose audio or video file').first);
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Preview'));

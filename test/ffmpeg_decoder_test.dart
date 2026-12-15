@@ -38,6 +38,60 @@ void main() {
           }
           expect(peak, greaterThan(0.01));
         }
+        // A video container is accepted directly: FFmpeg discards the picture
+        // and decodes the first audio track into the same 16 kHz mono PCM.
+        final video = '${dir.path}/clip with audio.mp4';
+        final madeVideo = await Process.run(executable!, [
+          '-v',
+          'error',
+          '-f',
+          'lavfi',
+          '-i',
+          'color=c=black:s=160x120:d=1:r=10',
+          '-f',
+          'lavfi',
+          '-i',
+          'sine=frequency=660:duration=1',
+          '-shortest',
+          '-c:v',
+          'mpeg4',
+          '-c:a',
+          'aac',
+          '-y',
+          video,
+        ]);
+        expect(madeVideo.exitCode, 0, reason: madeVideo.stderr.toString());
+        final videoPcm = await decodeWithFfmpeg(
+          video,
+          '${dir.path}/video.f32',
+          executable: executable,
+        );
+        expect(videoPcm.count, inInclusiveRange(15000, 18000));
+
+        final silentVideo = '${dir.path}/video without audio.mp4';
+        final madeSilent = await Process.run(executable, [
+          '-v',
+          'error',
+          '-f',
+          'lavfi',
+          '-i',
+          'color=c=black:s=160x120:d=1:r=10',
+          '-c:v',
+          'mpeg4',
+          '-an',
+          '-y',
+          silentVideo,
+        ]);
+        expect(madeSilent.exitCode, 0, reason: madeSilent.stderr.toString());
+        await expectLater(
+          decodeWithFfmpeg(
+            silentVideo,
+            '${dir.path}/no-audio.f32',
+            executable: executable,
+          ),
+          throwsA(isA<ProcessException>()),
+        );
+
         await expectLater(
           decodeWithFfmpeg(
             '${dir.path}/missing.mp3',
