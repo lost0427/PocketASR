@@ -7,6 +7,13 @@ const audioPickerChannel = MethodChannel('pocket_asr/audio_picker');
 
 bool _isAndroid() => Platform.isAndroid;
 
+/// Media kind requested from the Android system picker.
+///
+/// Android opens separate `audio/*` and `video/*` documents providers; a
+/// mixed MIME filter is not honoured by every OEM picker. Desktop ignores this
+/// and offers one combined media picker.
+enum MediaPickKind { audio, video }
+
 class PickedAudio {
   const PickedAudio({required this.source, required this.name, this.size});
 
@@ -25,9 +32,14 @@ class AudioPicker {
   final MethodChannel channel;
   final bool Function() usesUriPicker;
 
-  Future<PickedAudio?> pickOne({String typeLabel = 'Media'}) async {
+  Future<PickedAudio?> pickOne({
+    String typeLabel = 'Media',
+    MediaPickKind? kind,
+  }) async {
     if (usesUriPicker()) {
-      final result = await channel.invokeMethod<Object?>('pickAudio');
+      final result = await channel.invokeMethod<Object?>('pickMedia', {
+        'kind': kind?.name ?? 'any',
+      });
       return result == null ? null : _fromNative(result);
     }
     final file = await openFile(acceptedTypeGroups: [mediaTypes(typeLabel)]);
@@ -36,9 +48,14 @@ class AudioPicker {
         : PickedAudio(source: file.path, name: file.name);
   }
 
-  Future<List<PickedAudio>> pickMany({String typeLabel = 'Media'}) async {
+  Future<List<PickedAudio>> pickMany({
+    String typeLabel = 'Media',
+    MediaPickKind? kind,
+  }) async {
     if (usesUriPicker()) {
-      final result = await channel.invokeMethod<Object?>('pickAudios');
+      final result = await channel.invokeMethod<Object?>('pickMedias', {
+        'kind': kind?.name ?? 'any',
+      });
       if (result is! List) {
         throw const FormatException('Invalid Android media picker response');
       }

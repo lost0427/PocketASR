@@ -13,6 +13,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../app/app_state.dart';
 import '../../app/desktop_widgets.dart';
 import '../../core/audio/audio_picker.dart';
+import '../media/media_picker_ui.dart';
 import '../../core/audio/audio_source.dart';
 import '../../core/text/token_counter.dart';
 import '../../engine/asr_engine.dart';
@@ -190,7 +191,8 @@ class _BenchPageState extends State<BenchPage> {
     final injectedPicker = widget.pickAudio;
     final PickedAudio? audio;
     if (injectedPicker == null) {
-      audio = await const AudioPicker().pickOne(
+      audio = await pickMediaOne(
+        context,
         typeLabel: AppLocalizations.of(context).fileTypeMedia,
       );
     } else {

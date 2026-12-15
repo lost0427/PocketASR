@@ -21,28 +21,6 @@ class AudioPickerChannel(
 
         private const val PICK_ONE = 7101
         private const val PICK_MANY = 7102
-
-        // ACTION_OPEN_DOCUMENT accepts one base MIME type, so use `*/*` and
-        // narrow it with EXTRA_MIME_TYPES. Video containers are selectable;
-        // AudioDecodeChannel selects their first audio track via MediaExtractor.
-        private val MIME_TYPES = arrayOf(
-            "audio/wav",
-            "audio/x-wav",
-            "audio/mpeg",
-            "audio/mp4",
-            "audio/flac",
-            "audio/x-flac",
-            "audio/aac",
-            "audio/ogg",
-            "video/mp4",
-            "video/x-matroska",
-            "video/quicktime",
-            "video/webm",
-            "video/x-msvideo",
-            "video/x-m4v",
-            "video/3gpp",
-            "video/mp2t",
-        )
     }
 
     private val channel = MethodChannel(messenger, NAME)
@@ -79,12 +57,18 @@ class AudioPickerChannel(
             return
         }
         val request = when (call.method) {
-            "pickAudio" -> PICK_ONE
-            "pickAudios" -> PICK_MANY
+            "pickMedia" -> PICK_ONE
+            "pickMedias" -> PICK_MANY
             else -> {
                 result.notImplemented()
                 return
             }
+        }
+        val kind = call.argument<String>("kind") ?: "any"
+        val mimeType = when (kind) {
+            "audio" -> "audio/*"
+            "video" -> "video/*"
+            else -> "*/*"
         }
         if (pending != null) {
             result.error("picker_busy", "A media picker is already open", null)
@@ -96,8 +80,7 @@ class AudioPickerChannel(
         try {
             val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
-                type = "*/*"
-                putExtra(Intent.EXTRA_MIME_TYPES, MIME_TYPES)
+                type = mimeType
                 putExtra(Intent.EXTRA_ALLOW_MULTIPLE, request == PICK_MANY)
                 addFlags(
                     Intent.FLAG_GRANT_READ_URI_PERMISSION or

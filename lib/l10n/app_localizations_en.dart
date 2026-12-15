@@ -226,7 +226,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fileTypeAudio => 'Audio';
 
   @override
+  String get fileTypeVideo => 'Video';
+
+  @override
   String get fileTypeMedia => 'Audio or video';
+
+  @override
+  String get mediaPickTitle => 'Choose media type';
 
   @override
   String get transcribePickerUnavailable => 'File picking is not wired up yet.';

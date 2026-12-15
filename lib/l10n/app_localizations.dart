@@ -514,11 +514,23 @@ abstract class AppLocalizations {
   /// **'Audio'**
   String get fileTypeAudio;
 
+  /// No description provided for @fileTypeVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get fileTypeVideo;
+
   /// No description provided for @fileTypeMedia.
   ///
   /// In en, this message translates to:
   /// **'Audio or video'**
   String get fileTypeMedia;
+
+  /// No description provided for @mediaPickTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose media type'**
+  String get mediaPickTitle;
 
   /// No description provided for @transcribePickerUnavailable.
   ///

@@ -223,7 +223,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get fileTypeAudio => '音频';
 
   @override
+  String get fileTypeVideo => '视频';
+
+  @override
   String get fileTypeMedia => '音频或视频';
+
+  @override
+  String get mediaPickTitle => '选择媒体类型';
 
   @override
   String get transcribePickerUnavailable => '文件选择功能尚未接入。';

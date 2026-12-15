@@ -13,7 +13,7 @@ import '../../engine/asr_engine.dart';
 import '../../engine/system_metrics.dart';
 import '../../app/app_state.dart';
 import '../../data/transcript_repo.dart';
-import '../../core/audio/audio_picker.dart';
+import '../media/media_picker_ui.dart';
 import '../../core/audio/audio_source.dart';
 import '../../core/audio/pcm_file.dart';
 import '../../core/text/token_counter.dart';
@@ -191,9 +191,7 @@ class _TranscribePageState extends State<TranscribePage> {
   Future<void> _pickFile() async {
     if (_running) return; // a run owns the current file
     final l10n = AppLocalizations.of(context);
-    final file = await const AudioPicker().pickOne(
-      typeLabel: l10n.fileTypeMedia,
-    );
+    final file = await pickMediaOne(context, typeLabel: l10n.fileTypeMedia);
     if (!mounted || file == null) return;
     setState(() {
       _filePath = file.source;

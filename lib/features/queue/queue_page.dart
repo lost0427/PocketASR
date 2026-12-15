@@ -9,7 +9,7 @@ import '../../app/theme.dart';
 import '../../app/components.dart';
 
 import '../../app/app_state.dart';
-import '../../core/audio/audio_picker.dart';
+import '../media/media_picker_ui.dart';
 import '../../core/audio/audio_source.dart';
 import '../../engine/asr_engine.dart';
 import '../../data/transcript_repo.dart';
@@ -99,9 +99,7 @@ class _QueuePageState extends State<QueuePage> {
   Future<void> _add() async {
     if (_running || _sending) return;
     final l10n = AppLocalizations.of(context);
-    final files = await const AudioPicker().pickMany(
-      typeLabel: l10n.fileTypeMedia,
-    );
+    final files = await pickMediaMany(context, typeLabel: l10n.fileTypeMedia);
     if (!mounted) return;
     if (files.isEmpty) return;
     setState(() {
