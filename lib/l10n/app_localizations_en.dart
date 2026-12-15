@@ -1431,4 +1431,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get historySelectPrompt => 'Select a transcript';
+
+  @override
+  String get modelQwen3WindowsOnly =>
+      'Qwen3 TensorRT is available on Windows only.';
+
+  @override
+  String get modelsQwen3Hint =>
+      'Downloads the prebuilt runtime and builds the TensorRT engine once for this GPU. Later transcriptions reuse the installed files.';
+
+  @override
+  String get modelsQwen3NoGpu => 'No supported NVIDIA GPU';
+
+  @override
+  String get modelsQwen3Install => 'Install';
+
+  @override
+  String get modelsQwen3Preparing => 'Preparing';
+
+  @override
+  String get modelsQwen3DownloadingRuntime => 'Downloading runtime';
+
+  @override
+  String get modelsQwen3DownloadingModel => 'Downloading model files';
+
+  @override
+  String get modelsQwen3Building => 'Building TensorRT engine for this GPU';
+
+  @override
+  String get modelsQwen3Verifying => 'Verifying installation';
+
+  @override
+  String get modelsQwen3Ready => 'Ready';
+
+  @override
+  String get modelsQwen3NeedsRebuild => 'Needs rebuild for this GPU or runtime';
 }

@@ -1359,4 +1359,38 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get historySelectPrompt => '从左侧选择一条记录';
+
+  @override
+  String get modelQwen3WindowsOnly => 'Qwen3 TensorRT 仅支持 Windows。';
+
+  @override
+  String get modelsQwen3Hint =>
+      '下载预编译运行时，并为当前显卡在本机构造一次 TensorRT 引擎。后续转写直接复用已安装文件。';
+
+  @override
+  String get modelsQwen3NoGpu => '没有可用的 NVIDIA 显卡';
+
+  @override
+  String get modelsQwen3Install => '安装';
+
+  @override
+  String get modelsQwen3Preparing => '准备中';
+
+  @override
+  String get modelsQwen3DownloadingRuntime => '下载运行时';
+
+  @override
+  String get modelsQwen3DownloadingModel => '下载模型文件';
+
+  @override
+  String get modelsQwen3Building => '为当前显卡构造 TensorRT 引擎';
+
+  @override
+  String get modelsQwen3Verifying => '验证安装';
+
+  @override
+  String get modelsQwen3Ready => '已就绪';
+
+  @override
+  String get modelsQwen3NeedsRebuild => '需要为当前显卡或运行时重新构造';
 }

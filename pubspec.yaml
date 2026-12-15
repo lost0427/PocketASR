@@ -45,6 +45,7 @@ flutter:
   generate: true
   assets:
     - assets/model_allowlist.json
+    - assets/qwen3_tensorrt_manifest.json
     - assets/sherpa_mnn_licenses/NOTICE.txt
     - assets/sherpa_mnn_licenses/apache-2.0-sherpa-kaldi.txt
     - assets/sherpa_mnn_licenses/sherpa_mnn_NOTICE.txt

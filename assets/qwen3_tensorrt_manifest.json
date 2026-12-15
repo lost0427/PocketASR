@@ -1,0 +1,297 @@
+{
+  "schemaVersion": 1,
+  "runtime": {
+    "id": "native-v1.0.2",
+    "tensorrt": "11.4.0.106",
+    "cuda": "12.8",
+    "adapterProtocol": 1,
+    "minVramBytes": 8589934592,
+    "architectures": {
+      "sm75": {
+        "url": "https://github.com/lost0427/Qwen3-ASR-TensorRT/releases/download/native-v1.0.2/qwen3-asr-build-engine-native-v1.0.2-sm75.zip",
+        "sizeBytes": 420156596,
+        "sha256": "aaaa215c6b020a9067da47c88fa5ec72f5971d260fcfe65f1d5a4787a844dfb1"
+      },
+      "sm80": {
+        "url": "https://github.com/lost0427/Qwen3-ASR-TensorRT/releases/download/native-v1.0.2/qwen3-asr-build-engine-native-v1.0.2-sm80.zip",
+        "sizeBytes": 511682490,
+        "sha256": "1c3abc370f17c3c94d3cfb912a571714e079015113139c09111341b4adae33c3"
+      },
+      "sm86": {
+        "url": "https://github.com/lost0427/Qwen3-ASR-TensorRT/releases/download/native-v1.0.2/qwen3-asr-build-engine-native-v1.0.2-sm86.zip",
+        "sizeBytes": 496889987,
+        "sha256": "a992c0e15dc69642420ec016a2ddbe1272d23d7f766796517926e5db36ebc7ac"
+      },
+      "sm89": {
+        "url": "https://github.com/lost0427/Qwen3-ASR-TensorRT/releases/download/native-v1.0.2/qwen3-asr-build-engine-native-v1.0.2-sm89.zip",
+        "sizeBytes": 508642132,
+        "sha256": "a3d7487ed809507b0c6dfc2ebaf4c233edba59974609e6a8c7a2c100a52fdb13"
+      },
+      "sm90": {
+        "url": "https://github.com/lost0427/Qwen3-ASR-TensorRT/releases/download/native-v1.0.2/qwen3-asr-build-engine-native-v1.0.2-sm90.zip",
+        "sizeBytes": 900935949,
+        "sha256": "bef27d80eff2eb42d4d9ef7951b211a80ac90e4f29cc93ddb7c80ba5772ed876"
+      },
+      "sm100": {
+        "url": "https://github.com/lost0427/Qwen3-ASR-TensorRT/releases/download/native-v1.0.2/qwen3-asr-build-engine-native-v1.0.2-sm100.zip",
+        "sizeBytes": 660705032,
+        "sha256": "0a89d523349bbd21f51f68064f8c854cb7a191b1234252437c382b0d09f06323"
+      },
+      "sm120": {
+        "url": "https://github.com/lost0427/Qwen3-ASR-TensorRT/releases/download/native-v1.0.2/qwen3-asr-build-engine-native-v1.0.2-sm120.zip",
+        "sizeBytes": 626741662,
+        "sha256": "27c7877ec6b3c4335fa201d37895f3b9eeba16337c1b1569fc6e53bbab648973"
+      }
+    }
+  },
+  "models": [
+    {
+      "id": "qwen3-asr-0.6b-tensorrt-w4a16",
+      "displayName": "Qwen3-ASR 0.6B TensorRT W4A16 INT4",
+      "parameters": 600000000,
+      "hfRevision": {
+        "encoder": "d2a4887ea36669bd66edb0a9654542da1ba5a030",
+        "decoder": "4bcfeb54e02ef8ab124d6180ea147a8c6b110218"
+      },
+      "build": {
+        "maxFrames": 3600,
+        "maxSeq": 512,
+        "optSeq": 256
+      },
+      "files": [
+        {
+          "role": "model-runtime",
+          "sourceName": "model.safetensors",
+          "fileName": "model.safetensors",
+          "url": "https://huggingface.co/Retrieve0/Qwen3-ASR-0.6B-W4A16-Decoder-INT4/resolve/4bcfeb54e02ef8ab124d6180ea147a8c6b110218/model.safetensors",
+          "sizeBytes": 646569688,
+          "sha256": "1609c22e99647e8d0c9757fdd33e75bde642c51a00f485199065b3b11bae8c69"
+        },
+        {
+          "role": "model-runtime",
+          "sourceName": "config.json",
+          "fileName": "config.json",
+          "url": "https://huggingface.co/Retrieve0/Qwen3-ASR-0.6B-W4A16-Decoder-INT4/resolve/4bcfeb54e02ef8ab124d6180ea147a8c6b110218/config.json",
+          "sizeBytes": 2539,
+          "sha256": "a00fbf283e5d51ce8aab13c4ebb5ad9edf4608e543294d4e7b8c41a1f67cbeec"
+        },
+        {
+          "role": "model-runtime",
+          "sourceName": "generation_config.json",
+          "fileName": "generation_config.json",
+          "url": "https://huggingface.co/Retrieve0/Qwen3-ASR-0.6B-W4A16-Decoder-INT4/resolve/4bcfeb54e02ef8ab124d6180ea147a8c6b110218/generation_config.json",
+          "sizeBytes": 165,
+          "sha256": "9939fc9388b79bd70757f938b87381e817173d6a6158f5af6506c0b73e775c3c"
+        },
+        {
+          "role": "model-runtime",
+          "sourceName": "processor_config.json",
+          "fileName": "processor_config.json",
+          "url": "https://huggingface.co/Retrieve0/Qwen3-ASR-0.6B-W4A16-Decoder-INT4/resolve/4bcfeb54e02ef8ab124d6180ea147a8c6b110218/processor_config.json",
+          "sizeBytes": 487,
+          "sha256": "bc0b230081b44e629dd5b9045b78495615c1831b4b9f4cffe97bd37e82a6156a"
+        },
+        {
+          "role": "model-runtime",
+          "sourceName": "packed_config.json",
+          "fileName": "packed_config.json",
+          "url": "https://huggingface.co/Retrieve0/Qwen3-ASR-0.6B-W4A16-Decoder-INT4/resolve/4bcfeb54e02ef8ab124d6180ea147a8c6b110218/packed_config.json",
+          "sizeBytes": 230,
+          "sha256": "abad3465227b56b551913df0e3da456c8aaf5fd42b20fe50888467633414dbf7"
+        },
+        {
+          "role": "model-runtime",
+          "sourceName": "tokenizer.json",
+          "fileName": "tokenizer.json",
+          "url": "https://huggingface.co/Retrieve0/Qwen3-ASR-0.6B-W4A16-Decoder-INT4/resolve/4bcfeb54e02ef8ab124d6180ea147a8c6b110218/tokenizer.json",
+          "sizeBytes": 11429653,
+          "sha256": "fe1fad59be22a41ee293363fcf95fdedbc7c93f3b49270b1d2e18bd1399a7a05"
+        },
+        {
+          "role": "model-runtime",
+          "sourceName": "tokenizer_config.json",
+          "fileName": "tokenizer_config.json",
+          "url": "https://huggingface.co/Retrieve0/Qwen3-ASR-0.6B-W4A16-Decoder-INT4/resolve/4bcfeb54e02ef8ab124d6180ea147a8c6b110218/tokenizer_config.json",
+          "sizeBytes": 998,
+          "sha256": "945e980986de2ca7768f3326bfdbb4fbea3406f972b8ae0be233089f2b253c11"
+        },
+        {
+          "role": "encoder-onnx",
+          "sourceName": "encoder-window.fp16.onnx",
+          "fileName": "encoder-window.fp16.onnx",
+          "url": "https://huggingface.co/Retrieve0/Qwen3-ASR-0.6B-TensorRT-Encoder/resolve/d2a4887ea36669bd66edb0a9654542da1ba5a030/encoder-window.fp16.onnx",
+          "sizeBytes": 746547,
+          "sha256": "463337ea08259f2139e1d2c79f23dc06b1b7ee741fa82f240791f65969eae035",
+          "encoderPrecision": "fp16"
+        },
+        {
+          "role": "encoder-onnx",
+          "sourceName": "encoder-window.fp16.onnx.data",
+          "fileName": "encoder-window.fp16.onnx.data",
+          "url": "https://huggingface.co/Retrieve0/Qwen3-ASR-0.6B-TensorRT-Encoder/resolve/d2a4887ea36669bd66edb0a9654542da1ba5a030/encoder-window.fp16.onnx.data",
+          "sizeBytes": 372798976,
+          "sha256": "a28fe0cdd6df25a7b37ead480e8726635603b29c78eb4683082c4a7f61ac5d9b",
+          "encoderPrecision": "fp16"
+        },
+        {
+          "role": "encoder-onnx",
+          "sourceName": "encoder-window.bf16.onnx",
+          "fileName": "encoder-window.bf16.onnx",
+          "url": "https://huggingface.co/Retrieve0/Qwen3-ASR-0.6B-TensorRT-Encoder/resolve/d2a4887ea36669bd66edb0a9654542da1ba5a030/encoder-window.bf16.onnx",
+          "sizeBytes": 746549,
+          "sha256": "d33ef161e3a991c236eaa7b0d266d8fbbac01a4e1ef74d463ab6ea988d1360f9",
+          "encoderPrecision": "bf16"
+        },
+        {
+          "role": "encoder-onnx",
+          "sourceName": "encoder-window.bf16.onnx.data",
+          "fileName": "encoder-window.bf16.onnx.data",
+          "url": "https://huggingface.co/Retrieve0/Qwen3-ASR-0.6B-TensorRT-Encoder/resolve/d2a4887ea36669bd66edb0a9654542da1ba5a030/encoder-window.bf16.onnx.data",
+          "sizeBytes": 372798976,
+          "sha256": "5f963449300b1fd0cf672e8c3564faecce8f2d357795cf4a403d54fdb845cd23",
+          "encoderPrecision": "bf16"
+        },
+        {
+          "role": "prefill-onnx",
+          "sourceName": "asr-prefill.onnx",
+          "fileName": "asr-prefill.onnx",
+          "url": "https://huggingface.co/Retrieve0/Qwen3-ASR-0.6B-W4A16-Decoder-INT4/resolve/4bcfeb54e02ef8ab124d6180ea147a8c6b110218/asr-prefill.onnx",
+          "sizeBytes": 2824025,
+          "sha256": "d382a3d03677089b7f28adbe5db7b2a392435bdae9c4917eb1a13d893b669d24"
+        },
+        {
+          "role": "prefill-onnx",
+          "sourceName": "asr-prefill.onnx.data",
+          "fileName": "asr-prefill.onnx.data",
+          "url": "https://huggingface.co/Retrieve0/Qwen3-ASR-0.6B-W4A16-Decoder-INT4/resolve/4bcfeb54e02ef8ab124d6180ea147a8c6b110218/asr-prefill.onnx.data",
+          "sizeBytes": 1192085504,
+          "sha256": "5ccdba4407ff8a8b5f280b4c371d462232217274a70ea3a89b0698ac5554f750"
+        }
+      ]
+    },
+    {
+      "id": "qwen3-asr-1.7b-tensorrt-w4a16",
+      "displayName": "Qwen3-ASR 1.7B TensorRT W4A16 INT4",
+      "parameters": 1700000000,
+      "hfRevision": {
+        "encoder": "71010c66044137aed9320132e540d00bbfcc2398",
+        "decoder": "207321778a8530736ad3b92d28c2927b2265ba22"
+      },
+      "build": {
+        "maxFrames": 3600,
+        "maxSeq": 512,
+        "optSeq": 256
+      },
+      "files": [
+        {
+          "role": "model-runtime",
+          "sourceName": "model.safetensors",
+          "fileName": "model.safetensors",
+          "url": "https://huggingface.co/Retrieve0/Qwen3-ASR-1.7B-W4A16-Decoder-INT4/resolve/207321778a8530736ad3b92d28c2927b2265ba22/model.safetensors",
+          "sizeBytes": 1590364144,
+          "sha256": "75a8a0a673c9e175b83e29c2c7e1554da4952745b0fef15c3ef8aae5f28b08ce"
+        },
+        {
+          "role": "model-runtime",
+          "sourceName": "config.json",
+          "fileName": "config.json",
+          "url": "https://huggingface.co/Retrieve0/Qwen3-ASR-1.7B-W4A16-Decoder-INT4/resolve/207321778a8530736ad3b92d28c2927b2265ba22/config.json",
+          "sizeBytes": 2540,
+          "sha256": "f08cf182d68ebfda19fd08ea9cfd936f471cd677ac59288891438fd15ce17252"
+        },
+        {
+          "role": "model-runtime",
+          "sourceName": "generation_config.json",
+          "fileName": "generation_config.json",
+          "url": "https://huggingface.co/Retrieve0/Qwen3-ASR-1.7B-W4A16-Decoder-INT4/resolve/207321778a8530736ad3b92d28c2927b2265ba22/generation_config.json",
+          "sizeBytes": 165,
+          "sha256": "9939fc9388b79bd70757f938b87381e817173d6a6158f5af6506c0b73e775c3c"
+        },
+        {
+          "role": "model-runtime",
+          "sourceName": "processor_config.json",
+          "fileName": "processor_config.json",
+          "url": "https://huggingface.co/Retrieve0/Qwen3-ASR-1.7B-W4A16-Decoder-INT4/resolve/207321778a8530736ad3b92d28c2927b2265ba22/processor_config.json",
+          "sizeBytes": 487,
+          "sha256": "bc0b230081b44e629dd5b9045b78495615c1831b4b9f4cffe97bd37e82a6156a"
+        },
+        {
+          "role": "model-runtime",
+          "sourceName": "packed_config.json",
+          "fileName": "packed_config.json",
+          "url": "https://huggingface.co/Retrieve0/Qwen3-ASR-1.7B-W4A16-Decoder-INT4/resolve/207321778a8530736ad3b92d28c2927b2265ba22/packed_config.json",
+          "sizeBytes": 230,
+          "sha256": "abad3465227b56b551913df0e3da456c8aaf5fd42b20fe50888467633414dbf7"
+        },
+        {
+          "role": "model-runtime",
+          "sourceName": "tokenizer.json",
+          "fileName": "tokenizer.json",
+          "url": "https://huggingface.co/Retrieve0/Qwen3-ASR-1.7B-W4A16-Decoder-INT4/resolve/207321778a8530736ad3b92d28c2927b2265ba22/tokenizer.json",
+          "sizeBytes": 11429653,
+          "sha256": "fe1fad59be22a41ee293363fcf95fdedbc7c93f3b49270b1d2e18bd1399a7a05"
+        },
+        {
+          "role": "model-runtime",
+          "sourceName": "tokenizer_config.json",
+          "fileName": "tokenizer_config.json",
+          "url": "https://huggingface.co/Retrieve0/Qwen3-ASR-1.7B-W4A16-Decoder-INT4/resolve/207321778a8530736ad3b92d28c2927b2265ba22/tokenizer_config.json",
+          "sizeBytes": 998,
+          "sha256": "945e980986de2ca7768f3326bfdbb4fbea3406f972b8ae0be233089f2b253c11"
+        },
+        {
+          "role": "encoder-onnx",
+          "sourceName": "encoder-window.fp16.onnx",
+          "fileName": "encoder-window.fp16.onnx",
+          "url": "https://huggingface.co/Retrieve0/Qwen3-ASR-1.7B-TensorRT-Encoder/resolve/71010c66044137aed9320132e540d00bbfcc2398/encoder-window.fp16.onnx",
+          "sizeBytes": 970903,
+          "sha256": "75e2c22e18917d64a570ce454f7510946ca0c8190cfde4b131cd97b0ba8c620f",
+          "encoderPrecision": "fp16"
+        },
+        {
+          "role": "encoder-onnx",
+          "sourceName": "encoder-window.fp16.onnx.data",
+          "fileName": "encoder-window.fp16.onnx.data",
+          "url": "https://huggingface.co/Retrieve0/Qwen3-ASR-1.7B-TensorRT-Encoder/resolve/71010c66044137aed9320132e540d00bbfcc2398/encoder-window.fp16.onnx.data",
+          "sizeBytes": 635008256,
+          "sha256": "a7b5a23d8fd2bcb04495bdff24f9cd47f2f968959d46b9b638239e57716594af",
+          "encoderPrecision": "fp16"
+        },
+        {
+          "role": "encoder-onnx",
+          "sourceName": "encoder-window.bf16.onnx",
+          "fileName": "encoder-window.bf16.onnx",
+          "url": "https://huggingface.co/Retrieve0/Qwen3-ASR-1.7B-TensorRT-Encoder/resolve/71010c66044137aed9320132e540d00bbfcc2398/encoder-window.bf16.onnx",
+          "sizeBytes": 970905,
+          "sha256": "dbf63562b3f9dcf10eb05a5636055d602420e346781d9a0b1b4b19c46884decd",
+          "encoderPrecision": "bf16"
+        },
+        {
+          "role": "encoder-onnx",
+          "sourceName": "encoder-window.bf16.onnx.data",
+          "fileName": "encoder-window.bf16.onnx.data",
+          "url": "https://huggingface.co/Retrieve0/Qwen3-ASR-1.7B-TensorRT-Encoder/resolve/71010c66044137aed9320132e540d00bbfcc2398/encoder-window.bf16.onnx.data",
+          "sizeBytes": 635008256,
+          "sha256": "801a5e5ba9aa27e65160b0c1145abc1a59e7e752473193e95e4c121e3643f701",
+          "encoderPrecision": "bf16"
+        },
+        {
+          "role": "prefill-onnx",
+          "sourceName": "asr-prefill.onnx",
+          "fileName": "asr-prefill.onnx",
+          "url": "https://huggingface.co/Retrieve0/Qwen3-ASR-1.7B-W4A16-Decoder-INT4/resolve/207321778a8530736ad3b92d28c2927b2265ba22/asr-prefill.onnx",
+          "sizeBytes": 2823061,
+          "sha256": "22e12c6c34775f50d136c11f0e786f14f17918dda9f3baa90201b760269f9de3"
+        },
+        {
+          "role": "prefill-onnx",
+          "sourceName": "asr-prefill.onnx.data",
+          "fileName": "asr-prefill.onnx.data",
+          "url": "https://huggingface.co/Retrieve0/Qwen3-ASR-1.7B-W4A16-Decoder-INT4/resolve/207321778a8530736ad3b92d28c2927b2265ba22/asr-prefill.onnx.data",
+          "sizeBytes": 2818805760,
+          "sha256": "958dbd00348f910ba6cc51ad3525ff6cbddf3d5421a652ee12258cf351d899a7"
+        }
+      ]
+    }
+  ]
+}

@@ -435,5 +435,16 @@
   "proxySystemMissing": "未检测到系统代理，当前直连。",
   "proxyRefresh": "重新检测",
   "proxyHint": "仅支持 HTTP 代理。SOCKS 请使用 TUN 模式。",
-  "historySelectPrompt": "从左侧选择一条记录"
+  "historySelectPrompt": "从左侧选择一条记录",
+  "modelQwen3WindowsOnly": "Qwen3 TensorRT 仅支持 Windows。",
+  "modelsQwen3Hint": "下载预编译运行时，并为当前显卡在本机构造一次 TensorRT 引擎。后续转写直接复用已安装文件。",
+  "modelsQwen3NoGpu": "没有可用的 NVIDIA 显卡",
+  "modelsQwen3Install": "安装",
+  "modelsQwen3Preparing": "准备中",
+  "modelsQwen3DownloadingRuntime": "下载运行时",
+  "modelsQwen3DownloadingModel": "下载模型文件",
+  "modelsQwen3Building": "为当前显卡构造 TensorRT 引擎",
+  "modelsQwen3Verifying": "验证安装",
+  "modelsQwen3Ready": "已就绪",
+  "modelsQwen3NeedsRebuild": "需要为当前显卡或运行时重新构造"
 }

@@ -187,7 +187,7 @@ void main() {
     test('the shipped asset lists only verified bundles with real facts', () {
       final source = File(modelAllowlistAsset).readAsStringSync();
       final entries = parseModelAllowlist(source);
-      expect(entries, hasLength(9));
+      expect(entries, hasLength(11));
       final nano = entries.singleWhere(
         (entry) => entry.id == 'sherpa-funasr-nano-int8',
       );
@@ -252,6 +252,13 @@ void main() {
         '072c5ca5019996cd0464e028801039055b38e78e038f7846010c70ddbe20e670',
       );
       for (final entry in entries) {
+        if (entry.engine == 'qwen3-tensorrt') {
+          // Windows TensorRT bundles are downloaded, verified, and built from
+          // the separate pinned qwen3 manifest, which has its own tests.
+          expect(entry.platforms, ['windows']);
+          expect(entry.type, 'asr');
+          continue;
+        }
         // Every allowlist file must carry a verified size and checksum —
         // the store and downloader gate on both.
         for (final file in entry.bundleFiles) {

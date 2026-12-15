@@ -246,6 +246,9 @@ class _BenchPageState extends State<BenchPage> {
                 ),
             chunkSettings: state?.chunkSettings,
             neuralVad: state?.neuralVadSettings,
+            backend: widget.engine.id == 'qwen3-tensorrt'
+                ? Backend.cuda
+                : Backend.cpu,
           )
         : null;
 
@@ -318,6 +321,9 @@ class _BenchPageState extends State<BenchPage> {
                 service,
                 chunkSettings: state?.chunkSettings,
                 neuralVad: state?.neuralVadSettings,
+                backend: engine.id == 'qwen3-tensorrt'
+                    ? Backend.cuda
+                    : Backend.cpu,
               );
             }
             runner = ownedRunner!;
@@ -335,7 +341,7 @@ class _BenchPageState extends State<BenchPage> {
           result = BenchmarkResult(
             caseSpec: caseSpec,
             engine: engineId,
-            backend: Backend.cpu,
+            backend: engineId == 'qwen3-tensorrt' ? Backend.cuda : Backend.cpu,
             attempts: _repeats,
             failures: _repeats,
             error: error.toString(),

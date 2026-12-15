@@ -2661,6 +2661,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Select a transcript'**
   String get historySelectPrompt;
+
+  /// No description provided for @modelQwen3WindowsOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Qwen3 TensorRT is available on Windows only.'**
+  String get modelQwen3WindowsOnly;
+
+  /// No description provided for @modelsQwen3Hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads the prebuilt runtime and builds the TensorRT engine once for this GPU. Later transcriptions reuse the installed files.'**
+  String get modelsQwen3Hint;
+
+  /// No description provided for @modelsQwen3NoGpu.
+  ///
+  /// In en, this message translates to:
+  /// **'No supported NVIDIA GPU'**
+  String get modelsQwen3NoGpu;
+
+  /// No description provided for @modelsQwen3Install.
+  ///
+  /// In en, this message translates to:
+  /// **'Install'**
+  String get modelsQwen3Install;
+
+  /// No description provided for @modelsQwen3Preparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing'**
+  String get modelsQwen3Preparing;
+
+  /// No description provided for @modelsQwen3DownloadingRuntime.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading runtime'**
+  String get modelsQwen3DownloadingRuntime;
+
+  /// No description provided for @modelsQwen3DownloadingModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading model files'**
+  String get modelsQwen3DownloadingModel;
+
+  /// No description provided for @modelsQwen3Building.
+  ///
+  /// In en, this message translates to:
+  /// **'Building TensorRT engine for this GPU'**
+  String get modelsQwen3Building;
+
+  /// No description provided for @modelsQwen3Verifying.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying installation'**
+  String get modelsQwen3Verifying;
+
+  /// No description provided for @modelsQwen3Ready.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get modelsQwen3Ready;
+
+  /// No description provided for @modelsQwen3NeedsRebuild.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs rebuild for this GPU or runtime'**
+  String get modelsQwen3NeedsRebuild;
 }
 
 class _AppLocalizationsDelegate

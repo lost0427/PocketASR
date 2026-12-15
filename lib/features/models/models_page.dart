@@ -10,8 +10,11 @@ import '../../app/components.dart';
 import '../../app/app_state.dart';
 import '../../engine/asr_engine.dart';
 import '../../engine/embedder.dart';
+import '../../core/net/download_source.dart';
 import '../../engine/model_catalog.dart';
 import '../../engine/model_downloader.dart';
+import '../../engine/qwen3/qwen3_installer.dart';
+import '../../engine/qwen3/qwen3_manifest.dart';
 import '../../l10n/app_localizations.dart';
 import 'model_library.dart';
 import 'model_picker.dart' show modelLabel, modelLanguages;
@@ -74,6 +77,73 @@ class _ModelsPageState extends State<ModelsPage> {
 
   /// Live downloads by entry id; an absent id means "not downloading".
   final Map<String, _DownloadJob> _jobs = {};
+
+  /// Windows-only Qwen3 installer and per-entry hardware/readiness futures.
+  Qwen3Installer? _qwenInstaller;
+  final Map<String, Future<Qwen3ModelState?>> _qwenStates = {};
+
+  bool _isQwen(ModelEntry entry) => entry.engine == 'qwen3-tensorrt';
+
+  Future<Qwen3Installer?> _ensureQwenInstaller(ModelStore store) async {
+    if (store is! LocalModelStore) return null;
+    final existing = _qwenInstaller;
+    if (existing != null) return existing;
+    final manifest = await loadQwen3Manifest();
+    return _qwenInstaller ??= Qwen3Installer(
+      supportDirectory: store.directory.parent.path,
+      manifest: manifest,
+      source: widget.state?.downloadSource ?? const DownloadSource(),
+    );
+  }
+
+  Future<Qwen3ModelState?> _qwenStateFor(ModelStore store, String entryId) =>
+      _qwenStates.putIfAbsent(entryId, () async {
+        final installer = await _ensureQwenInstaller(store);
+        return installer?.inspect(entryId);
+      });
+
+  Future<void> _startQwenInstall(ModelEntry entry, ModelStore store) async {
+    final job = _DownloadJob();
+    setState(() => _jobs[entry.id] = job);
+    try {
+      final installer = await _ensureQwenInstaller(store);
+      if (installer == null) {
+        throw const Qwen3InstallException(
+          'No writable model directory is available.',
+        );
+      }
+      await installer.install(
+        entry.id,
+        onProgress: (progress) {
+          if (!mounted) return;
+          setState(() {
+            final current = _jobs[entry.id];
+            if (current == null) return;
+            current.qwenPhase = progress.phase;
+            current.qwenDetail = progress.detail;
+            current.progress = ModelDownloadProgress(
+              progress.receivedBytes,
+              progress.totalBytes,
+            );
+          });
+        },
+        cancel: job.cancel.future,
+      );
+      if (!mounted) return;
+      _qwenStates.remove(entry.id);
+      setState(() => _jobs.remove(entry.id));
+    } catch (error) {
+      if (!mounted) return;
+      _qwenStates.remove(entry.id);
+      setState(() {
+        if (job.cancelRequested) {
+          _jobs.remove(entry.id);
+        } else {
+          job.error = error.toString();
+        }
+      });
+    }
+  }
 
   Future<List<ModelEntry>> _loadEntries() async {
     final entries = widget.entries;
@@ -169,7 +239,17 @@ class _ModelsPageState extends State<ModelsPage> {
     );
     if (confirmed != true) return;
 
-    await store.delete(entry);
+    if (_isQwen(entry)) {
+      _qwenStates.remove(entry.id);
+      final installer = _qwenInstaller ?? await _ensureQwenInstaller(store);
+      if (installer != null) {
+        await installer.delete(entry.id);
+      } else {
+        await store.delete(entry);
+      }
+    } else {
+      await store.delete(entry);
+    }
     // Deleting the selected bundle leaves nothing to run: clear just the
     // selection that pointed at this bundle (ASR, VAD and embedding are
     // independent choices) and let the pages fall back.
@@ -308,7 +388,7 @@ class _ModelsPageState extends State<ModelsPage> {
         if (e.type == 'embedding') e,
     ];
 
-    Widget tile(
+    Widget regularTile(
       ModelEntry entry, {
       required _ModelKind kind,
       required bool selectable,
@@ -346,6 +426,75 @@ class _ModelsPageState extends State<ModelsPage> {
           onCancel: () => _cancelDownload(entry),
           onDelete: store == null ? null : () => _delete(entry, store),
         ),
+      );
+    }
+
+    Widget tile(
+      ModelEntry entry, {
+      required _ModelKind kind,
+      required bool selectable,
+    }) {
+      // Windows-only TensorRT entries have their own install/rebuild state:
+      // model files alone are not runnable until the GPU-specific engines and
+      // native runtime exist. Non-Windows builds never see these entries.
+      if (!_isQwen(entry)) {
+        return regularTile(entry, kind: kind, selectable: selectable);
+      }
+      final future = store == null ? null : _qwenStateFor(store, entry.id);
+      return FutureBuilder<Qwen3ModelState?>(
+        future: future,
+        builder: (context, snapshot) {
+          final qwen = snapshot.data;
+          final job = _jobs[entry.id];
+          final ready = qwen?.kind == Qwen3ModelStateKind.ready;
+          final unsupported =
+              qwen?.kind == Qwen3ModelStateKind.unsupportedHardware;
+          final installedOnDisk = store?.isDownloaded(entry) ?? false;
+          final installed = ready && installedOnDisk;
+          final path = store?.pathFor(entry);
+          final canSelect =
+              selectable &&
+              store != null &&
+              state != null &&
+              installed &&
+              qwen != null;
+          final selected =
+              installed && state != null && state.modelSpec?.path == path;
+          final canInstall =
+              qwen != null && !unsupported && store != null && state != null;
+          final statusOverride = switch (qwen?.kind) {
+            Qwen3ModelStateKind.ready => l10n.modelsQwen3Ready,
+            Qwen3ModelStateKind.needsRebuild => l10n.modelsQwen3NeedsRebuild,
+            Qwen3ModelStateKind.unsupportedHardware =>
+              '${l10n.modelsQwen3NoGpu}: ${qwen!.reason}',
+            _ => null,
+          };
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: _ModelTile(
+              entry: entry,
+              store: store,
+              job: job,
+              downloadable: qwen != null && !unsupported,
+              canStart: canInstall,
+              selectable: canSelect,
+              selected: selected,
+              busy: state?.engineBusy ?? false,
+              installedOverride: installed,
+              statusOverride: statusOverride,
+              downloadLabel: l10n.modelsQwen3Install,
+              hint: l10n.modelsQwen3Hint,
+              onUse: canSelect ? () => _adopt(kind, entry, store, state) : null,
+              onDownload: canInstall
+                  ? () => _startQwenInstall(entry, store)
+                  : null,
+              onCancel: () => _cancelDownload(entry),
+              onDelete: store == null || state == null || !installedOnDisk
+                  ? null
+                  : () => _delete(entry, store),
+            ),
+          );
+        },
       );
     }
 
@@ -474,6 +623,8 @@ enum _ModelKind { asr, embedding, vad }
 class _DownloadJob {
   final Completer<void> cancel = Completer<void>();
   ModelDownloadProgress? progress;
+  Qwen3InstallPhase? qwenPhase;
+  String? qwenDetail;
   bool cancelRequested = false;
   String? error;
 
@@ -566,6 +717,10 @@ class _ModelTile extends StatelessWidget {
     required this.onDownload,
     required this.onCancel,
     required this.onDelete,
+    this.installedOverride,
+    this.statusOverride,
+    this.downloadLabel,
+    this.hint,
   });
 
   final ModelEntry entry;
@@ -595,13 +750,20 @@ class _ModelTile extends StatelessWidget {
   final VoidCallback onCancel;
   final VoidCallback? onDelete;
 
+  /// Qwen3 overrides readiness with hardware-aware installer state.
+  final bool? installedOverride;
+  final String? statusOverride;
+  final String? downloadLabel;
+  final String? hint;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = AppViewTheme.of(context);
     final scheme = theme.colorScheme;
 
-    final downloaded = store?.isDownloaded(entry) ?? false;
+    final downloaded =
+        installedOverride ?? (store?.isDownloaded(entry) ?? false);
     final active = job != null && job!.isActive;
     final windows = fluent.FluentTheme.maybeOf(context) != null;
 
@@ -632,11 +794,12 @@ class _ModelTile extends StatelessWidget {
 
     final status = active
         ? l10n.modelsDownloading
-        : downloaded
-        ? l10n.modelsDownloaded
-        : downloadable && canStart
-        ? l10n.modelsNotDownloaded
-        : l10n.modelsNotDownloadable;
+        : statusOverride ??
+              (downloaded
+                  ? l10n.modelsDownloaded
+                  : downloadable && canStart
+                  ? l10n.modelsNotDownloaded
+                  : l10n.modelsNotDownloadable);
     final detailStyle = theme.textTheme.bodySmall?.copyWith(
       color: scheme.onSurfaceVariant,
     );
@@ -680,7 +843,7 @@ class _ModelTile extends StatelessWidget {
         ? (windows ? ActionButton.secondary : ActionButton.primary)(
             onPressed: onDownload,
             icon: const AppIcon(Icons.download_outlined, size: 16),
-            label: Text(l10n.modelsDownload),
+            label: Text(downloadLabel ?? l10n.modelsDownload),
           )
         : null;
     final actions = [
@@ -787,6 +950,10 @@ class _ModelTile extends StatelessWidget {
               ),
             ],
           ],
+          if (hint != null) ...[
+            SizedBox(height: windows ? 4 : 2),
+            Text(hint!, style: detailStyle?.copyWith(height: 1.45)),
+          ],
           if (entry.license case final license?) ...[
             SizedBox(height: windows ? 12 : 4),
             Text(license, style: detailStyle?.copyWith(height: 1.45)),
@@ -796,7 +963,18 @@ class _ModelTile extends StatelessWidget {
             AppProgress(value: job!.progress?.ratio),
             Row(
               children: [
-                if (job!.progress?.ratio != null)
+                if (job!.qwenPhase != null)
+                  Expanded(
+                    child: Text(
+                      [
+                        _qwenPhaseLabel(l10n, job!.qwenPhase!),
+                        if (job!.progress?.ratio != null)
+                          '${(job!.progress!.ratio! * 100).round()}%',
+                      ].join(' · '),
+                      style: detailStyle,
+                    ),
+                  )
+                else if (job!.progress?.ratio != null)
                   Text(_progressLabel(l10n, job!.progress), style: detailStyle),
                 const Spacer(),
                 ActionButton.text(
@@ -836,6 +1014,19 @@ String _progressLabel(AppLocalizations l10n, ModelDownloadProgress? progress) {
   if (ratio == null) return l10n.modelsDownloading;
   return '${(ratio * 100).round()}%';
 }
+
+String _qwenPhaseLabel(AppLocalizations l10n, Qwen3InstallPhase phase) =>
+    switch (phase) {
+      Qwen3InstallPhase.preparing => l10n.modelsQwen3Preparing,
+      Qwen3InstallPhase.downloadingRuntime =>
+        l10n.modelsQwen3DownloadingRuntime,
+      Qwen3InstallPhase.downloadingModel => l10n.modelsQwen3DownloadingModel,
+      Qwen3InstallPhase.extractingRuntime => l10n.modelsQwen3DownloadingRuntime,
+      Qwen3InstallPhase.buildingEncoder ||
+      Qwen3InstallPhase.buildingPrefill => l10n.modelsQwen3Building,
+      Qwen3InstallPhase.verifying => l10n.modelsQwen3Verifying,
+      Qwen3InstallPhase.ready => l10n.modelsQwen3Ready,
+    };
 
 String _formatBytes(int bytes) {
   if (bytes < 1024) return '$bytes B';

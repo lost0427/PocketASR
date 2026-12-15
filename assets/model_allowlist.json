@@ -3,6 +3,48 @@
   "comment": "Curated bundles PocketASR may fetch and run on-device. Each bundle is one primary model file plus companions (tokens, whisper encoder/decoder). sizeBytes/sha256 are exact verified values; nothing here is estimated. license names the upstream license; where the mirror ships no LICENSE file, that is stated instead of implied. VAD bundles come from a mutable GitHub release tag, so sha256 is the integrity gate, not the URL.",
   "models": [
     {
+      "id": "qwen3-asr-0.6b-tensorrt-w4a16",
+      "displayName": "Qwen3-ASR 0.6B TensorRT W4A16 INT4",
+      "engine": "qwen3-tensorrt",
+      "type": "asr",
+      "family": "qwen3-asr",
+      "quant": "w4a16-int4",
+      "parameters": 600000000,
+      "languages": ["zh", "en", "yue", "ja", "ko"],
+      "platforms": ["windows"],
+      "license": "Apache-2.0 (Qwen3-ASR weights and ONNX exports); NVIDIA TensorRT and CUDA runtime files are governed by their own licenses",
+      "fileName": "model.safetensors",
+      "files": [
+        {
+          "fileName": "model.safetensors",
+          "role": "model",
+          "sizeBytes": 646569688,
+          "sha256": "1609c22e99647e8d0c9757fdd33e75bde642c51a00f485199065b3b11bae8c69"
+        }
+      ]
+    },
+    {
+      "id": "qwen3-asr-1.7b-tensorrt-w4a16",
+      "displayName": "Qwen3-ASR 1.7B TensorRT W4A16 INT4",
+      "engine": "qwen3-tensorrt",
+      "type": "asr",
+      "family": "qwen3-asr",
+      "quant": "w4a16-int4",
+      "parameters": 1700000000,
+      "languages": ["zh", "en", "yue", "ja", "ko"],
+      "platforms": ["windows"],
+      "license": "Apache-2.0 (Qwen3-ASR weights and ONNX exports); NVIDIA TensorRT and CUDA runtime files are governed by their own licenses",
+      "fileName": "model.safetensors",
+      "files": [
+        {
+          "fileName": "model.safetensors",
+          "role": "model",
+          "sizeBytes": 1590364144,
+          "sha256": "75a8a0a673c9e175b83e29c2c7e1554da4952745b0fef15c3ef8aae5f28b08ce"
+        }
+      ]
+    },
+    {
       "id": "sherpa-funasr-nano-int8",
       "displayName": "Fun-ASR-Nano (sherpa-onnx int8)",
       "engine": "sherpa",

@@ -7,10 +7,7 @@ import '../transcribe/transcription_service.dart';
 
 /// One matrix cell: the model bundle a row benchmarks.
 class BenchmarkCase {
-  const BenchmarkCase({
-    required this.id,
-    required this.model,
-  });
+  const BenchmarkCase({required this.id, required this.model});
 
   /// Stable id (the catalog entry id) so a row can be tracked across runs.
   final String id;
@@ -56,7 +53,8 @@ class BenchmarkResult {
   /// Failure message when no run succeeded, or a partial-failure note.
   final String? error;
 
-  bool get isFailure => elapsed == null && rtf == null && charsPerSecond == null;
+  bool get isFailure =>
+      elapsed == null && rtf == null && charsPerSecond == null;
 
   Map<String, Object?> toJson() => {
     'id': caseSpec.id,
@@ -89,10 +87,15 @@ class BenchmarkRunner {
     this.service, {
     this.chunkSettings,
     this.neuralVad,
+    this.backend = Backend.cpu,
   });
 
   final AsrEngine engine;
   final TranscriptionService service;
+
+  /// Backend requested for every run. Qwen3 TensorRT uses CUDA; all other
+  /// current engines use CPU.
+  final Backend backend;
 
   /// Chunking for every run. Null keeps the single whole-file request, which is
   /// what makes the rows comparable — or, in neural mode, is null because
@@ -120,6 +123,7 @@ class BenchmarkRunner {
         final result = await service.transcribe(
           audioPath: audioPath,
           model: caseSpec.model,
+          backend: backend,
           chunkSettings: chunkSettings,
           neuralVad: neuralVad,
           isCancelled: isCancelled,
@@ -141,7 +145,7 @@ class BenchmarkRunner {
       return BenchmarkResult(
         caseSpec: caseSpec,
         engine: engine.id,
-        backend: Backend.cpu,
+        backend: backend,
         attempts: repeats,
         failures: failures,
         error: lastError ?? 'No run produced a result.',
@@ -151,7 +155,7 @@ class BenchmarkRunner {
     return BenchmarkResult(
       caseSpec: caseSpec,
       engine: engine.id,
-      backend: Backend.cpu,
+      backend: backend,
       elapsed: _medianDuration(elapsed),
       charsPerSecond: _median(charsPerSecond),
       rtf: _median(rtf),
@@ -175,12 +179,15 @@ class BenchmarkRunner {
   }
 
   static Duration? _medianDuration(List<Duration> values) {
-    final micros = _median([for (final v in values) v.inMicroseconds.toDouble()]);
+    final micros = _median([
+      for (final v in values) v.inMicroseconds.toDouble(),
+    ]);
     return micros == null ? null : Duration(microseconds: micros.round());
   }
 
   static String toJson(List<BenchmarkResult> results) =>
-      const JsonEncoder.withIndent('  ').convert(results.map((r) => r.toJson()).toList());
+      const JsonEncoder.withIndent('  ')
+          .convert(results.map((r) => r.toJson()).toList());
 
   static String toCsv(List<BenchmarkResult> results) {
     final lines = <String>[
@@ -188,8 +195,11 @@ class BenchmarkRunner {
           'attempts,failures,error',
     ];
     for (final result in results) {
-      final values =
-          result.toJson().values.map((value) => _csv(value?.toString() ?? '')).join(',');
+      final values = result
+          .toJson()
+          .values
+          .map((value) => _csv(value?.toString() ?? ''))
+          .join(',');
       lines.add(values);
     }
     return '${lines.join('\n')}\n';

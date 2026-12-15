@@ -546,5 +546,16 @@
   "proxySystemMissing": "No system proxy found, so the app connects directly.",
   "proxyRefresh": "Check again",
   "proxyHint": "HTTP proxies only. For SOCKS, use a TUN-mode client.",
-  "historySelectPrompt": "Select a transcript"
+  "historySelectPrompt": "Select a transcript",
+  "modelQwen3WindowsOnly": "Qwen3 TensorRT is available on Windows only.",
+  "modelsQwen3Hint": "Downloads the prebuilt runtime and builds the TensorRT engine once for this GPU. Later transcriptions reuse the installed files.",
+  "modelsQwen3NoGpu": "No supported NVIDIA GPU",
+  "modelsQwen3Install": "Install",
+  "modelsQwen3Preparing": "Preparing",
+  "modelsQwen3DownloadingRuntime": "Downloading runtime",
+  "modelsQwen3DownloadingModel": "Downloading model files",
+  "modelsQwen3Building": "Building TensorRT engine for this GPU",
+  "modelsQwen3Verifying": "Verifying installation",
+  "modelsQwen3Ready": "Ready",
+  "modelsQwen3NeedsRebuild": "Needs rebuild for this GPU or runtime"
 }

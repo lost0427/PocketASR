@@ -55,6 +55,7 @@ enum ModelSelectionProblem {
   sherpaMnnCatalogBundleRequired,
   sherpaMnnTokensRequired,
   unsupportedModelFormat,
+  qwen3WindowsOnly,
 }
 
 /// App-wide settings.
@@ -428,7 +429,11 @@ class AppState extends ChangeNotifier implements RemoteHostBridge {
   /// Compute backend. Fixed to CPU for the first release (decision D17); kept
   /// as state so a picker can be added later without touching callers.
   Backend _backend = Backend.cpu;
-  Backend get backend => _backend;
+
+  /// Qwen3 TensorRT always runs on CUDA; all other engines keep the existing
+  /// CPU choice. Pages pass this value into every transcription request.
+  Backend get backend =>
+      _engineId == 'qwen3-tensorrt' ? Backend.cuda : _backend;
   set backend(Backend value) {
     if (value == _backend) return;
     _backend = value;
@@ -1172,6 +1177,9 @@ class AppState extends ChangeNotifier implements RemoteHostBridge {
     if (spec.path.toLowerCase().endsWith('.gguf')) {
       return ModelSelectionProblem.unsupportedModelFormat;
     }
+    if (engineId == 'qwen3-tensorrt' && !Platform.isWindows) {
+      return ModelSelectionProblem.qwen3WindowsOnly;
+    }
     if (engineId == 'sherpa-mnn') {
       if (spec.trustedBundleId == null ||
           spec.modelSizeBytes == null ||
@@ -1623,7 +1631,7 @@ class AppState extends ChangeNotifier implements RemoteHostBridge {
       final result = await service.transcribe(
         audioPath: job.audioPath!,
         model: model,
-        backend: _backend,
+        backend: backend,
         chunkSettings: chunkSettings,
         neuralVad: neuralVadSettings,
         onStage: (stage) {

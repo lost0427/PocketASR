@@ -9,7 +9,7 @@ extension ModelSelectionLocalizations on AppLocalizations {
         ModelSelectionProblem.sherpaMnnCatalogBundleRequired =>
           modelNeedsVerifiedMnnBundle,
         ModelSelectionProblem.sherpaMnnTokensRequired => modelNeedsMnnTokens,
-        ModelSelectionProblem.unsupportedModelFormat =>
-          modelUnsupportedFormat,
+        ModelSelectionProblem.unsupportedModelFormat => modelUnsupportedFormat,
+        ModelSelectionProblem.qwen3WindowsOnly => modelQwen3WindowsOnly,
       };
 }
